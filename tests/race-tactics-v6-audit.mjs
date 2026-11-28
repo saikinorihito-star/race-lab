@@ -59,8 +59,8 @@ function sim(distance,variant='actual',overrides={},pace='middle',mode='real',se
   "for(const h of raceHorses){if(h.distance>0&&release[h.idx]===null)release[h.idx]=raceElapsed-1/60;if(raceElapsed<=h.startDelay+1e-9)delayedDrift=Math.max(delayedDrift,Math.abs(h.lane-initialLanes[h.idx]),h.distance);}",
   "const lead=Math.max(...raceHorses.map(h=>h.distance));",
   "for(const m of [45,100,200,300])if(!marks[m]&&lead>=m){",
-  "const inside=fourHorseInnerLane(fieldCenterAt(activePlan,lead).width);",
-  "marks[m]={spread:lead-Math.min(...raceHorses.map(h=>h.distance)),near:raceHorses.filter(h=>inside-h.lane<=6.7).length};",
+  "const inside=h=>fourHorseInnerLane(fieldCenterAt(activePlan,h.distance).width);",
+  "marks[m]={spread:lead-Math.min(...raceHorses.map(h=>h.distance)),near:raceHorses.filter(h=>inside(h)-h.lane<=6.7).length};",
   "}",
   "const live=raceHorses.filter(h=>!h.finished);if(tick%60===0&&lead>200&&live.length===18){const leader=live.reduce((a,b)=>a.distance>=b.distance?a:b).idx;if(previousLeader!==null&&leader!==previousLeader)leadChanges++;previousLeader=leader;}",
   "for(const h of raceHorses){const b=before[h.idx];",
@@ -94,7 +94,7 @@ const base=(D,i)=>({...Object.fromEntries(keys.map(k=>[k,5])),preferredDistance:
 function mixed(D,seed,extreme=false){
  return Array.from({length:18},(_,i)=>({...base(D,i),...Object.fromEntries(keys.map((k,j)=>[k,extreme?1+9*((i+j+seed)%2):1+((Math.imul(i+11,seed+17)+j*7)%10+10)%10])),preferredDistance:Math.max(1000,Math.min(4000,D+((i*7+seed)%9-4)*250)),startRisk:1+(i+seed)%10}));
 }
-export function auditBatch(batch,sensitivitySeed=47,sensitivityGeometry=null){
+export function auditBatch(batch,sensitivitySeed=47,sensitivityGeometry=null,scenario={}){
  const cases=[];
  if(['matrix','matrix-first','matrix-second'].includes(batch)){
   for(let i=0;i<distances.length;i++)for(let j=batch==='matrix-second'?2:0;j<(batch==='matrix-first'?2:4);j++){
@@ -119,10 +119,11 @@ export function auditBatch(batch,sensitivitySeed=47,sensitivityGeometry=null){
   const group=batch.slice(7),sets={core:['speed','stamina','acceleration'],context:['course','distance','going','hill'],tactics:['composure','traffic','start']};
   const list=sets[group]||[group];if(list.some(k=>!keys.includes(k)))throw Error('unknown ability');
   for(const key of list)for(const level of [2,5,9]){
-   const d=key==='stamina'?3400:key==='start'?1400:2400,seed=sensitivitySeed;
+   const d=scenario.distance??(key==='stamina'?3400:key==='start'?1400:2400),seed=sensitivitySeed;
+   const slot=scenario.slot??8;if(!Number.isInteger(slot)||slot<0||slot>=18)throw Error('invalid slot');
    const overrides=Array.from({length:18},(_,i)=>({...base(d,i),role:roles[i%5]}));
-   overrides[8]={...overrides[8],[key]:level,preferredDistance:key==='distance'?1600:d};
-   cases.push({label:key+'-'+level,d,variant:'actual',pace:key==='stamina'?'high':'middle',mode:'real',seed,going:key==='going'?'bad':'good',geometry:sensitivityGeometry??(['course','hill'].includes(key)?'track':'flat'),overrides});
+   overrides[slot]={...overrides[slot],role:scenario.role??overrides[slot].role,[key]:level,preferredDistance:key==='distance'?1600:d};
+   cases.push({label:key+'-'+level,d,slot,variant:'actual',pace:scenario.pace??(key==='stamina'?'high':'middle'),mode:'real',seed,going:scenario.going??(key==='going'?'bad':'good'),geometry:sensitivityGeometry??(['course','hill'].includes(key)?'track':'flat'),overrides,lineup:scenario.lineup??null});
   }
  }else if(batch==='ability'){
   for(let seed=1;seed<=12;seed++)for(const level of [2,9]){
@@ -134,9 +135,9 @@ export function auditBatch(batch,sensitivitySeed=47,sensitivityGeometry=null){
   const d=2400,seed=831;for(let i=0;i<2;i++)cases.push({label:'replay',d,variant:'actual',pace:'auto',mode:'real',seed,going:'heavy',geometry:'curve',overrides:mixed(d,seed)});
  }else throw Error('unknown batch');
  return cases.map(c=>{
-  const {label,d,variant,pace,mode,seed,going,geometry,overrides,lineup}=c;
+  const {label,d,variant,pace,mode,seed,going,geometry,overrides,lineup}=c;const targetSlot=c.slot??8;
   const r=sim(d,variant,overrides,pace,mode,seed,going,geometry,lineup);
   const sorted=r.results.slice().sort((a,b)=>a.time-b.time);
-  return {label,d,variant,pace,mode,seed,going,geometry,done:r.done,stops:r.stops,postStops:r.postStops,sideOnly:r.sideOnly,rail:r.rail,outer:r.outer,minSep:r.minSep,postGateMin:r.postGateMin,closeTicks:r.closeTicks,bodyTicks:r.bodyTicks,nonFinite:r.nonFinite,backwards:r.backwards,delayedDrift:r.delayedDrift,leadChanges:r.leadChanges,exhausted:r.exhausted,near200:r.marks[200]?.near,spread200:r.marks[200]?.spread,winner:sorted[0]?.idx+1,winTime:sorted[0]?.time,rank9:sorted.findIndex(x=>x.idx===8)+1,time9:r.results[8]?.time,energy9:r.results[8]?.energy,debt9:r.results[8]?.debt,traffic9:r.results[8]?.traffic,pass9:r.results[8]?.passAttempts,passAudit9:r.results[8]?.passAudit,passAudit:r.results.reduce((a,h)=>{for(const k of ['seen','identified','noTarget','success','expired','replaced'])a[k]=(a[k]||0)+h.passAudit[k];a.pending=(a.pending||0)+(h.passAudit.pending?1:0);return a},{}),maxDebt:Math.max(...r.results.map(h=>h.debt)),order:sorted.map(x=>x.idx+1),meanEnergy:r.results.reduce((v,x)=>v+x.energy,0)/18,passes:r.results.reduce((v,x)=>v+(x.passAttempts||0),0)};
+  return {label,d,variant,pace,mode,seed,going,geometry,targetSlot,targetRole:r.results[targetSlot]?.role,targetTime:r.results[targetSlot]?.time,targetRank:sorted.findIndex(x=>x.idx===targetSlot)+1,targetTraffic:r.results[targetSlot]?.traffic,targetPass:r.results[targetSlot]?.passAudit,done:r.done,stops:r.stops,postStops:r.postStops,sideOnly:r.sideOnly,rail:r.rail,outer:r.outer,minSep:r.minSep,postGateMin:r.postGateMin,closeTicks:r.closeTicks,bodyTicks:r.bodyTicks,nonFinite:r.nonFinite,backwards:r.backwards,delayedDrift:r.delayedDrift,leadChanges:r.leadChanges,exhausted:r.exhausted,near200:r.marks[200]?.near,spread200:r.marks[200]?.spread,winner:sorted[0]?.idx+1,winTime:sorted[0]?.time,rank9:sorted.findIndex(x=>x.idx===8)+1,time9:r.results[8]?.time,energy9:r.results[8]?.energy,debt9:r.results[8]?.debt,traffic9:r.results[8]?.traffic,pass9:r.results[8]?.passAttempts,passAudit9:r.results[8]?.passAudit,passAudit:r.results.reduce((a,h)=>{for(const k of ['seen','identified','noTarget','success','expired','replaced'])a[k]=(a[k]||0)+h.passAudit[k];a.pending=(a.pending||0)+(h.passAudit.pending?1:0);return a},{}),maxDebt:Math.max(...r.results.map(h=>h.debt)),order:sorted.map(x=>x.idx+1),meanEnergy:r.results.reduce((v,x)=>v+x.energy,0)/18,passes:r.results.reduce((v,x)=>v+(x.passAttempts||0),0)};
  });
 }
