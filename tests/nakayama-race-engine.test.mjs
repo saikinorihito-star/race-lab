@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {makeRoute,routeAt,DISTANCES} from '../nakayama-course.mjs';
-import {createNakayamaRace,startCapacity,trialFieldCounts,racePosition} from '../nakayama-race-engine.mjs';
+import {createNakayamaRace,startCapacity,trialFieldCounts,officialFieldCapacity,racePosition} from '../nakayama-race-engine.mjs';
 import {extensionSlabs,stallCenter,stallNumber,APPROVED_PITCH} from '../jss50-race-gate.mjs';
 import {auditNakayamaRace,auditOptions} from './nakayama-race-audit.mjs';
 test('right-handed lane coordinates and conservative gate capacities',()=>{
@@ -11,7 +11,11 @@ test('right-handed lane coordinates and conservative gate capacities',()=>{
   assert.ok(Math.abs((outer.x-inner.x)*p.tz-(outer.z-inner.z)*p.tx-2)<1e-8);
   const expected=rail==='A'||(rail==='B'&&[1200,1600,1800,3600].includes(d))?18:((rail==='B'&&[2000,2200,2500,2600,3200,4000].includes(d))||(rail==='C'&&[1200,1600,1800,3600,4000].includes(d)))?16:12;
   assert.equal(startCapacity(route),expected);
-  assert.deepEqual(trialFieldCounts(route),expected===18?[1,8,18]:expected===16?[1,8,12,16]:expected===12?[1,8,12]:[1,8]);
+  const officialTable={A:[16,16,16,18,18,16,16,16,16,16],B:[16,16,15,18,18,14,13,15,16,16],C:[16,16,14,18,18,12,10,14,16,16]};
+  assert.equal(officialFieldCapacity(route),officialTable[rail][DISTANCES.indexOf(d)]);
+  const base=expected===18?[1,8,18]:expected===16?[1,8,12,16]:[1,8,12];
+  const extra=rail==='A'&&[1200,1600,2500,2600,3200,3600,4000].includes(d)?16:rail==='B'&&[1200,1600,3600].includes(d)?16:rail==='B'&&[1800,3200].includes(d)?15:rail==='B'&&d===2500||rail==='C'&&d===1800?14:rail==='C'&&d===2600?10:null;
+  assert.deepEqual(trialFieldCounts(route),[...new Set([...base,...(extra?[extra]:[])])].sort((a,b)=>a-b));
  }
  assert.throws(()=>createNakayamaRace({distance:2500,rail:'B',count:18}));
  assert.throws(()=>createNakayamaRace({distance:2500,rail:'C',count:18}));
@@ -55,7 +59,7 @@ test('unsupported intermediate field sizes remain rejected',()=>{
 });
 
 test('intermediate gate repeats only internal cells and preserves stall symmetry',()=>{
- for(const count of [8,12,16,18]){
+ for(const count of [8,10,12,14,15,16,18]){
   const slabs=extensionSlabs(count);assert.equal(slabs.length,count===8?1:count-6);
   assert.ok(Math.abs(slabs[0].shift+(count-8)*APPROVED_PITCH/2)<1e-9);
   assert.ok(Math.abs(slabs.at(-1).shift-(count-8)*APPROVED_PITCH/2)<1e-9);
@@ -71,6 +75,16 @@ for(const [rail,distance] of [['B',2500],['B',2600],['B',3200],['C',1600],['C',4
   const opt={...auditOptions(rail,distance,seed),count:16};
   if(seed===731||seed===732)Object.assign(opt,{pace:'high',going:'heavy',ratings:Array.from({length:16},(_,i)=>({preferredDistance:distance,speed:1+i%10,stamina:10-i%10,startRisk:1+(i*3)%10,traffic:1+(i*7)%10,role:['逃げ','先行','中団','差し','追込'][i%5]}))});
   const x=auditNakayamaRace(opt);assert.ok(x.finished);assert.equal(x.count,16);assert.equal(x.done,16);
+  for(const k of ['body','worldBody','railBad','low','stop','nonfinite','back','delay','sideBad'])assert.equal(x[k],0,rail+' '+distance+' '+seed+' '+k);
+ }
+});
+
+for(const [rail,distance,count] of [...[1200,1600,2500,2600,3200,3600,4000].map(d=>['A',d,16]),...[1200,1600,3600].map(d=>['B',d,16]),['B',1800,15],['B',2500,14],['B',3200,15],['C',1800,14],['C',2600,10]])test('official exact field '+rail+' '+distance+' '+count,()=>{
+ assert.equal(officialFieldCapacity(makeRoute(distance,rail)),count);assert.ok(trialFieldCounts(makeRoute(distance,rail)).includes(count));
+ for(const seed of [47,1,83,731]){
+  const opt={...auditOptions(rail,distance,seed),count};
+  if(seed===731)Object.assign(opt,{pace:'high',going:'heavy',ratings:Array.from({length:count},(_,i)=>({preferredDistance:distance,speed:1+i%10,stamina:10-i%10,startRisk:1+(i*3)%10,traffic:1+(i*7)%10,role:['逃げ','先行','中団','差し','追込'][i%5]}))});
+  const x=auditNakayamaRace(opt);assert.ok(x.finished);assert.equal(x.done,count);
   for(const k of ['body','worldBody','railBad','low','stop','nonfinite','back','delay','sideBad'])assert.equal(x[k],0,rail+' '+distance+' '+seed+' '+k);
  }
 });
