@@ -88,3 +88,19 @@ for(const [rail,distance,count] of [...[1200,1600,2500,2600,3200,3600,4000].map(
   for(const k of ['body','worldBody','railBad','low','stop','nonfinite','back','delay','sideBad'])assert.equal(x[k],0,rail+' '+distance+' '+seed+' '+k);
  }
 });
+
+// Equal ratings and standard mode isolate launch assistance from random reaction time.
+const unbiasedOpeningCases=[['B',2500,14],['B',2500,16],['B',3200,15],['C',1600,16]];
+function equalOpeningRatings(distance,count){return Array.from({length:count},()=>({speed:5,stamina:5,acceleration:5,course:5,distance:5,composure:5,traffic:5,going:5,hill:5,start:5,startRisk:1,role:'先行',preferredDistance:distance}));}
+for(const [rail,distance,count] of unbiasedOpeningCases)test('no artificial parity acceleration '+rail+' '+distance+' '+count,()=>{
+ for(const seed of [1,2]){
+  const race=createNakayamaRace({rail,distance,count,seed,mode:'standard',ratings:equalOpeningRatings(distance,count)});
+  race.step();const v=race.horses[0].speed;assert.ok(v>0);
+  for(const h of race.horses)assert.ok(Math.abs(h.speed-v)<1e-9,'equal launch acceleration');
+ }
+ for(const seed of (rail==='B'&&distance===2500&&count===16?[1,2,3,4,5,6,7,8]:[1,2,47,48])){
+  const x=auditNakayamaRace({rail,distance,count,seed,ratings:equalOpeningRatings(distance,count)});
+  assert.ok(x.finished);assert.equal(x.done,count);
+  for(const k of ['body','worldBody','railBad','low','stop','nonfinite','back','delay','sideBad'])assert.equal(x[k],0,rail+' '+distance+' '+seed+' '+k);
+ }
+});
