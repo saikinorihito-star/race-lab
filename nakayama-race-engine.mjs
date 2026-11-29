@@ -67,7 +67,9 @@ export function trialFieldCounts(route){
  const cap=startCapacity(route);
  const base=cap===18?[1,8,18]:cap===16?[1,8,12,16]:cap>=12?[1,8,12]:[1,8].filter(n=>n<=cap);
  const extra=extraOfficialField(route);
- return [...new Set([...base,...(extra!==null&&extra<=cap?[extra]:[])])].sort((a,b)=>a-b);
+ // Retain previously selectable intermediate trials on newly expanded routes.
+ const prior=route.rail==='B'&&[2000,2200].includes(route.distance)?[12,16]:route.rail==='C'&&[2000,2200].includes(route.distance)?[12]:[];
+ return [...new Set([...base,...prior,...(extra!==null&&extra<=cap?[extra]:[])])].sort((a,b)=>a-b);
 }
 export function racePosition(route,distance,lane){
  const d=Math.max(0,distance),p=d<=route.distance?routeAt(route,d):at(route.finalKind,d-route.distance,route.rail);
@@ -106,7 +108,7 @@ export function createNakayamaRace({distance=2500,rail='A',count=null,seed=1,mod
  // wherever ordinary ability-based acceleration already passed the safety audit.
  // These three 16-runner stress conditions still need the temporary safeguard.
  const launchAssist=OFFICIAL_TEST_COUNT===16&&((route.rail==='B'&&[2600,3200].includes(route.distance))||(route.rail==='C'&&route.distance===4000));
- const firstWidth=fieldCenterAt(activePlan,0).width,spacing=Math.min(OFFICIAL_TEST_COUNT===18?(route.rail!=='A'||route.distance===3200?1.23:route.legs[0].kind==='pocket'?1.40:1.92):(capacity<18||(OFFICIAL_TEST_COUNT===16&&extraOfficialField(route)===16))&&OFFICIAL_TEST_COUNT>8?(narrowOpening?1.16:OFFICIAL_TEST_COUNT>=16?1.35:1.65):1.92,(firstWidth-2.8-1.65)/(OFFICIAL_TEST_COUNT-1));
+ const firstWidth=fieldCenterAt(activePlan,0).width,spacing=Math.min(OFFICIAL_TEST_COUNT===18?(route.rail!=='A'||route.distance===3200?1.23:route.legs[0].kind==='pocket'?1.40:1.92):(capacity<18||(OFFICIAL_TEST_COUNT===16&&extraOfficialField(route)===16)||((route.rail==='B'||route.rail==='C')&&[2000,2200].includes(route.distance)))&&OFFICIAL_TEST_COUNT>8?(narrowOpening?1.16:OFFICIAL_TEST_COUNT>=16?1.35:1.65):1.92,(firstWidth-2.8-1.65)/(OFFICIAL_TEST_COUNT-1));
  const raceHorses=Array.from({length:OFFICIAL_TEST_COUNT},(_,i)=>{
   const id=horseIdentityBySlot[i],base=defaultHorseAbility(id),supplied=ratings[i]||{},v={...base,...supplied};
   for(const k of [...ABILITIES,'startRisk'])v[k]=clamp(Math.round(Number.isFinite(v[k])?v[k]:base[k]),1,10);
