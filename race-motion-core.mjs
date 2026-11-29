@@ -162,7 +162,9 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
    if(o.idx===h.idx||o.finished)return total;
    const gap=o.distance+o.speed*.65-(h.distance+Math.max(h.speed,13)*.65);
    // A 2.85m lateral pass actually clears a runner in the old lane.
-   if(gap<=-3||gap>34||Math.abs(o.lane-destination)>2.55)return total;
+   // Compare congestion in the same inner-rail coordinate frame as the candidate lane.
+   const projectedLane=o.lane+(widthAtNext-fieldCenterAt(activePlan,o.distance).width)*.5;
+   if(gap<=-3||gap>34||Math.abs(projectedLane-destination)>2.55)return total;
    return total+Math.max(0,1-gap/35)*
     (o.speed<h.speed+.3?1.25:.52);
   },0);
