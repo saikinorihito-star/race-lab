@@ -33,7 +33,9 @@ export function startCapacity(route){
  // B routes are enabled individually after numerical pack audits.
  const trial18=route.rail==='A'||(route.rail==='B'&&[1200,1600,1800,3600].includes(route.distance));
  // Every remaining B/C route passed the 12-runner numerical audit.
- const intermediate=route.rail==='C'&&route.distance===1200?16:12;
+ // Six routes have passed the 16-runner audit; others retain 12.
+ const trial16=(route.rail==='B'&&[2000,2200,4000].includes(route.distance))||(route.rail==='C'&&[1200,1800,3600].includes(route.distance));
+ const intermediate=trial16?16:12;
  return trial18&&physical>=18?18:Math.min(intermediate,physical);
 }
 // Only expose audited field sizes in the preview; 1 is the separate solo mode.
