@@ -21,7 +21,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 import {applyHorseNumber} from './nakayama-horse-number.mjs?v=2';
 import {readTokyoSettings,readTokyoEntrants,nextRaceSeed} from './nakayama-tokyo-session.mjs?v=1';
-import {createNakayamaRace,startCapacity,trialFieldCounts,officialFieldCapacity,TICK as RACE_TICK} from './nakayama-race-engine.mjs?v=10';
+import {createNakayamaRace,startCapacity,trialFieldCounts,officialFieldCapacity,TICK as RACE_TICK} from './nakayama-race-engine.mjs?v=11';
 import {createRaceVisionSystem} from './turf-vision-race.mjs?v=1';
 import {createNakayamaScenery,STAND} from './nakayama-scenery.mjs?v=2';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
@@ -33,7 +33,7 @@ for(const d of DISTANCES)$('distance').add(new Option(d+'m（'+ROUTE_LABELS[d]+'
 $('distance').value='2500';
 let railChoice='A',route=makeRoute(2500,railChoice),travel=0,playing=false,mode='follow',relief=1,lane=2;
 let run=null,elapsed=0,loadedHorse=null,mixer=null,modelReady=false,cameraSnap=true,routeLine=null;
-let raceOptions=null,multiRace=null,multiAccumulator=0,multiClip=null,multiModels=[],gateSource=null,gateKey='',soloNumberAppearance=null;
+let raceOptions=null,registeredEntrants=false,multiRace=null,multiAccumulator=0,multiClip=null,multiModels=[],gateSource=null,gateKey='',soloNumberAppearance=null;
 for(let i=1;i<=10;i++)$('risk').add(new Option(i+'（'+Math.round(START_RISK[i]*100)+'%）',i));
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xa6cddd);scene.fog=new THREE.Fog(0xa6cddd,1200,2700);
 const camera=new THREE.PerspectiveCamera(48,1,.5,4000);
@@ -141,9 +141,10 @@ function syncFieldCount(){
 function newMultiRace(reuse=false){
  syncFieldCount();const count=$('fieldCount').value==='full'?officialFieldCapacity(route):Number($('fieldCount').value);
  if(count>1){
-  if(!reuse||!raceOptions){const entrants=readTokyoEntrants(localStorage,count);raceOptions={rail:railChoice,distance:route.distance,count,seed:Number($('seed').value)||1,mode:$('raceFlowMode').value,pace:$('racePaceMode').value,going:$('raceGoing').value,ratings:entrants.ratings,identities:entrants.identities,weights:entrants.weights};$('fieldStatus').textContent+='｜'+(entrants.registered?'東京の登録馬・能力を使用（枠順の先頭'+count+'頭）':'共通の初期能力を使用');}
+  if(!reuse||!raceOptions){const entrants=readTokyoEntrants(localStorage,count);raceOptions={rail:railChoice,distance:route.distance,count,seed:Number($('seed').value)||1,mode:$('raceFlowMode').value,pace:$('racePaceMode').value,going:$('raceGoing').value,ratings:entrants.ratings,identities:entrants.identities,weights:entrants.weights};registeredEntrants=!!entrants.registered;}
+  $('fieldStatus').textContent+='｜'+(registeredEntrants?'東京の登録馬・能力を使用（枠順の先頭'+count+'頭）':'共通の初期能力を使用');
   multiRace=createNakayamaRace(raceOptions);
- }else{raceOptions=null;multiRace=null;}
+ }else{raceOptions=null;registeredEntrants=false;multiRace=null;}
  multiAccumulator=0;ensureMultiModels();
 }
 function multiFocus(){
