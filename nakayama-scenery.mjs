@@ -31,8 +31,16 @@ export function sceneryPlan(){
  for(let x=-500;x<=680;x+=24)tryTree(x,-670+random()*24);
  const hedges=[];
  for(let x=-88;x<=252;x+=12){if(Math.abs(x)<13)continue;hedges.push({x,z:45,w:8,d:1.7,h:.7});}
- const paths=[{x:82,z:46,w:352,d:5},{x:82,z:133,w:380,d:12},{x:-125,z:88,w:6,d:89},{x:286,z:91,w:7,d:90}];
- return {buildings,trees,hedges,paths,clearance};
+ const paths=[{x:82,z:46,w:352,d:5},{x:82,z:133,w:380,d:12},{x:-125,z:88,w:6,d:89},{x:286,z:91,w:7,d:90},
+  {x:118,z:-170,w:238,d:3.6},{x:118,z:-215,w:238,d:3.6},{x:0,z:-192.5,w:3.6,d:45},{x:236,z:-192.5,w:3.6,d:45}];
+ // A modest, low infield garden, not a claim about surveyed placement.
+ // Leave the two live monitors and their grandstand-facing sightlines open.
+ const lawns=[{x:55,z:-192.5,w:99,d:34},{x:181,z:-192.5,w:99,d:34}];
+ const flowers=[];
+ for(const l of lawns)for(let x=l.x-l.w/2+4;x<=l.x+l.w/2-4;x+=4){
+  for(const z of [l.z-l.d/2+2,l.z+l.d/2-2])flowers.push({x,z,type:Math.floor(random()*3)});
+ }
+ return {buildings,trees,hedges,paths,lawns,flowers,clearance};
 }
 export function createNakayamaScenery(THREE,{scene,groundAt,relief=1}){
  const plan=sceneryPlan(),root=new THREE.Group();root.name='Nakayama scenery';scene.add(root);
@@ -86,6 +94,19 @@ export function createNakayamaScenery(THREE,{scene,groundAt,relief=1}){
   }
  }
  for(const p of plan.hedges)box(green,p.x,groundAt(p.x,p.z)*relief+p.h/2,p.z,p.w,p.h,p.d);
+ const lawn=mat(0x75974c),flowerMats=[mat(0xe4b94d),mat(0xe4d8b2),mat(0xc27083)];
+ materials.push(lawn,...flowerMats);
+ for(const l of plan.lawns){
+  const nx=Math.ceil(l.w/6),nz=Math.ceil(l.d/6),dx=l.w/nx,dz=l.d/nz;
+  for(let ix=0;ix<nx;ix++)for(let iz=0;iz<nz;iz++){
+   const x=l.x-l.w/2+(ix+.5)*dx,z=l.z-l.d/2+(iz+.5)*dz;
+   box(lawn,x,groundAt(x,z)*relief+.08,z,dx,.20,dz);
+  }
+ }
+ for(const f of plan.flowers){
+  const y=groundAt(f.x,f.z)*relief;
+  box(green,f.x,y+.22,f.z,2.8,.42,.8);box(flowerMats[f.type],f.x,y+.45,f.z,2.55,.16,.64);
+ }
  const dummy=new THREE.Object3D();
  for(const [material,items] of groups){
   const mesh=new THREE.InstancedMesh(boxGeo,material,items.length);
