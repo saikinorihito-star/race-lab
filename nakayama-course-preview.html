@@ -920,13 +920,14 @@ function renderWatch(){
 }
 function updateWatchBubble(){
  const node=$('watchHorseBubble');
- if(!multiRace||elapsed<5||watchSelected===null||document.body.classList.contains('n-watch-editing')){node.hidden=true;return}
- const horse=multiRace.horses.find(h=>h.number===watchSelected),m=horse&&multiModels[horse.idx];if(!m){node.hidden=true;return}
- camera.updateMatrixWorld();const p=m.root.position.clone().add(new THREE.Vector3(0,3.8,0)).project(camera);
- node.hidden=!(p.z>=-1&&p.z<=1&&Math.abs(p.x)<.93&&Math.abs(p.y)<.9);if(node.hidden)return;
+ if(!multiRace||elapsed<5||document.body.classList.contains('n-watch-editing')){node.hidden=true;return}
+ camera.updateMatrixWorld();
+ const visible=watchRank(multiRace.horses).flatMap(h=>{const m=multiModels[h.idx];if(!m)return [];const p=m.root.position.clone().add(new THREE.Vector3(0,3.8,0)).project(camera);return p.z>=-1&&p.z<=1&&Math.abs(p.x)<.85&&Math.abs(p.y)<.82?[{horse:h,p}]:[]});
+ const chosen=watchSelected===null?visible[Math.floor(Math.max(0,elapsed-5)/4.5)%Math.max(1,visible.length)]:visible.find(v=>v.horse.number===watchSelected);
+ node.hidden=!chosen;if(!chosen)return;const {horse,p}=chosen;
  node.textContent=horse.number+'番 '+horse.name;node.style.left=((p.x+1)*stage.clientWidth/2)+'px';node.style.top=((1-p.y)*stage.clientHeight/2)+'px';
 }
-function toggleWatchSettings(){const editing=document.body.classList.toggle('n-watch-editing');$('watchEditToggle').textContent=editing?'↩ 観戦画面へ':'⚙ 設定・編集';$('watchEditToggle').setAttribute('aria-expanded',String(editing));$('watchCameraPanel').hidden=true;$('raceWatchSlope').hidden=false;$('watchCameraToggle').setAttribute('aria-expanded','false');window.scrollTo(0,0);requestAnimationFrame(()=>{resize();cameraSnap=true;renderWatch()})}
+function toggleWatchSettings(){const editing=document.body.classList.toggle('n-watch-editing');$('watchEditToggle').textContent=editing?'↩ 観戦画面へ':'⚙ 設定・編集';$('watchEditToggle').setAttribute('aria-expanded',String(editing));$('watchCameraPanel').hidden=true;$('raceWatchSlope').hidden=false;$('watchCameraToggle').setAttribute('aria-expanded','false');window.scrollTo(0,0);requestAnimationFrame(()=>{resize();cameraSnap=true;update()})}
 $('watchEditToggle').onclick=toggleWatchSettings;$('watchVenueTokyo').onclick=()=>$('venueTokyo').click();
 $('watchPlay').onclick=()=>{unlockHoofAudio();$('play').click();updateWatchAudio();renderWatch()};
 $('watchBack').onclick=()=>{$('back10').click();updateWatchAudio();renderWatch()};$('watchForward').onclick=()=>{$('forward10').click();updateWatchAudio();renderWatch()};
