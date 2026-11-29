@@ -629,7 +629,7 @@ function update(){
  $('progress').value=String(Math.round(travel));$('hud').textContent='中山 芝'+railChoice+' '+route.distance+'m｜'+(multiRace?multiRace.count+'頭試走':route.label)+'｜'+elapsed.toFixed(1)+'秒'+(mode==='broadcast'&&multiRace&&broadcastCaption?'｜'+broadcastCaption:'');
  if(multiRace)$('raceOrder').textContent=multiRace.result().map((v,i)=>(i+1)+'位 '+v.number+'番 '+v.name+(v.time==null?'':' '+v.time.toFixed(2)+'秒')).join('　');
  if(!playing)updateHorse();
- if(document.body.classList.contains('n-watch-editing'))profile();
+ if(document.body.classList.contains('n-watch-editing')&&$('profile').clientWidth)profile();
  renderWatch();
 }
 function reset(){playing=false;elapsed=0;travel=0;cameraSnap=true;broadcastTarget=null;broadcastShotId='';returnToBroadcastAt=null;newMultiRace();positionGate();$('play').textContent=modelReady?'スタート':'モデル読込待ち';update()}
@@ -689,7 +689,7 @@ function animate(t){
  }
  if(playing&&returnToBroadcastAt!==null&&elapsed>=returnToBroadcastAt)setView('broadcast');
  updateHorse(dt);
- if(t-lastPaint>=100&&playing){update();lastPaint=t}
+ if(t-lastPaint>=120){if(playing)update();else if($('watchPlay').disabled!==$('play').disabled)renderWatch();lastPaint=t}
  if(orbit.enabled)orbit.update();
  if(run){
   const p=focusState(),finished=multiRace?multiRace.finished:elapsed>=run.duration;
@@ -868,13 +868,13 @@ hoofSoundVolume.addEventListener('input',()=>{
 syncHoofSoundControls();
 
 const watchAudio=new Audio();watchAudio.loop=true;watchAudio.preload='auto';watchAudio.volume=.25;
-let watchBgmUrl=null,watchBgmEnabled=false,watchBgmDB=null;
+let watchBgmUrl=null,watchBgmEnabled=false,watchBgmDB=null,watchBgmPending=false;
 function installWatchBgm(blob){if(!(blob instanceof Blob))return;watchAudio.pause();if(watchBgmUrl)URL.revokeObjectURL(watchBgmUrl);watchBgmUrl=URL.createObjectURL(blob);watchAudio.src=watchBgmUrl;$('watchBgmStatus').textContent='BGM音源登録済み';syncWatchBgm();}
 function syncWatchBgm(){const b=$('watchBgm');b.textContent=watchBgmUrl?(watchBgmEnabled?'♫ BGM ON':'♫ BGM OFF'):'♫ BGM未設定';b.setAttribute('aria-pressed',String(watchBgmEnabled));}
-try{const req=indexedDB.open('RaceLabUserAudio',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('tracks'))req.result.createObjectStore('tracks')};req.onsuccess=()=>{watchBgmDB=req.result;const get=watchBgmDB.transaction('tracks','readonly').objectStore('tracks').get('champion-run-06-v1');get.onsuccess=()=>{if(get.result&&!watchBgmUrl)installWatchBgm(get.result)}}}catch{}
-$('watchBgmFile').onchange=()=>{const file=$('watchBgmFile').files[0];if(!file)return;installWatchBgm(file);try{watchBgmDB?.transaction('tracks','readwrite').objectStore('tracks').put(file,'champion-run-06-v1')}catch{}};
+try{const req=indexedDB.open('RaceLabUserAudio',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('tracks'))req.result.createObjectStore('tracks')};req.onsuccess=()=>{watchBgmDB=req.result;const store=watchBgmDB.transaction('tracks','readonly').objectStore('tracks');const local=store.get('nakayama-user-bgm-v1'),champion=store.get('champion-run-06-v1');let localDone=false,championDone=false;const finish=()=>{if(localDone&&championDone&&!watchBgmUrl)installWatchBgm(local.result||champion.result)};local.onsuccess=()=>{localDone=true;finish()};champion.onsuccess=()=>{championDone=true;finish()}}}catch{}
+$('watchBgmFile').onchange=()=>{const file=$('watchBgmFile').files[0];if(!file)return;installWatchBgm(file);try{watchBgmDB?.transaction('tracks','readwrite').objectStore('tracks').put(file,'nakayama-user-bgm-v1')}catch{}};
 $('watchBgmVolume').oninput=()=>{watchAudio.volume=Number($('watchBgmVolume').value)/100};
-function updateWatchAudio(){if(!playing||!watchBgmEnabled||!watchBgmUrl){if(!watchAudio.paused)watchAudio.pause();return}if(watchAudio.paused)watchAudio.play().catch(()=>{})}
+function updateWatchAudio(){if(!playing||!watchBgmEnabled||!watchBgmUrl){if(!watchAudio.paused)watchAudio.pause();return}if(watchAudio.paused&&!watchBgmPending){watchBgmPending=true;watchAudio.play().catch(()=>{watchBgmEnabled=false;syncWatchBgm();$('watchBgmStatus').textContent='再生できませんでした。BGMボタンから再試行してください。'}).finally(()=>{watchBgmPending=false})}}
 $('watchBgm').onclick=()=>{if(!watchBgmUrl){$('watchBgmFile').click();return}watchBgmEnabled=!watchBgmEnabled;syncWatchBgm();updateWatchAudio()};
 window.addEventListener('pagehide',()=>watchAudio.pause());
 let watchSelected=null,watchRows=[],watchSlopeKey='',watchSlopeSamples=[];
@@ -920,13 +920,13 @@ function renderWatch(){
 }
 function updateWatchBubble(){
  const node=$('watchHorseBubble');
- if(!multiRace||elapsed<5||watchSelected===null){node.hidden=true;return}
+ if(!multiRace||elapsed<5||watchSelected===null||document.body.classList.contains('n-watch-editing')){node.hidden=true;return}
  const horse=multiRace.horses.find(h=>h.number===watchSelected),m=horse&&multiModels[horse.idx];if(!m){node.hidden=true;return}
- const p=m.root.position.clone().add(new THREE.Vector3(0,3.8,0)).project(camera);
+ camera.updateMatrixWorld();const p=m.root.position.clone().add(new THREE.Vector3(0,3.8,0)).project(camera);
  node.hidden=!(p.z>=-1&&p.z<=1&&Math.abs(p.x)<.93&&Math.abs(p.y)<.9);if(node.hidden)return;
  node.textContent=horse.number+'番 '+horse.name;node.style.left=((p.x+1)*stage.clientWidth/2)+'px';node.style.top=((1-p.y)*stage.clientHeight/2)+'px';
 }
-function toggleWatchSettings(){const editing=document.body.classList.toggle('n-watch-editing');$('watchEditToggle').textContent=editing?'↩ 観戦画面へ':'⚙ 設定・編集';$('watchEditToggle').setAttribute('aria-expanded',String(editing));$('watchCameraPanel').hidden=true;window.scrollTo(0,0);requestAnimationFrame(()=>{resize();cameraSnap=true;renderWatch()})}
+function toggleWatchSettings(){const editing=document.body.classList.toggle('n-watch-editing');$('watchEditToggle').textContent=editing?'↩ 観戦画面へ':'⚙ 設定・編集';$('watchEditToggle').setAttribute('aria-expanded',String(editing));$('watchCameraPanel').hidden=true;$('raceWatchSlope').hidden=false;$('watchCameraToggle').setAttribute('aria-expanded','false');window.scrollTo(0,0);requestAnimationFrame(()=>{resize();cameraSnap=true;renderWatch()})}
 $('watchEditToggle').onclick=toggleWatchSettings;$('watchVenueTokyo').onclick=()=>$('venueTokyo').click();
 $('watchPlay').onclick=()=>{unlockHoofAudio();$('play').click();updateWatchAudio();renderWatch()};
 $('watchBack').onclick=()=>{$('back10').click();updateWatchAudio();renderWatch()};$('watchForward').onclick=()=>{$('forward10').click();updateWatchAudio();renderWatch()};
