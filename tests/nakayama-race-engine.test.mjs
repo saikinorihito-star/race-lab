@@ -9,7 +9,7 @@ test('right-handed lane coordinates and conservative gate capacities',()=>{
   const route=makeRoute(d,rail),p=routeAt(route,0),inner=racePosition(route,0,p.width/2-1),outer=racePosition(route,0,p.width/2-3);
   assert.ok(Math.hypot(inner.x-p.x,inner.z-p.z)<1e-8);
   assert.ok(Math.abs((outer.x-inner.x)*p.tz-(outer.z-inner.z)*p.tx-2)<1e-8);
-  const expected=rail==='A'||(rail==='B'&&[1200,1600,1800,3600].includes(d))?18:((rail==='B'&&[2000,2200,4000].includes(d))||(rail==='C'&&[1200,1800,3600].includes(d)))?16:12;
+  const expected=rail==='A'||(rail==='B'&&[1200,1600,1800,3600].includes(d))?18:((rail==='B'&&[2000,2200,2500,2600,3200,4000].includes(d))||(rail==='C'&&[1200,1600,1800,3600,4000].includes(d)))?16:12;
   assert.equal(startCapacity(route),expected);
   assert.deepEqual(trialFieldCounts(route),expected===18?[1,8,18]:expected===16?[1,8,12,16]:expected===12?[1,8,12]:[1,8]);
  }
@@ -50,7 +50,7 @@ for(const [rail,distance,count] of [['B',2500,12],['C',1200,12],['C',1200,16],['
 });
 test('unsupported intermediate field sizes remain rejected',()=>{
  assert.throws(()=>createNakayamaRace({rail:'C',distance:1200,count:14}),/not yet audited/);
- assert.throws(()=>createNakayamaRace({rail:'B',distance:2500,count:16}));
+ assert.throws(()=>createNakayamaRace({rail:'C',distance:2500,count:16}));
  assert.throws(()=>createNakayamaRace({rail:'C',distance:1600,count:18}));
 });
 
@@ -63,5 +63,14 @@ test('intermediate gate repeats only internal cells and preserves stall symmetry
    assert.ok(Math.abs(stallCenter(count,i)+stallCenter(count,count-1-i))<1e-9);
    assert.equal(stallNumber(count,i,false),i+1);assert.equal(stallNumber(count,i,true),count-i);
   }
+ }
+});
+
+for(const [rail,distance] of [['B',2500],['B',2600],['B',3200],['C',1600],['C',4000]])test('seeded narrow launch '+rail+' '+distance,()=>{
+ for(const seed of [47,1,83,731,2,48,84,732]){
+  const opt={...auditOptions(rail,distance,seed),count:16};
+  if(seed===731||seed===732)Object.assign(opt,{pace:'high',going:'heavy',ratings:Array.from({length:16},(_,i)=>({preferredDistance:distance,speed:1+i%10,stamina:10-i%10,startRisk:1+(i*3)%10,traffic:1+(i*7)%10,role:['逃げ','先行','中団','差し','追込'][i%5]}))});
+  const x=auditNakayamaRace(opt);assert.ok(x.finished);assert.equal(x.count,16);assert.equal(x.done,16);
+  for(const k of ['body','worldBody','railBad','low','stop','nonfinite','back','delay','sideBad'])assert.equal(x[k],0,rail+' '+distance+' '+seed+' '+k);
  }
 });
