@@ -1,14 +1,17 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {makeRoute,routeAt,DISTANCES} from '../nakayama-course.mjs';
-import {createNakayamaRace,startCapacity,racePosition} from '../nakayama-race-engine.mjs';
+import {createNakayamaRace,startCapacity,trialFieldCounts,racePosition} from '../nakayama-race-engine.mjs';
+import {extensionSlabs,stallCenter,stallNumber,APPROVED_PITCH} from '../jss50-race-gate.mjs';
 import {auditNakayamaRace,auditOptions} from './nakayama-race-audit.mjs';
 test('right-handed lane coordinates and conservative gate capacities',()=>{
  for(const rail of ['A','B','C'])for(const d of DISTANCES){
   const route=makeRoute(d,rail),p=routeAt(route,0),inner=racePosition(route,0,p.width/2-1),outer=racePosition(route,0,p.width/2-3);
   assert.ok(Math.hypot(inner.x-p.x,inner.z-p.z)<1e-8);
   assert.ok(Math.abs((outer.x-inner.x)*p.tz-(outer.z-inner.z)*p.tx-2)<1e-8);
-  assert.equal(startCapacity(route),rail==='A'||(rail==='B'&&[1200,1600,1800,3600].includes(d))?18:8);
+  const expected=rail==='A'||(rail==='B'&&[1200,1600,1800,3600].includes(d))?18:rail==='C'&&d===1200?16:((rail==='C'&&[1600,1800].includes(d))||(rail==='B'&&d===2500))?12:8;
+  assert.equal(startCapacity(route),expected);
+  assert.deepEqual(trialFieldCounts(route),expected===18?[1,8,18]:expected===16?[1,8,12,16]:expected===12?[1,8,12]:[1,8]);
  }
  assert.throws(()=>createNakayamaRace({distance:2500,rail:'B',count:18}));
  assert.throws(()=>createNakayamaRace({distance:2500,rail:'C',count:18}));
@@ -34,5 +37,31 @@ for(const [rail,distance] of [['A',3200],['B',1200],['B',1600],['B',1800],['B',3
   if(seed===731)Object.assign(opt,{pace:'high',going:'heavy',ratings:Array.from({length:18},(_,i)=>({preferredDistance:distance,speed:1+i%10,stamina:10-i%10,startRisk:1+(i*3)%10,traffic:1+(i*7)%10,role:['逃げ','先行','中団','差し','追込'][i%5]}))});
   const x=auditNakayamaRace(opt);assert.equal(x.count,18);assert.equal(x.done,18);
   for(const k of ['body','worldBody','railBad','low','stop','nonfinite','back','delay','sideBad'])assert.equal(x[k],0,rail+' '+distance+' '+seed+' '+k);
+ }
+});
+
+for(const [rail,distance,count] of [['B',2500,12],['C',1200,12],['C',1200,16],['C',1600,12],['C',1800,12]])test('intermediate field '+rail+' '+distance+' '+count,()=>{
+ for(const seed of [47,1,83,731]){
+  const opt={...auditOptions(rail,distance,seed),count};
+  if(seed===731)Object.assign(opt,{pace:'high',going:'heavy',ratings:Array.from({length:count},(_,i)=>({preferredDistance:distance,speed:1+i%10,stamina:10-i%10,startRisk:1+(i*3)%10,traffic:1+(i*7)%10,role:['逃げ','先行','中団','差し','追込'][i%5]}))});
+  const x=auditNakayamaRace(opt);assert.equal(x.count,count);assert.equal(x.done,count);assert.ok(x.finished);
+  for(const k of ['body','worldBody','railBad','low','stop','nonfinite','back','delay','sideBad'])assert.equal(x[k],0,rail+' '+distance+' '+count+' '+seed+' '+k);
+ }
+});
+test('unsupported intermediate field sizes remain rejected',()=>{
+ assert.throws(()=>createNakayamaRace({rail:'C',distance:1200,count:14}),/not yet audited/);
+ assert.throws(()=>createNakayamaRace({rail:'B',distance:2500,count:16}));
+ assert.throws(()=>createNakayamaRace({rail:'C',distance:1600,count:18}));
+});
+
+test('intermediate gate repeats only internal cells and preserves stall symmetry',()=>{
+ for(const count of [8,12,16,18]){
+  const slabs=extensionSlabs(count);assert.equal(slabs.length,count===8?1:count-6);
+  assert.ok(Math.abs(slabs[0].shift+(count-8)*APPROVED_PITCH/2)<1e-9);
+  assert.ok(Math.abs(slabs.at(-1).shift-(count-8)*APPROVED_PITCH/2)<1e-9);
+  for(let i=0;i<count;i++){
+   assert.ok(Math.abs(stallCenter(count,i)+stallCenter(count,count-1-i))<1e-9);
+   assert.equal(stallNumber(count,i,false),i+1);assert.equal(stallNumber(count,i,true),count-i);
+  }
  }
 });
