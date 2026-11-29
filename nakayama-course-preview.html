@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
+import {applyHorseNumber} from './nakayama-horse-number.mjs?v=1';
 import {createNakayamaRace,startCapacity,trialFieldCounts,officialFieldCapacity,TICK as RACE_TICK} from './nakayama-race-engine.mjs?v=9';
 import {createRaceVisionSystem} from './turf-vision-race.mjs?v=1';
 import {createNakayamaScenery,STAND} from './nakayama-scenery.mjs?v=2';
@@ -31,7 +32,7 @@ for(const d of DISTANCES)$('distance').add(new Option(d+'m（'+ROUTE_LABELS[d]+'
 $('distance').value='2500';
 let railChoice='A',route=makeRoute(2500,railChoice),travel=0,playing=false,mode='follow',relief=1,lane=2;
 let run=null,elapsed=0,loadedHorse=null,mixer=null,modelReady=false,cameraSnap=true,routeLine=null;
-let multiRace=null,multiAccumulator=0,multiClip=null,multiModels=[],gateSource=null,gateKey='';
+let multiRace=null,multiAccumulator=0,multiClip=null,multiModels=[],gateSource=null,gateKey='',soloNumberAppearance=null;
 for(let i=1;i<=10;i++)$('risk').add(new Option(i+'（'+Math.round(START_RISK[i]*100)+'%）',i));
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xa6cddd);scene.fog=new THREE.Fog(0xa6cddd,1200,2700);
 const camera=new THREE.PerspectiveCamera(48,1,.5,4000);
@@ -112,17 +113,19 @@ const grass=new THREE.MeshStandardMaterial({color:0xe3f1c9,map:turfTexture,rough
 const horseRoot=new THREE.Group();scene.add(horseRoot);
 const multiRoot=new THREE.Group();scene.add(multiRoot);multiRoot.visible=false;
 function clearMultiModels(){
- for(const m of multiModels){m.mixer.stopAllAction();m.mixer.uncacheRoot(m.model);const skeletons=new Set();m.model.traverse(o=>{if(o.isSkinnedMesh)skeletons.add(o.skeleton)});for(const s of skeletons)s.dispose?.();multiRoot.remove(m.root)}
+ for(const m of multiModels){m.mixer.stopAllAction();m.mixer.uncacheRoot(m.model);m.numberAppearance.dispose();const skeletons=new Set();m.model.traverse(o=>{if(o.isSkinnedMesh)skeletons.add(o.skeleton)});for(const s of skeletons)s.dispose?.();multiRoot.remove(m.root)}
  multiModels=[];
 }
 function ensureMultiModels(){
  const count=multiRace?.count??0;horseRoot.visible=!count;multiRoot.visible=!!count&&modelReady;
  if(!count||!modelReady){clearMultiModels();return}
- if(multiModels.length===count)return;
+ if(multiModels.length===count&&multiRace.horses.every((h,i)=>multiModels[i].numberAppearance.number===h.number))return;
  clearMultiModels();
  for(let i=0;i<count;i++){
-  const model=cloneSkinned(loadedHorse),root=new THREE.Group();root.add(model);multiRoot.add(root);
-  const mx=new THREE.AnimationMixer(model);mx.clipAction(multiClip).setLoop(THREE.LoopRepeat,Infinity).play();multiModels.push({root,model,mixer:mx});
+  const model=cloneSkinned(loadedHorse),root=new THREE.Group();
+  const numberAppearance=applyHorseNumber(THREE,model,multiRace.horses[i].number,count);
+  root.add(model);multiRoot.add(root);
+  const mx=new THREE.AnimationMixer(model);mx.clipAction(multiClip).setLoop(THREE.LoopRepeat,Infinity).play();multiModels.push({root,model,mixer:mx,numberAppearance});
  }
 }
 function syncFieldCount(){
@@ -218,8 +221,8 @@ async function loadApprovedHorse(buffer){
  const anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
  model.traverse(o=>{if(!o.isMesh)return;for(const mat of Array.isArray(o.material)?o.material:[o.material])for(const key of ['map','normalMap','metalnessMap','roughnessMap']){const tex=mat?.[key];if(tex?.isTexture){tex.anisotropy=Math.max(tex.anisotropy,anisotropy);tex.needsUpdate=true}}});
  clearMultiModels();
- if(loadedHorse){mixer?.stopAllAction();horseRoot.remove(loadedHorse)}
- loadedHorse=model;multiClip=clip;mixer=new THREE.AnimationMixer(model);
+ if(loadedHorse){mixer?.stopAllAction();soloNumberAppearance?.dispose();horseRoot.remove(loadedHorse)}
+ loadedHorse=model;soloNumberAppearance=applyHorseNumber(THREE,model,1,1);multiClip=clip;mixer=new THREE.AnimationMixer(model);
  const action=mixer.clipAction(clip);action.setLoop(THREE.LoopRepeat,Infinity);action.play();
  const rest={minZ:bounds.min.z*scale+model.position.z,maxZ:bounds.max.z*scale+model.position.z};approvedHorseBounds=rest;
  try{approvedHorseBounds=measureGateHorseBounds(THREE,model,mixer,rest)}catch(e){console.warn('発馬機の前後余裕計測失敗、静止形状を使用',e)}
