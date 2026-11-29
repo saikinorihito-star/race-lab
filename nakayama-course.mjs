@@ -135,9 +135,10 @@ export function routeAt(route,distance){
     const p=at(leg.joinKind,leg.joinStation,route.rail),remain=leg.length-d;
     // Use a shared physical extension for each pocket and continuous heights.
     // Pocket high point ~2.6m is inferred from the official section diagram.
-    const spec=railSpec(route.rail),slope=leg.kind==='pocket'?(2.6-p.y)/Math.max(1,1600-(spec.outerLap-leg.joinStation)):-(at(leg.joinKind,leg.joinStation+1,route.rail).y-p.y);
+    const spec=railSpec(route.rail),physicalPocketLength=Math.max(1,1600-(SPEC.outerLap-349.7));
+    const slope=leg.kind==='pocket'?(2.6-p.y)/physicalPocketLength:-(at(leg.joinKind,leg.joinStation+1,route.rail).y-p.y);
     const y=p.y+remain*slope;
-    const w=widthAt(leg.joinKind,leg.joinStation,route.rail),width=leg.kind==='pocket'?lerp(w,32-spec.offset,Math.min(1,remain/Math.max(1,1600-(spec.outerLap-leg.joinStation)))):w;
+    const w=widthAt(leg.joinKind,leg.joinStation,route.rail),width=leg.kind==='pocket'?lerp(w,32-spec.offset,Math.min(1,remain/physicalPocketLength)):w;
     // The chute is straight, not the preceding curve's sampled tangent.
     const tx=leg.kind==='chute'?-1:p.tx,tz=leg.kind==='chute'?0:p.tz;
     return {...p,x:p.x-tx*remain,z:p.z-tz*remain,y,tx,tz,kind:leg.kind,width};
