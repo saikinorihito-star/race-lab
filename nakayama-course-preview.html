@@ -9,7 +9,7 @@
 <div id="stage" class="stage"><div class="hud" id="hud">読み込み中</div></div>
 <div class="controls"><label>出走頭数 <select id="fieldCount"><option value="full" selected>フルゲート（自動）</option><option value="1">1頭（コース確認）</option><option value="8">8頭</option><option value="10">10頭</option><option value="12">12頭</option><option value="13">13頭</option><option value="14">14頭</option><option value="15">15頭</option><option value="16">16頭</option><option value="18">18頭</option></select></label><button id="play" class="primary" disabled>モデル読込中</button><button id="reset">発走地点へ</button><label>速度 <select id="speed"><option value="1" selected>1倍</option><option value="1.5">1.5倍</option><option value="2">2倍</option><option value="3">3倍</option></select></label><button id="back10">−10秒</button><button id="forward10">＋10秒</button></div>
 <div class="controls"><label>走行ライン <select id="lane"><option value="0">基準線（内ラチから1m）</option><option value="2" selected>基準線の2m外</option><option value="5">基準線の5m外</option><option value="center">コース中央</option></select></label><small>残り距離は基準線、走行距離は選択したラインで計算</small></div><div class="controls"><label>出遅れやすさ <select id="risk"></select></label><label>展開 <select id="raceFlowMode"><option value="real" selected>リアル（毎回変化）</option><option value="standard">固定</option><option value="varied">番号指定</option><option value="chaos">波乱</option></select></label><label>ペース <select id="racePaceMode"><option value="auto">自動</option><option value="high">ハイ</option><option value="middle">ミドル</option><option value="slow">スロー</option></select></label><label>芝馬場 <select id="raceGoing"><option value="good">良</option><option value="slightlyHeavy">稍重</option><option value="heavy">重</option><option value="bad">不良</option></select></label><label>展開番号 <input id="seed" type="number" value="1" min="1" max="999999" step="1" style="width:100px"></label></div>
-<p id="fieldStatus" role="status"></p><p id="modelStatus" role="status">東京版と共通の正式馬モデルを確認中…</p><label id="modelFileLabel" hidden>正式Design01 GLB <input id="modelFile" type="file" accept=".glb,model/gltf-binary"></label>
+<details id="lineupPanel"><summary>出走馬・枠順の設定</summary><p>東京の登録馬と控え馬から選択できます。すでに出走中の馬を選ぶと枠順を交換します。中山の枠順は東京の登録データを変更しません。</p><div id="lineupRows" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px"></div><div class="controls"><button type="button" class="primary" id="applyLineup">出走馬を確定</button><button type="button" id="defaultLineup">東京の枠順に戻す</button></div><p id="lineupStatus" role="status"></p></details><p id="fieldStatus" role="status"></p><p id="modelStatus" role="status">東京版と共通の正式馬モデルを確認中…</p><label id="modelFileLabel" hidden>正式Design01 GLB <input id="modelFile" type="file" accept=".glb,model/gltf-binary"></label>
 <label>走行位置 <input id="progress" type="range" min="0" max="2500" value="0" step="1"></label>
 <div class="metrics"><div class="metric"><span>経過時間</span><strong id="elapsed">0.00秒</strong></div><div class="metric"><span>走行速度</span><strong id="velocity">0.0 km/h</strong></div><div class="metric"><span>出遅れ</span><strong id="delay">—</strong></div><div class="metric"><span>コース</span><strong id="type">—</strong></div><div class="metric"><span>残り距離</span><strong id="remain">—</strong></div><div class="metric"><span>相対高度（近似）</span><strong id="alt">—</strong></div><div class="metric"><span>勾配（近似）</span><strong id="grade">—</strong></div></div>
 <div class="metrics" style="margin-top:8px"><div class="metric"><span>ライン全長（水平距離）</span><strong id="laneLength">—</strong></div><div class="metric"><span>基準線との差</span><strong id="laneExtra">—</strong></div><div class="metric"><span>累積上昇量</span><strong id="ascent">—</strong></div></div><p id="landmarks"></p><canvas id="profile" aria-label="距離別高低断面図"></canvas><p id="raceOrder" hidden aria-live="off"></p>
@@ -21,8 +21,8 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 import {applyHorseNumber} from './nakayama-horse-number.mjs?v=2';
 import {planRaceBroadcast} from './race-broadcast-plan.mjs?v=1';
-import {readTokyoSettings,readTokyoEntrants,nextRaceSeed} from './nakayama-tokyo-session.mjs?v=1';
-import {createNakayamaRace,startCapacity,trialFieldCounts,officialFieldCapacity,TICK as RACE_TICK} from './nakayama-race-engine.mjs?v=12';
+import {readTokyoSettings,readTokyoEntrants,nextRaceSeed,loadNakayamaLineup,saveNakayamaLineup,swapLineupRunner} from './nakayama-tokyo-session.mjs?v=2';
+import {createNakayamaRace,startCapacity,trialFieldCounts,officialFieldCapacity,TICK as RACE_TICK} from './nakayama-race-engine.mjs?v=13';
 import {createRaceVisionSystem} from './turf-vision-race.mjs?v=1';
 import {createNakayamaScenery,STAND} from './nakayama-scenery.mjs?v=2';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
@@ -34,7 +34,7 @@ for(const d of DISTANCES)$('distance').add(new Option(d+'m（'+ROUTE_LABELS[d]+'
 $('distance').value='2500';
 let railChoice='A',route=makeRoute(2500,railChoice),travel=0,playing=false,mode='broadcast',relief=1,lane=2;
 let run=null,elapsed=0,loadedHorse=null,mixer=null,modelReady=false,cameraSnap=true,routeLine=null;
-let raceOptions=null,registeredEntrants=false,multiRace=null,multiAccumulator=0,multiClip=null,multiModels=[],gateSource=null,gateKey='',soloNumberAppearance=null;
+let lineupSelection=loadNakayamaLineup(localStorage),lineupDraft=[],lineupPool=[],raceOptions=null,registeredEntrants=false,multiRace=null,multiAccumulator=0,multiClip=null,multiModels=[],gateSource=null,gateKey='',soloNumberAppearance=null;
 for(let i=1;i<=10;i++)$('risk').add(new Option(i+'（'+Math.round(START_RISK[i]*100)+'%）',i));
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xa6cddd);scene.fog=new THREE.Fog(0xa6cddd,1200,2700);
 const camera=new THREE.PerspectiveCamera(48,1,.5,4000);
@@ -137,15 +137,37 @@ function syncFieldCount(){
  else if(!allowed.includes(Number(requested)))select.value=String(allowed.filter(n=>n<=Number(requested)).at(-1)??1);
  const count=select.value==='full'?official:Number(select.value);$('lane').disabled=count>1;$('risk').disabled=count>1;
  $('raceOrder').hidden=count===1;
- $('fieldStatus').textContent=(count===1?'1頭コース確認':count+'頭レース')+'｜JRA2026上限 '+official+'頭｜試走上限 '+capacity+'頭'+(allowed.includes(official)?'｜公式頭数を選択可':'｜公式頭数は未検証')+(count>official?'｜負荷試験（実際の上限超過）':'')+'｜共通AI・自動中継 v1';
+ $('fieldStatus').textContent=(count===1?'1頭コース確認':count+'頭レース')+'｜JRA2026上限 '+official+'頭｜試走上限 '+capacity+'頭'+(allowed.includes(official)?'｜公式頭数を選択可':'｜公式頭数は未検証')+(count>official?'｜負荷試験（実際の上限超過）':'')+'｜共通AI・出走馬選択 v2';
+}
+function renderLineup(){
+ const rows=$('lineupRows');rows.replaceChildren();
+ for(let i=0;i<lineupDraft.length;i++){
+  const label=document.createElement('label'),select=document.createElement('select');
+  label.style.display='grid';label.style.gap='4px';
+  label.append(document.createTextNode((i+1)+'番'));
+  select.setAttribute('aria-label',(i+1)+'番の出走馬');
+  select.style.minWidth='0';select.style.width='100%';
+  for(const horse of lineupPool){
+   const option=document.createElement('option');option.value=String(horse.id);
+   option.textContent=horse.rating.name+'｜'+(horse.rating.role||'標準脚質')+'｜ID '+horse.id;
+   select.append(option);
+  }
+  select.value=String(lineupDraft[i]);
+  select.onchange=()=>{lineupDraft=swapLineupRunner(lineupDraft,i,Number(select.value));renderLineup();$('lineupStatus').textContent='未確定：出走馬を確定してください。';};
+  label.append(select);rows.append(label);
+ }
+}
+function configureLineup(entrants){
+ lineupDraft=entrants.identities.slice();lineupPool=entrants.pool;$('lineupPanel').hidden=false;renderLineup();
+ $('lineupStatus').textContent=entrants.registered?'登録・控え馬 '+lineupPool.length+'頭から '+lineupDraft.length+'頭を選択中':'初期試験馬 '+lineupPool.length+'頭から '+lineupDraft.length+'頭を選択中';
 }
 function newMultiRace(reuse=false){
  syncFieldCount();const count=$('fieldCount').value==='full'?officialFieldCapacity(route):Number($('fieldCount').value);
  if(count>1){
-  if(!reuse||!raceOptions){const entrants=readTokyoEntrants(localStorage,count);raceOptions={rail:railChoice,distance:route.distance,count,seed:Number($('seed').value)||1,mode:$('raceFlowMode').value,pace:$('racePaceMode').value,going:$('raceGoing').value,ratings:entrants.ratings,identities:entrants.identities,weights:entrants.weights};registeredEntrants=!!entrants.registered;}
-  $('fieldStatus').textContent+='｜'+(registeredEntrants?'東京の登録馬・能力を使用（枠順の先頭'+count+'頭）':'共通の初期能力を使用');
+  if(!reuse||!raceOptions){const entrants=readTokyoEntrants(localStorage,count,lineupSelection);configureLineup(entrants);raceOptions={rail:railChoice,distance:route.distance,count,seed:Number($('seed').value)||1,mode:$('raceFlowMode').value,pace:$('racePaceMode').value,going:$('raceGoing').value,ratings:entrants.ratings,identities:entrants.identities,weights:entrants.weights};registeredEntrants=!!entrants.registered;}
+  $('fieldStatus').textContent+='｜'+(registeredEntrants?'東京の登録馬・能力を使用（選択した'+count+'頭）':'共通の初期能力を使用');
   multiRace=createNakayamaRace(raceOptions);
- }else{raceOptions=null;registeredEntrants=false;multiRace=null;}
+ }else{raceOptions=null;registeredEntrants=false;multiRace=null;$('lineupPanel').hidden=true;}
  multiAccumulator=0;ensureMultiModels();
 }
 function multiFocus(){
@@ -511,10 +533,22 @@ $('relief').onchange=()=>{relief=Number($('relief').value);rebuild();positionGat
 $('lane').onchange=()=>{lane=$('lane').value==='center'?'center':Number($('lane').value);rebuildRun()};
 $('risk').onchange=rebuildRun;$('seed').onchange=rebuildRun;$('fieldCount').onchange=reset;
 for(const id of ['raceFlowMode','racePaceMode','raceGoing'])$(id).onchange=reset;
-$('venueTokyo').onclick=()=>{if(elapsed>0&&!confirm('現在のレースを終了して東京競馬場に切り替えますか？'))return;location.href='./tokyo-turf-a-elevation-rebuild.html?relief=3&model=design01&group=18&v=roadmap1';};
+$('venueTokyo').onclick=()=>{if(elapsed>0&&!confirm('現在のレースを終了して東京競馬場に切り替えますか？'))return;location.href='./tokyo-turf-a-elevation-rebuild.html?relief=3&model=design01&group=18&v=roadmap2';};
 for(const name of ['broadcast','overhead','angle','stand','follow','front','rear'])$(name).onclick=()=>{setView(name);updateHorse()};
 $('play').onclick=()=>{if(!modelReady||!run)return;if(multiRace?multiRace.finished:elapsed>=run.duration)reset();if(!playing&&elapsed===0&&multiRace&&['real','chaos'].includes($('raceFlowMode').value)){$('seed').value=String(nextRaceSeed($('seed').value));newMultiRace();positionGate();}playing=!playing;$('play').textContent=playing?'一時停止':'再開'};
 $('reset').onclick=reset;
+$('applyLineup').onclick=()=>{
+ if(!multiRace)return;
+ if(elapsed>0&&!confirm('現在のレースを終了して出走馬を変更しますか？'))return;
+ const next=[...lineupDraft,...(lineupSelection||[]).filter(id=>!lineupDraft.includes(id))].slice(0,18);
+ try{saveNakayamaLineup(localStorage,next);lineupSelection=next;reset();$('lineupStatus').textContent='中山の出走馬・枠順を保存しました。';}
+ catch(e){$('lineupStatus').textContent='保存できませんでした：'+e.message;}
+};
+$('defaultLineup').onclick=()=>{
+ if(elapsed>0&&!confirm('現在のレースを終了して東京の枠順に戻しますか？'))return;
+ try{saveNakayamaLineup(localStorage,null);lineupSelection=null;reset();$('lineupStatus').textContent='東京の枠順に戻しました。';}
+ catch(e){$('lineupStatus').textContent='保存できませんでした：'+e.message;}
+};
 function seek(t){
  if(!modelReady||!run)return;playing=false;cameraSnap=true;
  if(multiRace){
