@@ -82,10 +82,10 @@ export function createNakayamaRace({distance=2500,rail='A',count=null,seed=1,mod
  const OFFICIAL_TEST_COUNT=count??capacity;
  if(!Number.isInteger(OFFICIAL_TEST_COUNT)||OFFICIAL_TEST_COUNT<2||OFFICIAL_TEST_COUNT>capacity)throw Error('field exceeds modeled start width');
  if(capacity<18&&OFFICIAL_TEST_COUNT>8&&!trialFieldCounts(route).includes(OFFICIAL_TEST_COUNT))throw Error('field size not yet audited');
- if(!['real','chaos','standard'].includes(mode)||!['auto','slow','middle','high'].includes(pace)||!Object.hasOwn(GOING_SEVERITY,going))throw Error('invalid race condition');
+ if(!['real','chaos','standard','varied'].includes(mode)||!['auto','slow','middle','high'].includes(pace)||!Object.hasOwn(GOING_SEVERITY,going))throw Error('invalid race condition');
  const balanceWeights=Object.fromEntries(ABILITIES.map(k=>[k,clamp(Number.isFinite(weights[k])?weights[k]:1,0,3)]));
  const horseIdentityBySlot=Array.from({length:OFFICIAL_TEST_COUNT},(_,i)=>Number.isInteger(identities[i])?identities[i]:i);
- if(new Set(horseIdentityBySlot).size!==OFFICIAL_TEST_COUNT||horseIdentityBySlot.some(i=>i<0||i>99))throw Error('invalid identity');
+ if(new Set(horseIdentityBySlot).size!==OFFICIAL_TEST_COUNT||horseIdentityBySlot.some(i=>i<0||i>9999))throw Error('invalid identity');
  const horseAbilities=[],activePlan={distance},raceGoingAtStart=going,raceFlowAtStart=makeRaceFlow(mode,seed,pace);
  const sampleStep=.5,extent=distance+1200,field=Array.from({length:Math.ceil(extent/sampleStep)+1},(_,i)=>{
   const d=i*sampleStep;
