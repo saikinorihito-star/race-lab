@@ -1,6 +1,6 @@
 // Single-horse course inspection, not the final competitive race engine.
 // Keep distance-based animation and a deterministic 60 Hz physical timeline.
-import {laneAt,gradeAt,curvatureAt} from './nakayama-course.mjs?v=4';
+import {laneAt,gradeAt,curvatureAt} from './nakayama-course.mjs?v=6';
 export const TICK=1/60;
 export const START_RISK=[0,0,.02,.04,.06,.10,.15,.22,.32,.45,.60];
 function hash(seed,id,salt){
