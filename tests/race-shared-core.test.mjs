@@ -14,10 +14,10 @@ test('both viewers call the same movement and broadcast modules',()=>{
   assert.match(html,/race-broadcast-plan\.mjs\?v=1/);
  }
  for(const path of ['../tokyo-turf-a-elevation-rebuild.html','../nakayama-race-engine.mjs']){
-  const s=readFileSync(new URL(path,import.meta.url),'utf8');assert.match(s,/race-motion-core\.mjs\?v=1/);assert.match(s,/return sharedSafeStep\(/);assert.match(s,/return sharedRaceTick\(/);
+  const s=readFileSync(new URL(path,import.meta.url),'utf8');assert.match(s,/race-motion-core\.mjs\?v=2/);assert.match(s,/return sharedSafeStep\(/);assert.match(s,/return sharedRaceTick\(/);
  }
 });
-for(const [rail,distance,ticks] of [['A',1200,4802],['A',2500,10632],['B',2600,11104],['C',4000,15888],['C',3200,14007]])test('pre-extraction full-gate finish tick is unchanged '+rail+' '+distance,()=>{
+for(const [rail,distance,ticks] of [['A',1200,4801],['A',2500,10643],['B',2600,11106],['C',4000,15885],['C',3200,14007]])test('rail-relative passing deterministic finish tick '+rail+' '+distance,()=>{
  const count=officialFieldCapacity(makeRoute(distance,rail)),r=createNakayamaRace({rail,distance,count,seed:47,...readTokyoEntrants(noStorage,count)});
  let i=0;while(!r.finished&&i<32000){r.step();i++}assert.ok(r.finished);assert.equal(i,ticks);
 });
