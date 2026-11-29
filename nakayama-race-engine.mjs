@@ -31,7 +31,7 @@ export function startCapacity(route){
  const physical=clamp(1+Math.floor((w-FOUR_RAIL_CENTER_CLEARANCE-1.65)/1.12+1e-9),2,18);
  // Preliminary validation limit, not the official JRA field-size table.
  // Only A is eligible for 18 until narrow B/C pack behavior is certified.
- return route.rail==='A'&&physical>=18?18:Math.min(8,physical);
+ return route.rail==='A'&&route.distance!==3200&&physical>=18?18:Math.min(8,physical);
 }
 export function racePosition(route,distance,lane){
  const d=Math.max(0,distance),p=d<=route.distance?routeAt(route,d):at(route.finalKind,d-route.distance,route.rail);
@@ -63,7 +63,7 @@ export function createNakayamaRace({distance=2500,rail='A',count=null,seed=1,mod
   return {kappa:clamp(kappa,-.013,.013),referenceLane:p.width/2-1};
  });
  let raceElapsed=0,raceFinished=[];
- const firstWidth=fieldCenterAt(activePlan,0).width,spacing=Math.min(1.92,(firstWidth-2.8-1.65)/(OFFICIAL_TEST_COUNT-1));
+ const firstWidth=fieldCenterAt(activePlan,0).width,spacing=Math.min(OFFICIAL_TEST_COUNT===18&&route.legs[0].kind==='pocket'?1.40:1.92,(firstWidth-2.8-1.65)/(OFFICIAL_TEST_COUNT-1));
  const raceHorses=Array.from({length:OFFICIAL_TEST_COUNT},(_,i)=>{
   const id=horseIdentityBySlot[i],base=defaultHorseAbility(id),supplied=ratings[i]||{},v={...base,...supplied};
   for(const k of [...ABILITIES,'startRisk'])v[k]=clamp(Math.round(Number.isFinite(v[k])?v[k]:base[k]),1,10);
