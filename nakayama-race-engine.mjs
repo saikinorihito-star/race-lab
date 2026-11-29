@@ -28,7 +28,10 @@ const EIGHTEEN_PACE_PROFILES=Array.from({length:18},(_,idx)=>{
 export function startCapacity(route){
  const w=routeAt(route,0).width;
  // Numerical capacity only, not JRA race entries or an approved gate size.
- return clamp(1+Math.floor((w-FOUR_RAIL_CENTER_CLEARANCE-1.65)/1.12+1e-9),2,18);
+ const physical=clamp(1+Math.floor((w-FOUR_RAIL_CENTER_CLEARANCE-1.65)/1.12+1e-9),2,18);
+ // Preliminary validation limit, not the official JRA field-size table.
+ // Only A is eligible for 18 until narrow B/C pack behavior is certified.
+ return route.rail==='A'&&physical>=18?18:Math.min(8,physical);
 }
 export function racePosition(route,distance,lane){
  const d=Math.max(0,distance),p=d<=route.distance?routeAt(route,d):at(route.finalKind,d-route.distance,route.rail);
@@ -418,7 +421,10 @@ function stepOfficialPair(tick){
     // 緩やかに減速しながら走り抜ける（コース描画はG後90mまで継続）。
     // 2頭確認モードの従来のゴール処理は変更しない。
     h.postSpeed=Math.max(10.5,(h.postSpeed??h.speed)-.85*tick);
+    const oldWidth=fieldCenterAt(activePlan,activePlan.distance+h.postDistance).width;
     h.postDistance+=h.postSpeed*tick;
+    const newWidth=fieldCenterAt(activePlan,activePlan.distance+h.postDistance).width;
+    h.lane=THREE.MathUtils.clamp(h.lane+(newWidth-oldWidth)*.5,-newWidth/2+1.65,fourHorseInnerLane(newWidth));
     h.speed=h.postSpeed;
    }else{
     h.postDistance=Math.min(24,h.postDistance+12*tick);
