@@ -93,12 +93,16 @@ export function at(kind,station,rail='A'){
 export function widthAt(kind,station,rail='A'){
  if(rail!=='A')return railAt(kind,station,rail).width;
  const lap=kind==='inner'?SPEC.innerLap:SPEC.outerLap,s=mod(station,lap),rem=lap-s;
- if(rem<=SECTIONS.sharedFinish||s<=SECTIONS.split)return 24+8*Math.max(0,1-Math.min(rem,s)/420);
+ // Approximate width profile calibrated to published range and full-field gate fit;
+ // station-by-station measurements are not available. Use the same physical
+ // width for all rails; B/C subtract 3/6m from A.
+ const splitWidth=30-Math.max(0,Math.abs(s-SECTIONS.split)-40)*.035;
+ if(rem<=SECTIONS.sharedFinish||s<=SECTIONS.split)return Math.max(24+8*Math.max(0,1-Math.min(rem,s)/420),rem<=SECTIONS.sharedFinish?32-Math.max(0,rem-310)*.08:splitWidth);
  const end=kind==='inner'?SECTIONS.mergeInner:SECTIONS.mergeOuter;
  const u=(s-SECTIONS.split)/(end-SECTIONS.split);
  const startWidth=24+8*Math.max(0,1-SECTIONS.split/420),base=lerp(startWidth,24,u);
  const peak=Math.sin(Math.PI*u)**2;
- return lerp(base,kind==='inner'?20:32,peak);
+ return Math.max(lerp(base,kind==='inner'?20:32,peak),splitWidth);
 }
 export const ROUTE_LABELS={1200:'外回り',1600:'外回り・ポケット',1800:'内回り',2000:'内回り',2200:'外回り',2500:'外回り発走→内回り',2600:'外回り',3200:'外回り発走→内回り',3600:'内回り・2周',4000:'外回り・2周'};
 export function makeRoute(distance,rail='A'){
@@ -115,8 +119,8 @@ export function makeRoute(distance,rail='A'){
  const pocketJoin=railStation('outer',349.7,rail);
  if(distance===1600||distance===3200){
   const length=partial-(initialLap-pocketJoin);
-  legs.push({kind:'pocket',length,joinKind:initialKind,joinStation:pocketJoin});
-  legs.push({kind:initialKind,start:pocketJoin,length:initialLap-pocketJoin});
+  if(length>0){legs.push({kind:'pocket',length,joinKind:initialKind,joinStation:pocketJoin});
+  legs.push({kind:initialKind,start:pocketJoin,length:initialLap-pocketJoin});}else legs.push({kind:initialKind,start:initialLap-partial,length:partial});
  }else if(partial>SPEC.straight&&[2000,2200,4000].includes(distance)){
   // Starts beyond the exit of turn 4 are on the straight extension.
   const length=partial-SPEC.straight;
