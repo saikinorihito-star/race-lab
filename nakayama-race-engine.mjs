@@ -27,6 +27,25 @@ const EIGHTEEN_PACE_PROFILES=Array.from({length:18},(_,idx)=>{
 });
 // Narrow-start 16-runner routes require a separate launch strategy.
 function narrowLaunchRoute(route){return (route.rail==='B'&&[2500,2600,3200].includes(route.distance))||(route.rail==='C'&&[1600,4000].includes(route.distance));}
+// JRA 2026 racing programme, general provisions, III (5), PDF page 11.
+// https://www.jra.go.jp/keiba/program/2026/pdf/bangumi_ippan.pdf
+const JRA_FIELDS_2026=Object.freeze({
+ A:Object.freeze({1200:16,1600:16,1800:16,2000:18,2200:18,2500:16,2600:16,3200:16,3600:16,4000:16}),
+ B:Object.freeze({1200:16,1600:16,1800:15,2000:18,2200:18,2500:14,2600:13,3200:15,3600:16,4000:16}),
+ C:Object.freeze({1200:16,1600:16,1800:14,2000:18,2200:18,2500:12,2600:10,3200:14,3600:16,4000:16})
+});
+export function officialFieldCapacity(route){return JRA_FIELDS_2026[route.rail]?.[route.distance]??null;}
+// Additional exact official field sizes with completed numerical audits.
+function extraOfficialField(route){
+ if(route.rail==='A'&&[1200,1600,2500,2600,3200,3600,4000].includes(route.distance))return 16;
+ if(route.rail==='B'&&[1200,1600,3600].includes(route.distance))return 16;
+ if(route.rail==='B'&&route.distance===1800)return 15;
+ if(route.rail==='B'&&route.distance===2500)return 14;
+ if(route.rail==='B'&&route.distance===3200)return 15;
+ if(route.rail==='C'&&route.distance===1800)return 14;
+ if(route.rail==='C'&&route.distance===2600)return 10;
+ return null;
+}
 export function startCapacity(route){
  const w=routeAt(route,0).width;
  // Numerical capacity only, not JRA race entries or an approved gate size.
@@ -43,7 +62,9 @@ export function startCapacity(route){
 // Only expose audited field sizes in the preview; 1 is the separate solo mode.
 export function trialFieldCounts(route){
  const cap=startCapacity(route);
- return cap===18?[1,8,18]:cap===16?[1,8,12,16]:cap===12?[1,8,12]:[1,8].filter(n=>n<=cap);
+ const base=cap===18?[1,8,18]:cap===16?[1,8,12,16]:cap===12?[1,8,12]:[1,8].filter(n=>n<=cap);
+ const extra=extraOfficialField(route);
+ return [...new Set([...base,...(extra!==null&&extra<=cap?[extra]:[])])].sort((a,b)=>a-b);
 }
 export function racePosition(route,distance,lane){
  const d=Math.max(0,distance),p=d<=route.distance?routeAt(route,d):at(route.finalKind,d-route.distance,route.rail);
@@ -77,8 +98,8 @@ export function createNakayamaRace({distance=2500,rail='A',count=null,seed=1,mod
  });
  let raceElapsed=0,raceFinished=[];
  // This opening treatment is deliberately restricted to the five audited routes.
- const narrowOpening=OFFICIAL_TEST_COUNT===16&&narrowLaunchRoute(route);
- const firstWidth=fieldCenterAt(activePlan,0).width,spacing=Math.min(OFFICIAL_TEST_COUNT===18?(route.rail==='B'||route.distance===3200?1.23:route.legs[0].kind==='pocket'?1.40:1.92):capacity<18&&OFFICIAL_TEST_COUNT>8?(OFFICIAL_TEST_COUNT>=16?(narrowOpening?1.16:1.35):1.65):1.92,(firstWidth-2.8-1.65)/(OFFICIAL_TEST_COUNT-1));
+ const narrowOpening=(OFFICIAL_TEST_COUNT===16&&narrowLaunchRoute(route))||(route.rail==='B'&&((route.distance===2500&&OFFICIAL_TEST_COUNT===14)||(route.distance===3200&&OFFICIAL_TEST_COUNT===15)));
+ const firstWidth=fieldCenterAt(activePlan,0).width,spacing=Math.min(OFFICIAL_TEST_COUNT===18?(route.rail==='B'||route.distance===3200?1.23:route.legs[0].kind==='pocket'?1.40:1.92):(capacity<18||(OFFICIAL_TEST_COUNT===16&&extraOfficialField(route)===16))&&OFFICIAL_TEST_COUNT>8?(narrowOpening?1.16:OFFICIAL_TEST_COUNT>=16?1.35:1.65):1.92,(firstWidth-2.8-1.65)/(OFFICIAL_TEST_COUNT-1));
  const raceHorses=Array.from({length:OFFICIAL_TEST_COUNT},(_,i)=>{
   const id=horseIdentityBySlot[i],base=defaultHorseAbility(id),supplied=ratings[i]||{},v={...base,...supplied};
   for(const k of [...ABILITIES,'startRisk'])v[k]=clamp(Math.round(Number.isFinite(v[k])?v[k]:base[k]),1,10);
