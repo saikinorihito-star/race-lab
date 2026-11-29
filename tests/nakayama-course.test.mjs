@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-import {SPEC,DISTANCES,LOOPS,SECTIONS,at,altitude,widthAt,makeRoute,routeAt,gradeAt,laneAt,measureRoute,curvatureAt,courseLandmarks,DIRT_SPEC,DIRT_MODEL_LENGTH,dirtAt,railSpec,railSections,railStation} from '../nakayama-course.mjs';
+import {SPEC,DISTANCES,LOOPS,SECTIONS,at,altitude,widthAt,makeRoute,routeAt,gradeAt,laneAt,measureRoute,curvatureAt,courseLandmarks,DIRT_SPEC,DIRT_MODEL_LENGTH,dirtAt,railSpec,railSections,railStation,courseStrips,courseRailRuns,stripEdge} from '../nakayama-course.mjs';
 const near=(a,b,t=.001)=>assert.ok(Math.abs(a-b)<=t,a+' != '+b);
 test('published A course lengths, straight, right turn and common segments',()=>{
  near(LOOPS.inner.length,SPEC.innerLap);near(LOOPS.outer.length,SPEC.outerLap);
@@ -164,4 +164,49 @@ test('A/B/C rail shift, official widths, lap lengths and all 30 routes',()=>{
   const a=at('inner',sec.split,rail),b=at('outer',sec.split,rail);
   near(a.x,b.x,.01);near(a.z,b.z,.01);near(a.y,b.y,.01);
  }
+});
+
+test('physical turf supports all 30 routes and active fences stay clear of sampled running lines',()=>{
+ const cellSize=5,cell=v=>Math.floor(v/cellSize),key=(x,z)=>x+','+z;
+ const distance=(p,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/Math.max(1e-9,dx*dx+dz*dz)));return Math.hypot(p.x-a.x-dx*t,p.z-a.z-dz*t)};
+ function add(grid,points,padding,value){
+  const xs=points.map(p=>p.x),zs=points.map(p=>p.z);
+  for(let x=cell(Math.min(...xs)-padding);x<=cell(Math.max(...xs)+padding);x++)
+   for(let z=cell(Math.min(...zs)-padding);z<=cell(Math.max(...zs)+padding);z++){
+    const k=key(x,z);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(value);
+   }
+ }
+ const turf=new Map();
+ for(const strip of courseStrips('A',.75))for(let i=1;i<strip.points.length;i++){
+  const a=strip.points[i-1],b=strip.points[i],q=[stripEdge(a,'inner'),stripEdge(a,'outer'),stripEdge(b,'outer'),stripEdge(b,'inner')];
+  add(turf,q,.2,q);
+ }
+ function inTurf(p,quads){
+  return quads.some(q=>{
+   const cross=q.map((a,i)=>{const b=q[(i+1)%4];return (b.x-a.x)*(p.z-a.z)-(b.z-a.z)*(p.x-a.x)});
+   return cross.every(v=>v>=-1e-6)||cross.every(v=>v<=1e-6)||q.some((a,i)=>distance(p,a,q[(i+1)%4])<.15);
+  });
+ }
+ for(const rail of ['A','B','C']){
+  const fences=new Map(),runs=courseRailRuns(rail);
+  assert.ok(runs.length>=8);
+  for(const run of runs)for(let i=1;i<run.points.length;i++){
+   const a=run.points[i-1],b=run.points[i];
+   assert.ok([a.x,a.y,a.z,b.x,b.y,b.z].every(Number.isFinite));add(fences,[a,b],1.5,[a,b]);
+  }
+  for(const d of DISTANCES){
+   const r=makeRoute(d,rail);
+   for(let m=0;m<=d;m+=.5)for(const o of [0,'center',999]){
+    const p=laneAt(r,m,o),k=key(cell(p.x),cell(p.z));
+    assert.ok(inTurf(p,turf.get(k)||[]),rail+' '+d+' '+m+' turf');
+    for(const [a,b] of fences.get(k)||[])assert.ok(distance(p,a,b)>=.65,rail+' '+d+' '+m+' rail');
+   }
+  }
+ }
+});
+test('preview uses permanent turf, active geometric rail runs, and fixed physical goal fixtures',()=>{
+ const html=readFileSync(new URL('../nakayama-course-preview.html',import.meta.url),'utf8');
+ assert.match(html,/courseStrips\('A',1\.5\)/);assert.match(html,/courseRailRuns\(railChoice\)/);
+ assert.match(html,/function finishBoard\(/);assert.match(html,/widthAt\('inner',0,'A'\)/);assert.match(html,/function distancePost\(/);
+ assert.match(html,/InstancedMesh/);assert.match(html,/function updateGround\(/);
 });
