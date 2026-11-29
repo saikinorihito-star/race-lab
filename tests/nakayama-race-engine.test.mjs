@@ -8,9 +8,9 @@ test('right-handed lane coordinates and conservative gate capacities',()=>{
   const route=makeRoute(d,rail),p=routeAt(route,0),inner=racePosition(route,0,p.width/2-1),outer=racePosition(route,0,p.width/2-3);
   assert.ok(Math.hypot(inner.x-p.x,inner.z-p.z)<1e-8);
   assert.ok(Math.abs((outer.x-inner.x)*p.tz-(outer.z-inner.z)*p.tx-2)<1e-8);
-  assert.equal(startCapacity(route),rail==='A'&&d!==3200?18:8);
+  assert.equal(startCapacity(route),rail==='A'||(rail==='B'&&[1200,1600,1800,3600].includes(d))?18:8);
  }
- assert.throws(()=>createNakayamaRace({distance:3200,rail:'A',count:18}));
+ assert.throws(()=>createNakayamaRace({distance:2500,rail:'B',count:18}));
  assert.throws(()=>createNakayamaRace({distance:2500,rail:'C',count:18}));
 });
 for(const rail of ['A','B','C'])test('all ten '+rail+' routes pass the mixed-ratings numerical audit',()=>{
@@ -26,4 +26,13 @@ test('fixed seed reproduces the same 60Hz state and the preview retains the orig
  const html=readFileSync(new URL('../nakayama-course-preview.html',import.meta.url),'utf8');
  assert.match(html,/SkeletonUtils\.js/);assert.match(html,/createNakayamaRace/);assert.match(html,/id="fieldCount"/);
  assert.match(html,/484459/);assert.match(html,/2733876/);
+});
+
+for(const [rail,distance] of [['A',3200],['B',1200],['B',1600],['B',1800],['B',3600]])test('expanded full field '+rail+' '+distance,()=>{
+ for(const seed of [1,83,731]){
+  const opt=auditOptions(rail,distance,seed);
+  if(seed===731)Object.assign(opt,{pace:'high',going:'heavy',ratings:Array.from({length:18},(_,i)=>({preferredDistance:distance,speed:1+i%10,stamina:10-i%10,startRisk:1+(i*3)%10,traffic:1+(i*7)%10,role:['逃げ','先行','中団','差し','追込'][i%5]}))});
+  const x=auditNakayamaRace(opt);assert.equal(x.count,18);assert.equal(x.done,18);
+  for(const k of ['body','worldBody','railBad','low','stop','nonfinite','back','delay','sideBad'])assert.equal(x[k],0,rail+' '+distance+' '+seed+' '+k);
+ }
 });
