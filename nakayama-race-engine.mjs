@@ -99,6 +99,10 @@ export function createNakayamaRace({distance=2500,rail='A',count=null,seed=1,mod
  let raceElapsed=0,raceFinished=[];
  // This opening treatment is deliberately restricted to the five audited routes.
  const narrowOpening=(OFFICIAL_TEST_COUNT===16&&narrowLaunchRoute(route))||(route.rail==='B'&&((route.distance===2500&&OFFICIAL_TEST_COUNT===14)||(route.distance===3200&&OFFICIAL_TEST_COUNT===15)));
+ // Keep the audited narrow gate pitch, but remove parity-based launch assistance
+ // wherever ordinary ability-based acceleration already passed the safety audit.
+ // These three 16-runner stress conditions still need the temporary safeguard.
+ const launchAssist=OFFICIAL_TEST_COUNT===16&&((route.rail==='B'&&[2600,3200].includes(route.distance))||(route.rail==='C'&&route.distance===4000));
  const firstWidth=fieldCenterAt(activePlan,0).width,spacing=Math.min(OFFICIAL_TEST_COUNT===18?(route.rail==='B'||route.distance===3200?1.23:route.legs[0].kind==='pocket'?1.40:1.92):(capacity<18||(OFFICIAL_TEST_COUNT===16&&extraOfficialField(route)===16))&&OFFICIAL_TEST_COUNT>8?(narrowOpening?1.16:OFFICIAL_TEST_COUNT>=16?1.35:1.65):1.92,(firstWidth-2.8-1.65)/(OFFICIAL_TEST_COUNT-1));
  const raceHorses=Array.from({length:OFFICIAL_TEST_COUNT},(_,i)=>{
   const id=horseIdentityBySlot[i],base=defaultHorseAbility(id),supplied=ratings[i]||{},v={...base,...supplied};
@@ -199,12 +203,12 @@ function eighteenHorseSafeStep(h,snapshot,dt,targetSpeed){
  // longitudinal gaps before squeezing inward. Swap phase with the seed
  // rather than permanently favouring odd or even stalls. No extra delay.
  const openingPhase=(h.idx+(raceFlowAtStart.seed%2===0?1:0))%2===0?1:-1;
- const launchStagger=narrowOpening?1+openingPhase*.13*(1-THREE.MathUtils.smoothstep(h.distance,15,55)):1;
+ const launchStagger=launchAssist?1+openingPhase*.13*(1-THREE.MathUtils.smoothstep(h.distance,15,55)):1;
  const acceleration=commonLaunch?3.32*launchStagger*(1+((profile.startAbility??5)-5)*.028*balanceWeights.start):
   THREE.MathUtils.lerp(profile.accel,profile.baseAccel??profile.accel,launchPhase)*
    (1+((profile.startAbility??5)-5)*.065*balanceWeights.start*launchPhase);
  // Smoothly retire the temporary spacing intent by 75m.
- if(narrowOpening&&!commonLaunch)desiredSpeed+=openingPhase*1.2*(1-THREE.MathUtils.smoothstep(h.distance,25,75));
+ if(launchAssist&&!commonLaunch)desiredSpeed+=openingPhase*1.2*(1-THREE.MathUtils.smoothstep(h.distance,25,75));
  let speed=h.speed+THREE.MathUtils.clamp(desiredSpeed-h.speed,
   -(desiredSpeed<h.speed?4.4:acceleration)*dt,acceleration*dt);
  speed=Math.max(Math.min(EIGHTEEN_MIN_ROLL_BASE,Math.max(0,h.speed)),speed);
