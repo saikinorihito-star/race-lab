@@ -50,7 +50,8 @@ export function createNakayamaScenery(THREE,{scene,groundAt,relief=1}){
  box(concrete,x,base-.4,z,w,3,STAND.depth);
  for(let row=0;row<14;row++){
   const zz=57+row*1.55,yy=top+row*.45;
-  box(concrete,x,yy-.35,zz,w-8,.7,1.55);
+  const riser=yy-base+.45;
+  box(concrete,x,base-.45+riser/2,zz,w-8,riser,1.55);
   for(let block=0;block<12;block++){
    const xx=x-w/2+16+block*29;
    box(row<4?trim:seat,xx,yy+.17,zz,24,.26,.75);
@@ -77,7 +78,13 @@ export function createNakayamaScenery(THREE,{scene,groundAt,relief=1}){
   box(glass,b.x,y+b.h*.65,b.z-b.d/2-.04,b.w-4,b.h*.35,.25);
   for(let i=0;i<6;i++)box(trim,b.x-b.w/2+2+i*(b.w-4)/5,y+b.h*.65,b.z-b.d/2-.2,.24,b.h*.36,.4);
  }
- for(const p of plan.paths)box(walk,p.x,groundAt(p.x,p.z)*relief+.10,p.z,p.w,.25,p.d);
+ for(const p of plan.paths){
+  const nx=Math.ceil(p.w/8),nz=Math.ceil(p.d/8),dx=p.w/nx,dz=p.d/nz;
+  for(let ix=0;ix<nx;ix++)for(let iz=0;iz<nz;iz++){
+   const x=p.x-p.w/2+(ix+.5)*dx,z=p.z-p.d/2+(iz+.5)*dz;
+   box(walk,x,groundAt(x,z)*relief+.10,z,dx,.30,dz);
+  }
+ }
  for(const p of plan.hedges)box(green,p.x,groundAt(p.x,p.z)*relief+p.h/2,p.z,p.w,p.h,p.d);
  const dummy=new THREE.Object3D();
  for(const [material,items] of groups){
@@ -99,5 +106,5 @@ export function createNakayamaScenery(THREE,{scene,groundAt,relief=1}){
   items.forEach((t,i)=>{const y=groundAt(t.x,t.z)*relief;dummy.position.set(t.x,y+t.height*.68,t.z);dummy.scale.set(t.radius,type===1?t.height*.78:t.height*.35,t.radius);dummy.rotation.y=(i*.71)%6.28;dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)});
   mesh.instanceMatrix.needsUpdate=true;root.add(mesh);
  }
- return {root,plan,dispose(){scene.remove(root);for(const g of geometries)g.dispose();for(const m of materials)m.dispose();}};
+ return {root,plan,dispose(){scene.remove(root);for(const o of root.children)o.dispose?.();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();}};
 }
