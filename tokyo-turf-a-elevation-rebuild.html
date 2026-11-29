@@ -861,6 +861,10 @@ function loadHorseLibrary(){
  return null;
 }
 const savedHorseLibrary=isOfficialEighteenTest?loadHorseLibrary():null;
+let registryReadToken=null,registryTokenReady=false;
+try{registryReadToken=localStorage.getItem(RUNNER_LIBRARY_KEY);registryTokenReady=true}catch(e){console.warn('登録馬の保存状態を確認できません',e)}
+function registryIsCurrent(){try{return registryTokenReady&&localStorage.getItem(RUNNER_LIBRARY_KEY)===registryReadToken}catch{return false}}
+window.addEventListener('storage',e=>{if(e.key===RUNNER_LIBRARY_KEY&&isOfficialEighteenTest&&!registryIsCurrent()){const status=document.querySelector('#libraryStatus');if(status)status.textContent='別画面で登録馬が更新されました。保存前に再読み込みしてください。';}});
 const horseIdentityBySlot=isOfficialEighteenTest?
  (savedHorseLibrary?.lineup||savedRunnerLineup?.identities||
  Array.from({length:18},(_,i)=>i)):[];
@@ -876,6 +880,7 @@ if(savedHorseLibrary)officialRunnerNames.splice(0,18,...horseIdentityBySlot.map(
 function libraryHorse(id){return horseLibrary.find(h=>h.id===id)}
 function persistHorseLibrary(){
  if(!isOfficialEighteenTest)return false;
+ if(!registryIsCurrent()){alert('別画面で登録馬が変更されました。再読み込みしてから編集してください。');return false;}
  const names=horseLibrary.map(h=>h.name);
  try{
   for(let i=0;i<18;i++){
@@ -889,6 +894,7 @@ function persistHorseLibrary(){
     ability:horseAbilities[h.id]||h.ability||null,...(h.appearance?{appearance:normalizeHorseAppearance(h.appearance)}:{})
    }))
   }));
+  registryReadToken=localStorage.getItem(RUNNER_LIBRARY_KEY);
   return true;
  }catch(e){
   horseLibrary.forEach((h,i)=>{h.name=names[i]});
@@ -5474,7 +5480,7 @@ raceSelector.addEventListener('change',selectRace);
 function openNakayamaVenue(){
  if(playing||document.querySelector('#abilityStatus')?.textContent.startsWith('未保存')||document.querySelector('#appearanceStatus')?.textContent.startsWith('未保存')||document.querySelector('#libraryName')?.value.trim()||document.querySelector('#racePresetName')?.value.trim()){alert('レースを停止し、編集中の馬・レースを保存してから切り替えてください。');return;}
  if(raceElapsed>0&&!confirm('現在のレースを終了して中山競馬場に切り替えますか？'))return;
- location.href='./nakayama-course-preview.html?group=full&v=roadmap2';
+ location.href='./nakayama-course-preview.html?group=full&v=roadmap3';
 }
 for(const id of ['venueNakayama','watchVenueNakayama'])document.getElementById(id).addEventListener('click',openNakayamaVenue);
 fieldMode.addEventListener('change',()=>{selectRace();updateDesign01Panel();if(fieldMode.value!=='single')setView('start')});
@@ -6566,6 +6572,7 @@ if(isOfficialEighteenTest){
    ...(raceArchive?{raceArchive}: {})};
  }
  function captureSharedPayload(){
+  if(!registryIsCurrent())throw Error('別画面で登録馬が更新されました。再読み込みしてください。');
   return {version:1,library:{version:1,nextId:nextHorseLibraryId,lineup:horseIdentityBySlot.slice(),
    horses:horseLibrary.map(h=>({id:h.id,name:horseIdentityBySlot.includes(h.id)?officialRunnerNames[horseIdentityBySlot.indexOf(h.id)]:h.name,
     ability:normalizeHorseAbility(horseAbilities[h.id]||h.ability,h.id),...(h.appearance?{appearance:normalizeHorseAppearance(h.appearance)}:{})}))},
@@ -6610,7 +6617,7 @@ if(isOfficialEighteenTest){
  function safeCloudReceive(){
   const active=document.activeElement;
   const editing=active?.matches('input:not([type=button]):not([type=checkbox]),textarea,select');
-  return !playing&&raceElapsed===0&&!balanceAuditBusy&&!editing&&
+  return registryIsCurrent()&&!playing&&raceElapsed===0&&!balanceAuditBusy&&!editing&&
    !document.querySelector('#abilityStatus')?.textContent.startsWith('未保存')&&
    !document.querySelector('#appearanceStatus')?.textContent.startsWith('未保存')&&
    !document.querySelector('#libraryName')?.value.trim()&&
