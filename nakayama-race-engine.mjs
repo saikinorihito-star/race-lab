@@ -4,27 +4,16 @@
 // Positive lateral lane always means toward the inner rail, on either turn.
 import {makeRoute,routeAt,at,widthAt,curvatureAt,railSpec,DISTANCES} from './nakayama-course.mjs?v=7';
 import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=1';
+import {EIGHTEEN_PACE_PROFILES,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS,baseForRegisteredHorse,defaultHorseAbility,normalizeHorseAbility,makeRaceFlow,nextRaceSeed,validFlowSeed,flowHash,startRiskProbability,sampleStartDelay,runnerFlow,effectiveHorseProfile} from './race-runner-profile.mjs?v=1';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const THREE={MathUtils:{clamp,lerp:(a,b,t)=>a+(b-a)*t,smoothstep:(v,a,b)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)}}};
 export const TICK=1/60;
-export const ABILITIES=['speed','stamina','acceleration','course','distance','composure','traffic','going','hill','start'];
-const HORSE_ABILITY_KEYS=ABILITIES;
+export const ABILITIES=HORSE_ABILITY_KEYS;
 const FOUR_RAIL_CENTER_CLEARANCE=2.8,FOUR_INWARD_RATE=4.4,FOUR_MAX_LATERAL_PER_FORWARD=.30,PAIR_LANE_SPACING=3.35,EIGHTEEN_SPACING_FROM=300,EIGHTEEN_MIN_ROLL_BASE=10.4;
 const EIGHTEEN_CORNER_STEP=5,DISPLAY_RELIEF=1;
 const GOING_SEVERITY={good:0,slightlyHeavy:.3,heavy:.7,bad:1};
 const isOfficialEighteenTest=true,isOfficialMultiTest=true,isOfficialEightTest=false;
-const EIGHTEEN_PACE_PROFILES=Array.from({length:18},(_,idx)=>{
- const type=['先行','差し','中団','逃げ','先行','中団','差し','追込','先行',
-  '中団','差し','先行','追込','中団','差し','先行','中団','追込'][idx];
- return {role:type,
-  accel:3.12+(idx*7%9)*.037,
-  early:15.78+(idx*11%15)*.037,
-  kickStart:type==='追込'?.37:type==='差し'?.29:.72,
-  kick:type==='追込'?.76:type==='差し'?.52:type==='中団'?.31:.18,
-  endurance:.84+(idx*13%17)*.009,
-  finishStrength:.72+(idx*5%11)*.045,
-  preferredDistance:1400+(idx*5%9)*250};
-});
+
 // Narrow-start 16-runner routes require a separate launch strategy.
 function narrowLaunchRoute(route){return (route.rail==='B'&&[2500,2600,3200].includes(route.distance))||(route.rail==='C'&&[1600,4000].includes(route.distance));}
 // JRA 2026 racing programme, general provisions, III (5), PDF page 11.
@@ -147,88 +136,15 @@ function cornerPathFactor(distance,lane){
 }
 function eighteenHorseSafeStep(h,snapshot,dt,targetSpeed){return sharedSafeStep(h,snapshot,dt,targetSpeed,{THREE,activePlan,fieldCenterAt,fourHorseInnerLane,cornerPacePenalty,cornerPathFactor,cornerDataAt,EIGHTEEN_PACE_PROFILES,balanceWeights,raceFlowAtStart,FOUR_INWARD_RATE,FOUR_MAX_LATERAL_PER_FORWARD,EIGHTEEN_SPACING_FROM,EIGHTEEN_MIN_ROLL_BASE,launchAssist});}
 function stepOfficialPair(tick){return sharedRaceTick(tick,{THREE,activePlan,raceFinished,OFFICIAL_TEST_COUNT,raceHorses,isOfficialEighteenTest,isOfficialMultiTest,isOfficialEightTest,raceFlowAtStart,raceGoingAtStart,GOING_SEVERITY,DISPLAY_RELIEF,EIGHTEEN_PACE_PROFILES,balanceWeights,fieldCenterAt,cornerPathFactor,cornerDataAt,fourHorseInnerLane,PAIR_LANE_SPACING,eighteenHorseSafeStep,captureRaceAnalysis,raceElapsed,setElapsed:value=>{raceElapsed=value},postFinishWidthCorrection:true});}
-function baseForRegisteredHorse(id){
- if(id<18)return EIGHTEEN_PACE_PROFILES[id];
- const b=EIGHTEEN_PACE_PROFILES[id%18];
- return {...b,early:b.early+((id*7)%9-4)*.013,
-  accel:b.accel+((id*11)%7-3)*.022,
-  preferredDistance:1400+(id*5%9)*250};
-}
-function defaultHorseAbility(index){
- return {speed:5,stamina:5,acceleration:5,course:5,
-  distance:5,composure:5,traffic:5,going:5,hill:5,start:5,startRisk:1,
-  role:baseForRegisteredHorse(index).role,
-  preferredDistance:baseForRegisteredHorse(index).preferredDistance};
-}
-function effectiveEighteenProfile(index,overrideAbility=null){
- // Registered ratings are the sole intrinsic performance inputs.
- // The old base profile supplies only visible defaults (role and preferred distance).
- const identity=horseIdentityBySlot[index]??index;
- const b=baseForRegisteredHorse(identity),
-  v=overrideAbility||horseAbilities[identity]||defaultHorseAbility(identity);
- const role=v.role,modified=role!==b.role;
- const customized=modified||HORSE_ABILITY_KEYS.some(key=>v[key]!==5);
- const kickByRole={逃げ:.18,先行:.18,中団:.31,差し:.52,追込:.76};
- const timingByRole={逃げ:.72,先行:.72,中団:.72,差し:.29,追込:.37};
- return {identity,role,customized,baseEarly:16,finishStrength:1,
-  courseBonus:(v.course-5)*.055*balanceWeights.course,
-  preferredDistance:v.preferredDistance??b.preferredDistance,
-  baseAccel:3.26,
-  accelerationAbility:v.acceleration,
-  staminaAbility:v.stamina,
-  distanceAbility:v.distance,distanceWeight:balanceWeights.distance,
-  composureAbility:v.composure,
-  trafficAbility:v.traffic,
-  goingAbility:v.going,
-  hillAbility:v.hill,
-  startAbility:v.start,
-   startRisk:v.startRisk??1,
-  early:16+(v.speed-5)*.14*balanceWeights.speed,
-  accel:3.26*(1+(v.acceleration-5)*.09*balanceWeights.acceleration),
-  endurance:THREE.MathUtils.clamp(1+(v.stamina-5)*.09*balanceWeights.stamina,.60,1.45),
-  kick:kickByRole[role],
-  kickStart:timingByRole[role]};
-}
-function validFlowSeed(v){
- return THREE.MathUtils.clamp(Number.isFinite(Number(v))?
-  Math.floor(Number(v)):1,1,999999);
-}
-function flowHash(seed,id,salt){
- let x=(seed^Math.imul(id+37,2654435761)^Math.imul(salt+1,2246822519))>>>0;
- x^=x>>>16;x=Math.imul(x,0x7feb352d);
- x^=x>>>15;x=Math.imul(x,0x846ca68b);x^=x>>>16;
- return (x>>>0)/4294967296;
-}
-function startRiskProbability(level){
- const n=Number.isFinite(level)?Math.max(1,Math.min(10,Math.round(level))):1;
- return [0,0,.02,.04,.06,.10,.15,.22,.32,.45,.60][n];
-}
-function sampleStartDelay(level,seed,id,startAbility=5,kind='varied'){
-  const probability=startRiskProbability(level);
-  const enhanced=kind==='real'||kind==='chaos';
-  const ability=THREE.MathUtils.clamp(startAbility,1,10);
-  const normal=enhanced?Math.max(.025,.13-(ability-5)*.016+
-   (flowHash(seed,id,33)-.5)*(kind==='chaos'?.23:.12)):0;
-  const late=probability&&flowHash(seed,id,31)<probability?
-   .25+1.25*flowHash(seed,id,32):0;
-  return Math.ceil((normal+late)*60-1e-9)/60;
- }
- function runnerFlow(seed,id,kind='varied'){
- const scale=kind==='chaos'?1.80:kind==='real'?.85:1;
- const enhanced=kind==='real'||kind==='chaos';
- return {early:(flowHash(seed,id,1)-.5)*.46*scale,
-  middle:(flowHash(seed,id,2)-.5)*.28*scale,
-  late:(flowHash(seed,id,3)-.5)*.62*scale,
-  trafficPatience:(flowHash(seed,id,4)-.5)*.26*scale,
-  form:enhanced?(flowHash(seed,id,5)-.5)*.48*scale:0,
-  releaseShift:enhanced?(flowHash(seed,id,6)-.5)*180*scale:0,
-  efficiency:enhanced?1+(flowHash(seed,id,7)-.5)*.16*scale:1};
-}
-function makeRaceFlow(kind,seed,pace='auto'){
- const mode=kind==='standard'?'standard':'varied';
- return {mode,kind,seed:validFlowSeed(seed),pace,tempo:mode==='varied'?
-  (flowHash(seed,0,21)-.5)*(kind==='chaos'?1.10:kind==='real'?.76:.30):0};
-}
+
+
+function effectiveEighteenProfile(index,overrideAbility=null){const identity=horseIdentityBySlot[index]??index;return effectiveHorseProfile(identity,overrideAbility||horseAbilities[identity]||defaultHorseAbility(identity),balanceWeights);}
+
+
+
+
+ 
+
  return {route,capacity,count:OFFICIAL_TEST_COUNT,spacing,profile:eighteenCornerProfile,horses:raceHorses,
   get elapsed(){return raceElapsed},get finished(){return raceFinished.length===OFFICIAL_TEST_COUNT},
   step(){stepOfficialPair(TICK);return raceFinished.length===OFFICIAL_TEST_COUNT},
