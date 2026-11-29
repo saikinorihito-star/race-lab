@@ -23,7 +23,7 @@ export function stallCenter(count,index,pitch=APPROVED_PITCH){return (index-(cou
 export function stallNumber(count,index,insideRight){return insideRight?count-index:index+1}
 export function extensionSlabs(count){
  if(count===8)return [{lo:-Infinity,hi:Infinity,shift:0}];
- if(![12,16,18].includes(count))throw Error('対応枠数は8・12・16・18');
+ if(![10,12,14,15,16,18].includes(count))throw Error('対応枠数は8・10・12・14・15・16・18');
  const extra=(count-8)/2*APPROVED_PITCH,segments=[{lo:-Infinity,hi:0,shift:-extra}];
  for(let i=0;i<count-8;i++)segments.push({lo:-APPROVED_PITCH,hi:0,shift:-extra+(i+1)*APPROVED_PITCH});
  segments.push({lo:0,hi:Infinity,shift:extra});return segments;
@@ -70,7 +70,7 @@ function numberTexture(THREE,original,number){
  const tex=new THREE.CanvasTexture(canvas);tex.flipY=original.flipY;tex.colorSpace=original.colorSpace;return tex;
 }
 export function createRaceGate(THREE,source,{count=18,pitch=APPROVED_PITCH,venue='tokyo',insideRight=true}={}){
- if(![8,12,16,18].includes(count)||!Number.isFinite(pitch)||pitch<.98||pitch>2)throw Error('発馬機の枠設定が範囲外');
+ if(![8,10,12,14,15,16,18].includes(count)||!Number.isFinite(pitch)||pitch<.98||pitch>2)throw Error('発馬機の枠設定が範囲外');
  const root=new THREE.Group(),nodes=new Map(),ownedGeometries=[],ownedMaterials=[],ownedTextures=[],doors=[];
  source.traverse(o=>nodes.set(o.name,o));
  const extra=(count-8)*APPROVED_PITCH/2,numberTextures=new Map();
