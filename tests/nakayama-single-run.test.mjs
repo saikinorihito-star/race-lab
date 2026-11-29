@@ -29,8 +29,8 @@ test('delay is deterministic and identical to Tokyo probability rule; horse stay
  assert.equal(startDelay(1,1),0);
  const html=readFileSync(new URL('../tokyo-turf-a-elevation-rebuild.html',import.meta.url),'utf8');
  const f=n=>html.slice(html.indexOf('function '+n+'('),html.indexOf('\n}\n',html.indexOf('function '+n+'('))+2);
- const tokyo=new Function([f('flowHash'),f('startRiskProbability'),f('sampleStartDelay'),'return sampleStartDelay'].join('\n'))();
- for(let level=1;level<=10;level++)for(let seed=1;seed<=100;seed++)assert.equal(startDelay(level,seed),tokyo(level,seed,0));
+ const tokyo=new Function(['const THREE={MathUtils:{clamp:(x,a,b)=>Math.max(a,Math.min(b,x))}};',f('flowHash'),f('startRiskProbability'),f('sampleStartDelay'),'return sampleStartDelay'].join('\n'))();
+ for(let level=1;level<=10;level++)for(let seed=1;seed<=100;seed++)assert.equal(startDelay(level,seed),tokyo(level,seed,0,5,'varied'));
 });
 test('seek is reversible, physical lane length affects finish time, hill remains unexaggerated',()=>{
  const route=makeRoute(2500),a=buildRun(buildPath(route,0)),b=buildRun(buildPath(route,5));
