@@ -32,7 +32,13 @@ export function startCapacity(route){
  // Preliminary validation limit, not the official JRA field-size table.
  // B routes are enabled individually after numerical pack audits.
  const trial18=route.rail==='A'||(route.rail==='B'&&[1200,1600,1800,3600].includes(route.distance));
- return trial18&&physical>=18?18:Math.min(8,physical);
+ const intermediate=route.rail==='C'&&route.distance===1200?16:((route.rail==='C'&&[1600,1800].includes(route.distance))||(route.rail==='B'&&route.distance===2500))?12:8;
+ return trial18&&physical>=18?18:Math.min(intermediate,physical);
+}
+// Only expose audited field sizes in the preview; 1 is the separate solo mode.
+export function trialFieldCounts(route){
+ const cap=startCapacity(route);
+ return cap===18?[1,8,18]:cap===16?[1,8,12,16]:cap===12?[1,8,12]:[1,8].filter(n=>n<=cap);
 }
 export function racePosition(route,distance,lane){
  const d=Math.max(0,distance),p=d<=route.distance?routeAt(route,d):at(route.finalKind,d-route.distance,route.rail);
@@ -44,6 +50,7 @@ export function createNakayamaRace({distance=2500,rail='A',count=null,seed=1,mod
  const route=makeRoute(distance,rail),capacity=startCapacity(route);
  const OFFICIAL_TEST_COUNT=count??capacity;
  if(!Number.isInteger(OFFICIAL_TEST_COUNT)||OFFICIAL_TEST_COUNT<2||OFFICIAL_TEST_COUNT>capacity)throw Error('field exceeds modeled start width');
+ if(capacity<18&&OFFICIAL_TEST_COUNT>8&&!trialFieldCounts(route).includes(OFFICIAL_TEST_COUNT))throw Error('field size not yet audited');
  if(!['real','chaos','standard'].includes(mode)||!['auto','slow','middle','high'].includes(pace)||!Object.hasOwn(GOING_SEVERITY,going))throw Error('invalid race condition');
  const balanceWeights=Object.fromEntries(ABILITIES.map(k=>[k,clamp(Number.isFinite(weights[k])?weights[k]:1,0,3)]));
  const horseIdentityBySlot=Array.from({length:OFFICIAL_TEST_COUNT},(_,i)=>Number.isInteger(identities[i])?identities[i]:i);
@@ -64,7 +71,7 @@ export function createNakayamaRace({distance=2500,rail='A',count=null,seed=1,mod
   return {kappa:clamp(kappa,-.013,.013),referenceLane:p.width/2-1};
  });
  let raceElapsed=0,raceFinished=[];
- const firstWidth=fieldCenterAt(activePlan,0).width,spacing=Math.min(OFFICIAL_TEST_COUNT===18?(route.rail==='B'||route.distance===3200?1.23:route.legs[0].kind==='pocket'?1.40:1.92):1.92,(firstWidth-2.8-1.65)/(OFFICIAL_TEST_COUNT-1));
+ const firstWidth=fieldCenterAt(activePlan,0).width,spacing=Math.min(OFFICIAL_TEST_COUNT===18?(route.rail==='B'||route.distance===3200?1.23:route.legs[0].kind==='pocket'?1.40:1.92):capacity<18&&OFFICIAL_TEST_COUNT>8?(OFFICIAL_TEST_COUNT>=16?1.35:1.65):1.92,(firstWidth-2.8-1.65)/(OFFICIAL_TEST_COUNT-1));
  const raceHorses=Array.from({length:OFFICIAL_TEST_COUNT},(_,i)=>{
   const id=horseIdentityBySlot[i],base=defaultHorseAbility(id),supplied=ratings[i]||{},v={...base,...supplied};
   for(const k of [...ABILITIES,'startRisk'])v[k]=clamp(Math.round(Number.isFinite(v[k])?v[k]:base[k]),1,10);
