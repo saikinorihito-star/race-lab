@@ -289,3 +289,68 @@ function railAt(kind,station,rail){
  const a=lerp(p.a,q.a,u),base=at(kind,a);
  return {x:lerp(p.x,q.x,u),z:lerp(p.z,q.z,u),y:base.y,tx:base.tx,tz:base.tz,station:s,kind,width:widthAt(kind,a)-railSpec(rail).offset};
 }
+
+// Sample the actual usable strips and derive fences from their union.
+// Turf stays at A; B/C shift the active rail only.
+export function courseStrips(rail='A',step=1){
+ if(!(step>0&&step<=3))throw Error('invalid strip sample interval');
+ const spec=railSpec(rail),s=railSections(rail);
+ const samples=(len,fn)=>Array.from({length:Math.ceil(len/step)+1},(_,i)=>fn(len*i/Math.ceil(len/step)));
+ const loop=(kind,start,end)=>samples(end-start,d=>{const p=at(kind,start+d,rail);return {...p,width:widthAt(kind,start+d,rail)}});
+ const strips=[{id:'inner',points:loop('inner',0,spec.innerLap),closed:true},{id:'outer',points:loop('outer',s.split,s.mergeOuter),closed:false}];
+ for(const kind of ['pocket','chute']){
+  const route=DISTANCES.map(d=>makeRoute(d,rail)).filter(r=>r.legs[0].kind===kind).sort((a,b)=>b.legs[0].length-a.legs[0].length)[0];
+  if(route)strips.push({id:kind,points:samples(route.legs[0].length,d=>routeAt(route,d)),closed:false});
+ }
+ return strips;
+}
+export function stripEdge(p,side){
+ const o=side==='inner'?-1:p.width-1;
+ return {x:p.x+p.tz*o,y:p.y,z:p.z-p.tx*o};
+}
+export function courseRailRuns(rail='A'){
+ const strips=courseStrips(rail,.75),cellSize=8,grid=new Map();
+ const key=(x,z)=>x+','+z,index=x=>Math.floor(x/cellSize);
+ for(const strip of strips)for(let i=1;i<strip.points.length;i++){
+  const a=strip.points[i-1],b=strip.points[i];
+  const quad=[stripEdge(a,'inner'),stripEdge(a,'outer'),stripEdge(b,'outer'),stripEdge(b,'inner')],cell={id:strip.id,quad};
+  const xs=quad.map(p=>p.x),zs=quad.map(p=>p.z);
+  for(let x=index(Math.min(...xs));x<=index(Math.max(...xs));x++)for(let z=index(Math.min(...zs));z<=index(Math.max(...zs));z++){
+   const k=key(x,z);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(cell);
+  }
+ }
+ const cross=(a,b,p)=>(b.x-a.x)*(p.z-a.z)-(b.z-a.z)*(p.x-a.x);
+ function hidden(p,id){
+  // A 0.65m overlap buffer at junction endpoints keeps posts out of
+  // the adjacent usable strip even when its sampled edge is slightly curved.
+  for(let x=index(p.x-.65);x<=index(p.x+.65);x++)for(let z=index(p.z-.65);z<=index(p.z+.65);z++)for(const c of grid.get(key(x,z))||[]){
+   if(c.id===id)continue;
+   const q=c.quad,v=q.map((a,i)=>cross(a,q[(i+1)%4],p));
+   const inside=v.every(x=>x>=-1e-7)||v.every(x=>x<=1e-7);
+   const distance=(a,b)=>Math.abs(cross(a,b,p))/Math.max(.001,Math.hypot(b.x-a.x,b.z-a.z));
+   const near=Math.min(distance(q[0],q[3]),distance(q[1],q[2]));
+   if(inside&&(near>.10||(id!=='inner'&&c.id==='inner')))return true;
+   // Remove rails close to the centre of the adjoining strip at its end,
+   // including the short C-course chute. Do not erase coincident side rails.
+   if(near>.65){
+    for(const [a,b] of [[q[0],q[1]],[q[2],q[3]]]){
+     const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/Math.max(.0001,dx*dx+dz*dz)));
+     if(Math.hypot(p.x-a.x-dx*t,p.z-a.z-dz*t)<.65)return true;
+    }
+   }
+  }
+  return false;
+ }
+ const runs=[];
+ for(const strip of strips)for(const side of ['inner','outer']){
+  const pts=strip.points.map(p=>stripEdge(p,side));let run=[];
+  const flush=()=>{if(run.length>=2)runs.push({id:strip.id,side,points:run});run=[]};
+  for(let i=1;i<pts.length;i++){
+   const a=pts[i-1],b=pts[i],mid={x:(a.x+b.x)/2,z:(a.z+b.z)/2};
+   if(hidden(a,strip.id)||hidden(b,strip.id)||hidden(mid,strip.id)){flush();continue}
+   if(!run.length)run.push(a);run.push(b);
+  }
+  flush();
+ }
+ return runs;
+}
