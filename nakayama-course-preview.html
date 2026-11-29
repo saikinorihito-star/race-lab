@@ -9,7 +9,13 @@
 <div id="stage" class="stage"><div class="hud" id="hud">読み込み中</div></div>
 <div class="controls"><label>出走頭数 <select id="fieldCount"><option value="full" selected>フルゲート（自動）</option><option value="1">1頭（コース確認）</option><option value="8">8頭</option><option value="10">10頭</option><option value="12">12頭</option><option value="13">13頭</option><option value="14">14頭</option><option value="15">15頭</option><option value="16">16頭</option><option value="18">18頭</option></select></label><button id="play" class="primary" disabled>モデル読込中</button><button id="reset">発走地点へ</button><label>速度 <select id="speed"><option value="1" selected>1倍</option><option value="1.5">1.5倍</option><option value="2">2倍</option><option value="3">3倍</option></select></label><button id="back10">−10秒</button><button id="forward10">＋10秒</button></div>
 <div class="controls"><label>走行ライン <select id="lane"><option value="0">基準線（内ラチから1m）</option><option value="2" selected>基準線の2m外</option><option value="5">基準線の5m外</option><option value="center">コース中央</option></select></label><small>残り距離は基準線、走行距離は選択したラインで計算</small></div><div class="controls"><label>出遅れやすさ <select id="risk"></select></label><label>展開 <select id="raceFlowMode"><option value="real" selected>リアル（毎回変化）</option><option value="standard">固定</option><option value="varied">番号指定</option><option value="chaos">波乱</option></select></label><label>ペース <select id="racePaceMode"><option value="auto">自動</option><option value="high">ハイ</option><option value="middle">ミドル</option><option value="slow">スロー</option></select></label><label>芝馬場 <select id="raceGoing"><option value="good">良</option><option value="slightlyHeavy">稍重</option><option value="heavy">重</option><option value="bad">不良</option></select></label><label>展開番号 <input id="seed" type="number" value="1" min="1" max="999999" step="1" style="width:100px"></label></div>
-<details id="lineupPanel"><summary>出走馬・枠順の設定</summary><p>東京の登録馬と控え馬から選択できます。すでに出走中の馬を選ぶと枠順を交換します。中山の枠順は東京の登録データを変更しません。</p><div id="lineupRows" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px"></div><div class="controls"><button type="button" class="primary" id="applyLineup">出走馬を確定</button><button type="button" id="defaultLineup">東京の枠順に戻す</button></div><p id="lineupStatus" role="status"></p></details><p id="fieldStatus" role="status"></p><p id="modelStatus" role="status">東京版と共通の正式馬モデルを確認中…</p><label id="modelFileLabel" hidden>正式Design01 GLB <input id="modelFile" type="file" accept=".glb,model/gltf-binary"></label>
+<details id="lineupPanel"><summary>出走馬・枠順の設定</summary><p>東京の登録馬と控え馬から選択できます。すでに出走中の馬を選ぶと枠順を交換します。中山の枠順は東京の登録データを変更しません。</p><div id="lineupRows" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px"></div><div class="controls"><button type="button" class="primary" id="applyLineup">出走馬を確定</button><button type="button" id="defaultLineup">東京の枠順に戻す</button></div><p id="lineupStatus" role="status"></p></details><details id="horseEditor"><summary>登録馬・能力の編集（東京と共通）</summary>
+<p>同じブラウザの東京・中山で登録馬を共有します。枠順と外見設定は変更しません。編集・保存は発走前に行ってください。</p>
+<div class="controls"><label>登録馬 <select id="editHorse"></select></label><button type="button" id="reloadHorseEditor">再読み込み</button></div>
+<div class="controls"><label>馬名 <input id="editHorseName" maxlength="24" style="min-height:44px;max-width:100%"></label></div>
+<div id="editAbilities" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px"></div>
+<div class="controls"><label>脚質 <select id="editHorseRole"></select></label><label>適距離 <input id="editHorseDistance" type="number" min="1000" max="4000" step="50" style="width:100px;min-height:44px">m</label></div>
+<div class="controls"><button type="button" class="primary" id="saveHorseEditor">登録・変更を保存</button></div><p id="horseEditorStatus" role="status"></p></details><p id="fieldStatus" role="status"></p><p id="modelStatus" role="status">東京版と共通の正式馬モデルを確認中…</p><label id="modelFileLabel" hidden>正式Design01 GLB <input id="modelFile" type="file" accept=".glb,model/gltf-binary"></label>
 <label>走行位置 <input id="progress" type="range" min="0" max="2500" value="0" step="1"></label>
 <div class="metrics"><div class="metric"><span>経過時間</span><strong id="elapsed">0.00秒</strong></div><div class="metric"><span>走行速度</span><strong id="velocity">0.0 km/h</strong></div><div class="metric"><span>出遅れ</span><strong id="delay">—</strong></div><div class="metric"><span>コース</span><strong id="type">—</strong></div><div class="metric"><span>残り距離</span><strong id="remain">—</strong></div><div class="metric"><span>相対高度（近似）</span><strong id="alt">—</strong></div><div class="metric"><span>勾配（近似）</span><strong id="grade">—</strong></div></div>
 <div class="metrics" style="margin-top:8px"><div class="metric"><span>ライン全長（水平距離）</span><strong id="laneLength">—</strong></div><div class="metric"><span>基準線との差</span><strong id="laneExtra">—</strong></div><div class="metric"><span>累積上昇量</span><strong id="ascent">—</strong></div></div><p id="landmarks"></p><canvas id="profile" aria-label="距離別高低断面図"></canvas><p id="raceOrder" hidden aria-live="off"></p>
@@ -21,7 +27,9 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 import {applyHorseNumber} from './nakayama-horse-number.mjs?v=2';
 import {planRaceBroadcast} from './race-broadcast-plan.mjs?v=1';
-import {readTokyoSettings,readTokyoEntrants,nextRaceSeed,loadNakayamaLineup,saveNakayamaLineup,swapLineupRunner} from './nakayama-tokyo-session.mjs?v=2';
+import {readTokyoSettings,readTokyoEntrants,nextRaceSeed,loadNakayamaLineup,saveNakayamaLineup,swapLineupRunner} from './nakayama-tokyo-session.mjs?v=3';
+import {readRegistry,updateRegistry} from './race-horse-registry.mjs?v=1';
+import {normalizeHorseAbility,defaultHorseAbility,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS} from './race-runner-profile.mjs?v=1';
 import {createNakayamaRace,startCapacity,trialFieldCounts,officialFieldCapacity,TICK as RACE_TICK} from './nakayama-race-engine.mjs?v=13';
 import {createRaceVisionSystem} from './turf-vision-race.mjs?v=1';
 import {createNakayamaScenery,STAND} from './nakayama-scenery.mjs?v=2';
@@ -137,8 +145,51 @@ function syncFieldCount(){
  else if(!allowed.includes(Number(requested)))select.value=String(allowed.filter(n=>n<=Number(requested)).at(-1)??1);
  const count=select.value==='full'?official:Number(select.value);$('lane').disabled=count>1;$('risk').disabled=count>1;
  $('raceOrder').hidden=count===1;
- $('fieldStatus').textContent=(count===1?'1頭コース確認':count+'頭レース')+'｜JRA2026上限 '+official+'頭｜試走上限 '+capacity+'頭'+(allowed.includes(official)?'｜公式頭数を選択可':'｜公式頭数は未検証')+(count>official?'｜負荷試験（実際の上限超過）':'')+'｜共通AI・出走馬選択 v2';
+ $('fieldStatus').textContent=(count===1?'1頭コース確認':count+'頭レース')+'｜JRA2026上限 '+official+'頭｜試走上限 '+capacity+'頭'+(allowed.includes(official)?'｜公式頭数を選択可':'｜公式頭数は未検証')+(count>official?'｜負荷試験（実際の上限超過）':'')+'｜共通AI・登録馬編集 v3';
 }
+const EDIT_LABELS={speed:'スピード',stamina:'スタミナ',acceleration:'瞬発力',course:'コース適性',distance:'距離適性',composure:'折り合い',traffic:'馬群対応力',going:'馬場状態適性',hill:'坂適性',start:'スタート能力',startRisk:'出遅れやすさ'};
+const editKeys=[...HORSE_ABILITY_KEYS,'startRisk'];let editorSnapshot=null,editorDirty=false,editorChoice='';
+for(const k of editKeys){
+ const l=document.createElement('label'),sel=document.createElement('select');
+ l.style.display='grid';l.textContent=EDIT_LABELS[k];sel.id='editAbility_'+k;
+ for(let v=1;v<=10;v++)sel.add(new Option(String(v),String(v)));
+ l.append(sel);$('editAbilities').append(l);
+}
+for(const role of HORSE_ROLE_OPTIONS)$('editHorseRole').add(new Option(role,role));
+function loadEditorForm(){
+ if(!editorSnapshot)return;
+ const h=editorSnapshot.data.horses.find(h=>String(h.id)===$('editHorse').value),id=h?.id??Math.max(18,Number(editorSnapshot.data.nextId)||18);
+ const ability=normalizeHorseAbility(h?.ability,id);
+ $('editHorseName').value=h?.name||'';
+ for(const k of editKeys)$('editAbility_'+k).value=String(ability[k]);
+ $('editHorseRole').value=ability.role;$('editHorseDistance').value=String(ability.preferredDistance);
+ editorDirty=false;editorChoice=$('editHorse').value;
+ $('horseEditorStatus').textContent=h?'編集中：'+h.name:'新規登録（控え馬）';
+}
+function refreshHorseEditor(preferred){
+ try{
+  editorSnapshot=readRegistry(localStorage);
+  const select=$('editHorse'),old=preferred===undefined?select.value:String(preferred);select.replaceChildren();
+  for(const h of editorSnapshot.data.horses){const slot=lineupDraft.indexOf(h.id);select.add(new Option((slot>=0?slot+1+'番':'控え')+'：'+h.name,String(h.id)))}
+  if(editorSnapshot.data.horses.length<100)select.add(new Option('＋ 新しい馬を登録','new'));
+  if([...select.options].some(o=>o.value===old))select.value=old;
+  $('saveHorseEditor').disabled=false;loadEditorForm();
+ }catch(e){editorSnapshot=null;$('saveHorseEditor').disabled=true;$('horseEditorStatus').textContent=e.message;}
+}
+$('horseEditor').addEventListener('toggle',()=>{if($('horseEditor').open&&!editorDirty)refreshHorseEditor()});
+$('editHorse').onchange=()=>{if(editorDirty&&!confirm('未保存の変更を破棄しますか？')){$('editHorse').value=editorChoice;return}loadEditorForm()};
+$('reloadHorseEditor').onclick=()=>{if(!editorDirty||confirm('未保存の変更を破棄しますか？'))refreshHorseEditor()};
+for(const id of ['editHorseName','editHorseRole','editHorseDistance',...editKeys.map(k=>'editAbility_'+k)])$(id).addEventListener('input',()=>{editorDirty=true;$('horseEditorStatus').textContent='未保存：登録・変更を保存してください。'});
+$('saveHorseEditor').onclick=()=>{
+ if(!editorSnapshot)return;
+ if(playing||elapsed>0){$('horseEditorStatus').textContent='発馬機へ戻してから保存してください。';return}
+ const distance=Number($('editHorseDistance').value);
+ if(!$('editHorseDistance').value||!Number.isFinite(distance)||distance<1000||distance>4000){$('horseEditorStatus').textContent='適距離は1000〜4000mで入力してください。';return}
+ const ability=Object.fromEntries(editKeys.map(k=>[k,Number($('editAbility_'+k).value)]));ability.role=$('editHorseRole').value;ability.preferredDistance=distance;
+ try{const saved=updateRegistry(localStorage,editorSnapshot,{id:$('editHorse').value==='new'?null:Number($('editHorse').value),name:$('editHorseName').value,ability});editorDirty=false;reset();refreshHorseEditor(saved.id);$('horseEditorStatus').textContent='保存しました。東京でも同じ登録馬・能力を使用します。';}
+ catch(e){$('horseEditorStatus').textContent=e.message;}
+};
+window.addEventListener('beforeunload',e=>{if(editorDirty){e.preventDefault();e.returnValue='';}});
 function renderLineup(){
  const rows=$('lineupRows');rows.replaceChildren();
  for(let i=0;i<lineupDraft.length;i++){
@@ -533,7 +584,7 @@ $('relief').onchange=()=>{relief=Number($('relief').value);rebuild();positionGat
 $('lane').onchange=()=>{lane=$('lane').value==='center'?'center':Number($('lane').value);rebuildRun()};
 $('risk').onchange=rebuildRun;$('seed').onchange=rebuildRun;$('fieldCount').onchange=reset;
 for(const id of ['raceFlowMode','racePaceMode','raceGoing'])$(id).onchange=reset;
-$('venueTokyo').onclick=()=>{if(elapsed>0&&!confirm('現在のレースを終了して東京競馬場に切り替えますか？'))return;location.href='./tokyo-turf-a-elevation-rebuild.html?relief=3&model=design01&group=18&v=roadmap2';};
+$('venueTokyo').onclick=()=>{if(editorDirty){alert('編集中の馬を保存するか、再読み込みして変更を破棄してください。');return;}if(elapsed>0&&!confirm('現在のレースを終了して東京競馬場に切り替えますか？'))return;location.href='./tokyo-turf-a-elevation-rebuild.html?relief=3&model=design01&group=18&v=roadmap3';};
 for(const name of ['broadcast','overhead','angle','stand','follow','front','rear'])$(name).onclick=()=>{setView(name);updateHorse()};
 $('play').onclick=()=>{if(!modelReady||!run)return;if(multiRace?multiRace.finished:elapsed>=run.duration)reset();if(!playing&&elapsed===0&&multiRace&&['real','chaos'].includes($('raceFlowMode').value)){$('seed').value=String(nextRaceSeed($('seed').value));newMultiRace();positionGate();}playing=!playing;$('play').textContent=playing?'一時停止':'再開'};
 $('reset').onclick=reset;
