@@ -37,7 +37,7 @@ export function readTokyoEntrants(storage,count,selection=null){
   const v={};for(const k of [...ABILITIES,'startRisk'])if(Number.isFinite(raw?.[k]))v[k]=clamp(Math.round(raw[k]),1,10);
   if(['逃げ','先行','中団','差し','追込'].includes(raw?.role))v.role=raw.role;
   if(Number.isFinite(raw?.preferredDistance))v.preferredDistance=clamp(Math.round(raw.preferredDistance/50)*50,1000,4000);
-  const name=horse?.name||(validLegacy?legacy.names?.[i]:null)||names?.[i]||demo?.horses?.find?.(h=>Number(h.id)===i+1)?.name;
+  const name=horse?.name||(validLegacy?legacy.names?.[i]:null)||names?.[i]||(Array.isArray(demo?.horses)?demo.horses.find(h=>Number(h?.id)===i+1)?.name:null);
   v.name=typeof name==='string'&&name.trim()?name.trim().slice(0,24):'試験馬'+(i+1);
   return {id,rating:v};
  });
