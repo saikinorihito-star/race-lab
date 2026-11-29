@@ -159,7 +159,8 @@ for(const role of HORSE_ROLE_OPTIONS)$('editHorseRole').add(new Option(role,role
 function loadEditorForm(){
  if(!editorSnapshot)return;
  const h=editorSnapshot.data.horses.find(h=>String(h.id)===$('editHorse').value),id=h?.id??Math.max(18,Number(editorSnapshot.data.nextId)||18);
- const ability=normalizeHorseAbility(h?.ability,id);
+ const fallback=h?readTokyoEntrants(localStorage,18).pool.find(p=>p.id===h.id)?.rating:null;
+ const ability=normalizeHorseAbility(h?.ability||fallback,id);
  $('editHorseName').value=h?.name||'';
  for(const k of editKeys)$('editAbility_'+k).value=String(ability[k]);
  $('editHorseRole').value=ability.role;$('editHorseDistance').value=String(ability.preferredDistance);
