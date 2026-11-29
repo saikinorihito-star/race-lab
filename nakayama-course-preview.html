@@ -19,7 +19,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createRaceVisionSystem} from './turf-vision-race.mjs?v=1';
-import {createNakayamaScenery,STAND} from './nakayama-scenery.mjs?v=1';
+import {createNakayamaScenery,STAND} from './nakayama-scenery.mjs?v=2';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
 import {createRaceGate,stallCenter,measureGateHorseBounds} from './jss50-race-gate.mjs?v=3';
 import {buildPath,buildRun,runAt,timeAtDistance,START_RISK} from './nakayama-single-run.mjs?v=2';
@@ -316,8 +316,10 @@ function setView(which){
  mode=which;camera.up.set(0,1,0);orbit.enabled=['overhead','angle','stand'].includes(which);cameraSnap=true;
  if(!orbit.enabled){update();return}
  if(which==='stand'){
+  const aspect=Math.max(.45,stage.clientWidth/Math.max(1,stage.clientHeight));
+  const fit=Math.max(175,(STAND.width+35)/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*aspect));
   orbit.target.set(STAND.x,12,STAND.z);
-  camera.position.set(STAND.x+55,36,STAND.z-165);
+  camera.position.set(STAND.x+fit*.12,12+fit*.18,STAND.z-fit);
   orbit.update();return;
  }
  const center=new THREE.Vector3(105,0,-185);
