@@ -743,6 +743,7 @@ import {addRaceDayStandDetail} from './race-stand-crowd.mjs?v=1';
 import {installDistantTown} from './race-distant-town.mjs?v=1';
 import {raceTacticalContext,tacticalRaceTarget,tacticalEnergyCost,resolveRacePace} from './race-tactics-balance-v6.mjs?v=3';
 import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=1';
+import {EIGHTEEN_PACE_PROFILES,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS,baseForRegisteredHorse,defaultHorseAbility,normalizeHorseAbility,makeRaceFlow,nextRaceSeed,validFlowSeed,flowHash,startRiskProbability,sampleStartDelay,runnerFlow,effectiveHorseProfile} from './race-runner-profile.mjs?v=1';
 import {planRaceBroadcast,officialOpeningFormationWide} from './race-broadcast-plan.mjs?v=1';
 import {normalizeHorseAppearance,SIZE_FACTORS,prepareHeadZone,createAppearanceUniforms,applyAppearanceUniforms,APPEARANCE_FRAGMENT} from './horse-appearance.mjs?v=1';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
@@ -3080,25 +3081,11 @@ function eightHorseSafeStep(h,snapshot,dt,targetSpeed){
  return {distance,lane,speed};
 }
 
-const EIGHTEEN_PACE_PROFILES=Array.from({length:18},(_,idx)=>{
- const type=['先行','差し','中団','逃げ','先行','中団','差し','追込','先行',
-  '中団','差し','先行','追込','中団','差し','先行','中団','追込'][idx];
- return {role:type,
-  accel:3.12+(idx*7%9)*.037,
-  early:15.78+(idx*11%15)*.037,
-  kickStart:type==='追込'?.37:type==='差し'?.29:.72,
-  kick:type==='追込'?.76:type==='差し'?.52:type==='中団'?.31:.18,
-  endurance:.84+(idx*13%17)*.009,
-  finishStrength:.72+(idx*5%11)*.045,
-  preferredDistance:1400+(idx*5%9)*250};
-});
+
 // Per-horse ability editing applies to 18-horse AI only. The approved
 // GLB design and other runner counts retain their existing behavior.
 const HORSE_ABILITIES_KEY='race-lab-design01-18-abilities-v2';
 const HORSE_ABILITIES_LEGACY_KEY='race-lab-design01-18-abilities-v1';
-const HORSE_ROLE_OPTIONS=['逃げ','先行','中団','差し','追込'];
-const HORSE_ABILITY_KEYS=['speed','stamina','acceleration','course',
- 'distance','composure','traffic','going','hill','start'];
 const BALANCE_WEIGHTS_KEY='race-lab-18-ability-balance-v1';
 const BALANCE_ABILITY_LABELS={
  speed:'スピード',stamina:'スタミナ',acceleration:'瞬発力',
@@ -3132,27 +3119,8 @@ function storeBalanceWeights(next){
  }catch(err){console.warn('能力バランス補正を保存できませんでした',err);return false}
 }
 
-function defaultHorseAbility(index){
- return {speed:5,stamina:5,acceleration:5,course:5,
-  distance:5,composure:5,traffic:5,going:5,hill:5,start:5,startRisk:1,
-  role:baseForRegisteredHorse(index).role,
-  preferredDistance:baseForRegisteredHorse(index).preferredDistance};
-}
-function normalizeHorseAbility(raw,index){
- const result=defaultHorseAbility(index);
- if(!raw||typeof raw!=='object'||Array.isArray(raw))return result;
- for(const key of HORSE_ABILITY_KEYS){
-  const val=raw[key];
-  if(typeof val==='number'&&Number.isFinite(val))
-   result[key]=THREE.MathUtils.clamp(Math.round(val),1,10);
- }
- if(typeof raw.startRisk==='number'&&Number.isFinite(raw.startRisk))
-  result.startRisk=THREE.MathUtils.clamp(Math.round(raw.startRisk),1,10);
- if(HORSE_ROLE_OPTIONS.includes(raw.role))result.role=raw.role;
- if(typeof raw.preferredDistance==='number'&&Number.isFinite(raw.preferredDistance))
-  result.preferredDistance=THREE.MathUtils.clamp(Math.round(raw.preferredDistance/50)*50,1000,4000);
- return result;
-}
+
+
 // Read version 1 without modifying it: 50->5, 100->10, 0->1.
 function loadHorseAbilities(){
  const defaults=Array.from({length:18},(_,i)=>defaultHorseAbility(i));
@@ -3178,13 +3146,7 @@ function loadHorseAbilities(){
 const horseAbilities=isOfficialEighteenTest?loadHorseAbilities():[];
 if(isOfficialEighteenTest)for(const h of horseLibrary)
  if(h.ability)horseAbilities[h.id]=normalizeHorseAbility(h.ability,h.id);
-function baseForRegisteredHorse(id){
- if(id<18)return EIGHTEEN_PACE_PROFILES[id];
- const b=EIGHTEEN_PACE_PROFILES[id%18];
- return {...b,early:b.early+((id*7)%9-4)*.013,
-  accel:b.accel+((id*11)%7-3)*.022,
-  preferredDistance:1400+(id*5%9)*250};
-}
+
 const raceGoingSelect=document.querySelector('#raceGoing'),
  raceGoingQuick=document.querySelector('#raceGoingQuick'),
  raceWeatherSelect=document.querySelector('#raceWeather'),
@@ -3253,15 +3215,8 @@ const raceFlowModeInput=document.querySelector('#raceFlowMode'),
  raceFlowStatus=document.querySelector('#raceFlowStatus');
 let raceFlowAtStart={mode:'standard',seed:1,tempo:0};
 let raceFlowStarted=false,lockedRaceStart=null;
-function makeRaceFlow(kind,seed,pace='auto'){
- const mode=kind==='standard'?'standard':'varied';
- return {mode,kind,seed:validFlowSeed(seed),pace,tempo:mode==='varied'?
-  (flowHash(seed,0,21)-.5)*(kind==='chaos'?1.10:kind==='real'?.76:.30):0};
-}
-function nextRaceSeed(previous,random=Math.random){
- const old=validFlowSeed(previous),n=1+Math.floor(Math.max(0,Math.min(.999999999,random()))*999999);
- return n===old?old%999999+1:n;
-}
+
+
 function prepareFreshRaceFlow(){
  if(!isOfficialEighteenTest||raceFlowStarted)return;
  const kind=raceFlowModeInput.value;
@@ -3272,42 +3227,12 @@ function prepareFreshRaceFlow(){
 }
 function resetRaceFlowSession(){raceFlowStarted=false;lockedRaceStart=null;}
 
-function validFlowSeed(v){
- return THREE.MathUtils.clamp(Number.isFinite(Number(v))?
-  Math.floor(Number(v)):1,1,999999);
-}
-function flowHash(seed,id,salt){
- let x=(seed^Math.imul(id+37,2654435761)^Math.imul(salt+1,2246822519))>>>0;
- x^=x>>>16;x=Math.imul(x,0x7feb352d);
- x^=x>>>15;x=Math.imul(x,0x846ca68b);x^=x>>>16;
- return (x>>>0)/4294967296;
-}
+
+
 // Independent deterministic gate reaction; no frame-based randomness.
-function startRiskProbability(level){
- const n=Number.isFinite(level)?Math.max(1,Math.min(10,Math.round(level))):1;
- return [0,0,.02,.04,.06,.10,.15,.22,.32,.45,.60][n];
-}
-function sampleStartDelay(level,seed,id,startAbility=5,kind='varied'){
-  const probability=startRiskProbability(level);
-  const enhanced=kind==='real'||kind==='chaos';
-  const ability=THREE.MathUtils.clamp(startAbility,1,10);
-  const normal=enhanced?Math.max(.025,.13-(ability-5)*.016+
-   (flowHash(seed,id,33)-.5)*(kind==='chaos'?.23:.12)):0;
-  const late=probability&&flowHash(seed,id,31)<probability?
-   .25+1.25*flowHash(seed,id,32):0;
-  return Math.ceil((normal+late)*60-1e-9)/60;
- }
- function runnerFlow(seed,id,kind='varied'){
- const scale=kind==='chaos'?1.80:kind==='real'?.85:1;
- const enhanced=kind==='real'||kind==='chaos';
- return {early:(flowHash(seed,id,1)-.5)*.46*scale,
-  middle:(flowHash(seed,id,2)-.5)*.28*scale,
-  late:(flowHash(seed,id,3)-.5)*.62*scale,
-  trafficPatience:(flowHash(seed,id,4)-.5)*.26*scale,
-  form:enhanced?(flowHash(seed,id,5)-.5)*.48*scale:0,
-  releaseShift:enhanced?(flowHash(seed,id,6)-.5)*180*scale:0,
-  efficiency:enhanced?1+(flowHash(seed,id,7)-.5)*.16*scale:1};
-}
+
+
+ 
 function refreshFlowStatus(){
  if(!isOfficialEighteenTest)return;
  const kind=raceFlowModeInput.value,seed=validFlowSeed(raceFlowSeedInput.value);
@@ -3346,35 +3271,7 @@ if(isOfficialEighteenTest){
 }
 // Weather and going settings are handled by setRaceCondition.
 
-function effectiveEighteenProfile(index,overrideAbility=null){
- // Registered ratings are the sole intrinsic performance inputs.
- // The old base profile supplies only visible defaults (role and preferred distance).
- const identity=horseIdentityBySlot[index]??index;
- const b=baseForRegisteredHorse(identity),
-  v=overrideAbility||horseAbilities[identity]||defaultHorseAbility(identity);
- const role=v.role,modified=role!==b.role;
- const customized=modified||HORSE_ABILITY_KEYS.some(key=>v[key]!==5);
- const kickByRole={逃げ:.18,先行:.18,中団:.31,差し:.52,追込:.76};
- const timingByRole={逃げ:.72,先行:.72,中団:.72,差し:.29,追込:.37};
- return {identity,role,customized,baseEarly:16,finishStrength:1,
-  courseBonus:(v.course-5)*.055*balanceWeights.course,
-  preferredDistance:v.preferredDistance??b.preferredDistance,
-  baseAccel:3.26,
-  accelerationAbility:v.acceleration,
-  staminaAbility:v.stamina,
-  distanceAbility:v.distance,distanceWeight:balanceWeights.distance,
-  composureAbility:v.composure,
-  trafficAbility:v.traffic,
-  goingAbility:v.going,
-  hillAbility:v.hill,
-  startAbility:v.start,
-   startRisk:v.startRisk??1,
-  early:16+(v.speed-5)*.14*balanceWeights.speed,
-  accel:3.26*(1+(v.acceleration-5)*.09*balanceWeights.acceleration),
-  endurance:THREE.MathUtils.clamp(1+(v.stamina-5)*.09*balanceWeights.stamina,.60,1.45),
-  kick:kickByRole[role],
-  kickStart:timingByRole[role]};
-}
+function effectiveEighteenProfile(index,overrideAbility=null){const identity=horseIdentityBySlot[index]??index;return effectiveHorseProfile(identity,overrideAbility||horseAbilities[identity]||defaultHorseAbility(identity),balanceWeights);}
 
 function refreshReserveAbilityOptions(){
  if(!isOfficialEighteenTest)return;
@@ -5577,7 +5474,7 @@ raceSelector.addEventListener('change',selectRace);
 function openNakayamaVenue(){
  if(playing||document.querySelector('#abilityStatus')?.textContent.startsWith('未保存')||document.querySelector('#appearanceStatus')?.textContent.startsWith('未保存')||document.querySelector('#libraryName')?.value.trim()||document.querySelector('#racePresetName')?.value.trim()){alert('レースを停止し、編集中の馬・レースを保存してから切り替えてください。');return;}
  if(raceElapsed>0&&!confirm('現在のレースを終了して中山競馬場に切り替えますか？'))return;
- location.href='./nakayama-course-preview.html?group=full&v=roadmap1';
+ location.href='./nakayama-course-preview.html?group=full&v=roadmap2';
 }
 for(const id of ['venueNakayama','watchVenueNakayama'])document.getElementById(id).addEventListener('click',openNakayamaVenue);
 fieldMode.addEventListener('change',()=>{selectRace();updateDesign01Panel();if(fieldMode.value!=='single')setView('start')});

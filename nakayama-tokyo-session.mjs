@@ -15,7 +15,7 @@ export function readTokyoSettings(storage){
   playback:[1,1.5,2,3].includes(s.playback)?s.playback:1
  };
 }
-export function readTokyoEntrants(storage,count){
+export function readTokyoEntrants(storage,count,selection=null){
  if(!Number.isInteger(count)||count<2||count>18)throw Error('invalid field count');
  const data=read(storage,LIBRARY_KEY),old=read(storage,'race-lab-design01-18-abilities-v2'),legacy=read(storage,'race-lab-official-design01-18-gate-lineup-v1'),names=read(storage,'race-lab-official-design01-18-runner-names-v1');
  const storedWeights=read(storage,'race-lab-18-ability-balance-v1');
@@ -23,8 +23,11 @@ export function readTokyoEntrants(storage,count){
  const validIds=a=>Array.isArray(a)&&a.length===18&&new Set(a).size===18&&a.every(id=>Number.isInteger(id)&&id>=0&&id<10000);
  const library=data?.version===1&&Array.isArray(data.horses)&&data.horses.length>=18&&data.horses.length<=100&&data.horses.every(h=>h&&Number.isInteger(h.id)&&h.id>=0&&h.id<10000&&typeof h.name==='string'&&h.name.trim())&&new Set(data.horses.map(h=>h.id)).size===data.horses.length&&validIds(data.lineup)&&data.lineup.every(id=>data.horses.some(h=>h.id===id))?data:null;
  const validLegacy=legacy?.version===1&&validIds(legacy.identities)&&legacy.identities.every(id=>id<18);
- const identities=(library?.lineup|| (validLegacy?legacy.identities:null)||Array.from({length:18},(_,i)=>i)).slice(0,count);
- const ratings=identities.map((id,i)=>{
+ const defaultIds=library?.lineup||(validLegacy?legacy.identities:null)||Array.from({length:18},(_,i)=>i);
+ const poolIds=library?[...defaultIds,...library.horses.map(h=>h.id).filter(id=>!defaultIds.includes(id))]:defaultIds;
+ const identities=resolveLineup(poolIds,selection,count);
+ const pool=poolIds.map((id)=>{
+  const i=defaultIds.indexOf(id);
   const horse=library?.horses.find(h=>h.id===id);
   const raw=horse?.ability||(old?.version===2?old.horses?.[id]:null);
   const v={};for(const k of [...ABILITIES,'startRisk'])if(Number.isFinite(raw?.[k]))v[k]=clamp(Math.round(raw[k]),1,10);
@@ -32,12 +35,37 @@ export function readTokyoEntrants(storage,count){
   if(Number.isFinite(raw?.preferredDistance))v.preferredDistance=clamp(Math.round(raw.preferredDistance/50)*50,1000,4000);
   const name=horse?.name||(validLegacy?legacy.names?.[i]:null)||names?.[i];
   v.name=typeof name==='string'&&name.trim()?name.trim().slice(0,24):'試験馬'+(i+1);
-  return v;
+  return {id,rating:v};
  });
- return {identities,ratings,weights,registered:!!library||!!validLegacy||old?.version===2||Array.isArray(names)};
+ const ratings=identities.map(id=>pool.find(h=>h.id===id).rating);
+ return {identities,ratings,weights,registered:!!library||!!validLegacy||old?.version===2||Array.isArray(names),pool,defaultIds:defaultIds.slice(0,count)};
 }
-export function nextRaceSeed(previous,random=Math.random){
- const old=clamp(Math.floor(Number(previous)||1),1,999999);
- const n=1+Math.floor(clamp(random(),0,.999999999)*999999);
- return n===old?old%999999+1:n;
+export {nextRaceSeed} from './race-runner-profile.mjs?v=1';
+// Keep the requested runners in gate order, then fill vacant positions
+// from the existing registered lineup. Never add duplicates or stale IDs.
+export function resolveLineup(poolIds,selection,count){
+ const pool=[...new Set(poolIds)];
+ if(!Number.isInteger(count)||count<1||count>pool.length)throw Error('invalid lineup size');
+ const valid=new Set(pool),used=new Set(),out=[];
+ for(const id of [...(Array.isArray(selection)?selection:[]),...pool]){
+  if(!valid.has(id)||used.has(id))continue;
+  used.add(id);out.push(id);if(out.length===count)break;
+ }
+ return out;
+}
+export function swapLineupRunner(ids,slot,id){
+ if(!Number.isInteger(slot)||slot<0||slot>=ids.length||!Number.isInteger(id))throw Error('invalid runner selection');
+ const out=ids.slice(),other=out.indexOf(id);
+ if(other>=0)out[other]=out[slot];
+ out[slot]=id;return out;
+}
+export const NAKAYAMA_LINEUP_KEY='race-lab-nakayama-lineup-v1';
+export function loadNakayamaLineup(storage){
+ const data=read(storage,NAKAYAMA_LINEUP_KEY);
+ return data?.version===1&&Array.isArray(data.identities)?data.identities.filter(id=>Number.isInteger(id)&&id>=0&&id<10000).slice(0,18):null;
+}
+export function saveNakayamaLineup(storage,ids){
+ if(ids===null){storage.removeItem(NAKAYAMA_LINEUP_KEY);return}
+ if(!Array.isArray(ids)||ids.length>18||new Set(ids).size!==ids.length||ids.some(id=>!Number.isInteger(id)||id<0||id>=10000))throw Error('invalid lineup');
+ storage.setItem(NAKAYAMA_LINEUP_KEY,JSON.stringify({version:1,identities:ids}));
 }
