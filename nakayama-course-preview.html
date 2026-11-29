@@ -35,7 +35,35 @@ const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
 const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.maxPolarAngle=Math.PI*.48;orbit.minDistance=25;orbit.maxDistance=2000;
 scene.add(new THREE.HemisphereLight(0xe7f7ff,0x5b744a,2.2));const sun=new THREE.DirectionalLight(0xfff4d5,2);sun.position.set(-300,550,300);scene.add(sun);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,1800),new THREE.MeshStandardMaterial({color:0x59854b}));ground.rotation.x=-Math.PI/2;ground.position.set(30,-15,-120);scene.add(ground);
+// A low terrain bed follows the course elevation instead of leaving
+// all running surfaces floating above a plane at -15m.
+const groundGeometry=new THREE.PlaneGeometry(2400,1800,120,90);
+groundGeometry.rotateX(-Math.PI/2);groundGeometry.translate(30,0,-120);
+const terrainSamples=[...courseStrips('A',3).flatMap(s=>s.points),
+ ...Array.from({length:499},(_,i)=>dirtAt(DIRT_SPEC.lap*i/499))].map(p=>{
+ const offset=p.width/2-1;
+ return {x:p.x+p.tz*offset,z:p.z-p.tx*offset,y:p.y,half:p.width/2};
+});
+const terrainPosition=groundGeometry.getAttribute('position'),terrainBase=new Float32Array(terrainPosition.count);
+for(let i=0;i<terrainPosition.count;i++){
+ const x=terrainPosition.getX(i),z=terrainPosition.getZ(i);let nearest=Infinity,nearestY=-3.6,low=Infinity;
+ for(const q of terrainSamples){
+  const dx=x-q.x,dz=z-q.z;
+  if(Math.abs(dx)>110||Math.abs(dz)>110)continue;
+  const gap=Math.max(0,Math.hypot(dx,dz)-q.half);
+  if(gap<nearest){nearest=gap;nearestY=q.y}
+  if(gap<35)low=Math.min(low,q.y);
+ }
+ const local=(Number.isFinite(low)?low:nearestY)-.8;
+ const weight=Math.max(0,Math.min(1,(85-nearest)/50));
+ terrainBase[i]=-3.6+(local+3.6)*weight;
+}
+const ground=new THREE.Mesh(groundGeometry,new THREE.MeshStandardMaterial({color:0x59854b,roughness:1}));scene.add(ground);
+function updateGround(){
+ for(let i=0;i<terrainPosition.count;i++)terrainPosition.setY(i,terrainBase[i]*relief);
+ terrainPosition.needsUpdate=true;groundGeometry.computeVertexNormals();
+}
+updateGround();
 const raceVision=createRaceVisionSystem(THREE,{scene,renderer,venue:'nakayama',mobile:matchMedia('(pointer:coarse)').matches});
 // Existing infield plane is below the turf; support each board on a local grass bank.
 const visionBanks=raceVision.boards.map(b=>{
@@ -137,6 +165,7 @@ $('modelFile').onchange=async()=>{
  }catch(e){$('modelStatus').textContent='読込失敗：'+e.message;$('play').disabled=!modelReady}
 };
 function xyz(p,lateral=0,lift=0){return new THREE.Vector3(p.x-p.tz*lateral,p.y*relief+lift,p.z+p.tx*lateral)}
+const permanentRailRuns=courseRailRuns('A');
 const fenceWhite=new THREE.MeshStandardMaterial({color:0xf5f5eb,roughness:.64});
 const fenceGreen=new THREE.MeshStandardMaterial({color:0x538a73,roughness:.72});
 const markerRed=new THREE.MeshStandardMaterial({color:0xb52c31,roughness:.55});
@@ -146,6 +175,15 @@ const groundSkirt=new THREE.MeshStandardMaterial({color:0x577b40,roughness:1,sid
 function dispose(g){for(const obj of [...g.children]){g.remove(obj);obj.traverse(o=>{o.geometry?.dispose();if(o.userData.ownedMaterial){o.material?.map?.dispose();o.material?.dispose()}})}}
 function box(parent,x,y,z,w,height,depth,material){
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,height,depth),material);m.position.set(x,y,z);parent.add(m);return m;
+}
+function surfaceSkirts(runs){
+ const vertices=[],indices=[];
+ for(const run of runs)for(let i=1;i<run.points.length;i++){
+  const a=run.points[i-1],b=run.points[i],k=vertices.length/3;
+  vertices.push(a.x,a.y*relief+.035,a.z,b.x,b.y*relief+.035,b.z,a.x,-4.2*relief,a.z,b.x,-4.2*relief,b.z);
+  indices.push(k,k+1,k+2,k+1,k+3,k+2);
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.setIndex(indices);g.computeVertexNormals();course.add(new THREE.Mesh(g,groundSkirt));
 }
 function createFences(runs){
  const segments=[],posts=[];
@@ -177,7 +215,7 @@ function sign(parent,text,x,y,z,w,h,bg,fg){
  const panel=new THREE.Mesh(new THREE.PlaneGeometry(w,h),makeSign(text,512,128,bg,fg,85));panel.position.set(x,y,z);panel.userData.ownedMaterial=true;parent.add(panel);return panel;
 }
 function courseFixture(p,offset){
- const g=new THREE.Group();g.position.copy(xyz(p,offset,.04));g.rotation.y=Math.atan2(-p.tz,p.tx);course.add(g);return g;
+ const g=new THREE.Group();g.position.copy(xyz(p,offset,.04));g.rotation.y=Math.atan2(p.tz,-p.tx);course.add(g);return g;
 }
 function distancePost(p,remain){
  const g=courseFixture(p,2.4);
@@ -202,7 +240,7 @@ function finishBoard(){
  pts.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
  const emblem=new THREE.Mesh(new THREE.ShapeGeometry(shape),markerRed);emblem.position.set(0,5.05,.23);g.add(emblem);
  sign(g,'NAKAYAMA',0,3.94,.18,1.55,.30,'#16477b','#ffffff');
- const outside=courseFixture(p,-p.width-2.4);
+ const outside=courseFixture(p,-widthAt('inner',0,'A')-2.4);
  box(outside,0,4.7,0,.34,9.4,.34,fenceWhite);box(outside,0,9.48,0,.78,.30,.62,goalBlue);
 }
 function surfaceStripe(p,color,layer){
@@ -230,14 +268,15 @@ function label(text,p,color){
 }
 function stripe(p,material){const w=p.width||widthAt(p.kind,p.station),v=[xyz(p,1,.16),xyz(p,1-w,.16)];marks.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(v),material))}
 function rebuild(){
- dispose(course);dispose(marks);
+ dispose(course);dispose(marks);updateGround();
  // Permanent A turf remains the same when the temporary rails move.
  const strips=courseStrips('A',1.5);
  for(const strip of strips)meshStrip(strip.points,grass,null,strip.id==='outer'?.065:.04);
  // Dirt is a visual-only inward strip.
  const dirt=Array.from({length:Math.ceil(DIRT_SPEC.lap/3)+1},(_,i)=>dirtAt(DIRT_SPEC.lap*i/Math.ceil(DIRT_SPEC.lap/3)));meshStrip(dirt,dirtMat,null,-.03);
  // Geometry-derived continuous boundaries, rather than fixed 65m omissions.
- createFences(courseRailRuns(railChoice));
+ surfaceSkirts(permanentRailRuns);
+ createFences(railChoice==='A'?permanentRailRuns:courseRailRuns(railChoice));
  const spec=railSpec(railChoice);
  // Goal equipment and markers stay outside the permanent A turf and
  // are shared by every selected race distance. At common points dedupe.
