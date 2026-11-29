@@ -137,7 +137,7 @@ function syncFieldCount(){
  else if(!allowed.includes(Number(requested)))select.value=String(allowed.filter(n=>n<=Number(requested)).at(-1)??1);
  const count=select.value==='full'?official:Number(select.value);$('lane').disabled=count>1;$('risk').disabled=count>1;
  $('raceOrder').hidden=count===1;
- $('fieldStatus').textContent=(count===1?'1頭コース確認':count+'頭レース')+'｜JRA2026上限 '+official+'頭｜試走上限 '+capacity+'頭'+(allowed.includes(official)?'｜公式頭数を選択可':'｜公式頭数は未検証')+(count>official?'｜負荷試験（実際の上限超過）':'')+'｜馬番・帽色 v2';
+ $('fieldStatus').textContent=(count===1?'1頭コース確認':count+'頭レース')+'｜JRA2026上限 '+official+'頭｜試走上限 '+capacity+'頭'+(allowed.includes(official)?'｜公式頭数を選択可':'｜公式頭数は未検証')+(count>official?'｜負荷試験（実際の上限超過）':'')+'｜共通AI・自動中継 v1';
 }
 function newMultiRace(reuse=false){
  syncFieldCount();const count=$('fieldCount').value==='full'?officialFieldCapacity(route):Number($('fieldCount').value);
@@ -380,10 +380,10 @@ function rebuild(){
  for(const d of [200,400,600]){const p=routeAt(route,route.distance-d);label(String(d),p,'#3c584a')}
 
 }
-let broadcastTarget=null,broadcastShotId='',returnToBroadcastAt=null;
+let broadcastTarget=null,broadcastShotId='',broadcastCaption='',returnToBroadcastAt=null;
 function setView(which){
  const old=mode;mode=which;returnToBroadcastAt=playing&&old==='broadcast'&&['overhead','angle','stand'].includes(which)?elapsed+6:null;
- broadcastTarget=null;broadcastShotId='';camera.fov=48;camera.updateProjectionMatrix();
+ broadcastTarget=null;broadcastShotId='';broadcastCaption='';camera.fov=48;camera.updateProjectionMatrix();
  for(const id of ['broadcast','overhead','angle','stand','follow','front','rear'])$(id).classList.toggle('primary',id===which);camera.up.set(0,1,0);orbit.enabled=['overhead','angle','stand'].includes(which);cameraSnap=true;
  if(!orbit.enabled){update();return}
  if(which==='stand'){
@@ -444,7 +444,7 @@ function broadcastView(dt){
  if(cameraSnap||cut||!broadcastTarget||dt===0){
   camera.position.copy(eye);broadcastTarget=target.clone();cameraSnap=false;
  }else{const alpha=1-Math.exp(-dt*7);camera.position.lerp(eye,alpha);broadcastTarget.lerp(target,alpha)}
- broadcastShotId=plan.shotId;
+ broadcastShotId=plan.shotId;broadcastCaption=plan.label;
  camera.fov=plan.fov;camera.updateProjectionMatrix();camera.lookAt(broadcastTarget);
  return plan.label;
 }
@@ -494,7 +494,7 @@ function update(){
  const p=focusState(),pos=multiRace?p:laneAt(route,p.d,lane);travel=multiRace?multiLeadDistance():p.d;
  $('type').textContent=pos.kind==='pocket'?'ポケット':pos.kind==='chute'?'直線延長':pos.kind==='inner'?'内回り':'外回り';$('remain').textContent=Math.round(route.distance-travel)+'m';$('alt').textContent=p.y.toFixed(2)+'m';$('grade').textContent=p.grade.toFixed(2)+'%';
  $('elapsed').textContent=elapsed.toFixed(2)+'秒';$('velocity').textContent=(p.speed*3.6).toFixed(1)+' km/h';$('delay').textContent=multiRace?'登録能力・各馬別':elapsed===0?'抽選済（発走前）':run.delay>0?run.delay.toFixed(2)+'秒':'なし';
- $('progress').value=String(Math.round(travel));$('hud').textContent='中山 芝'+railChoice+' '+route.distance+'m｜'+(multiRace?multiRace.count+'頭試走':route.label)+'｜'+elapsed.toFixed(1)+'秒';
+ $('progress').value=String(Math.round(travel));$('hud').textContent='中山 芝'+railChoice+' '+route.distance+'m｜'+(multiRace?multiRace.count+'頭試走':route.label)+'｜'+elapsed.toFixed(1)+'秒'+(mode==='broadcast'&&multiRace&&broadcastCaption?'｜'+broadcastCaption:'');
  if(multiRace)$('raceOrder').textContent=multiRace.result().map((v,i)=>(i+1)+'位 '+v.number+'番 '+v.name+(v.time==null?'':' '+v.time.toFixed(2)+'秒')).join('　');
  if(!playing)updateHorse();
  profile();
@@ -511,7 +511,7 @@ $('relief').onchange=()=>{relief=Number($('relief').value);rebuild();positionGat
 $('lane').onchange=()=>{lane=$('lane').value==='center'?'center':Number($('lane').value);rebuildRun()};
 $('risk').onchange=rebuildRun;$('seed').onchange=rebuildRun;$('fieldCount').onchange=reset;
 for(const id of ['raceFlowMode','racePaceMode','raceGoing'])$(id).onchange=reset;
-$('venueTokyo').onclick=()=>{if(elapsed>0&&!confirm('現在のレースを終了して東京競馬場に切り替えますか？'))return;location.href='./tokyo-turf-a-elevation-rebuild.html?relief=3&model=design01&group=18';};
+$('venueTokyo').onclick=()=>{if(elapsed>0&&!confirm('現在のレースを終了して東京競馬場に切り替えますか？'))return;location.href='./tokyo-turf-a-elevation-rebuild.html?relief=3&model=design01&group=18&v=roadmap1';};
 for(const name of ['broadcast','overhead','angle','stand','follow','front','rear'])$(name).onclick=()=>{setView(name);updateHorse()};
 $('play').onclick=()=>{if(!modelReady||!run)return;if(multiRace?multiRace.finished:elapsed>=run.duration)reset();if(!playing&&elapsed===0&&multiRace&&['real','chaos'].includes($('raceFlowMode').value)){$('seed').value=String(nextRaceSeed($('seed').value));newMultiRace();positionGate();}playing=!playing;$('play').textContent=playing?'一時停止':'再開'};
 $('reset').onclick=reset;
