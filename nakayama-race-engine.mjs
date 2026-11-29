@@ -25,6 +25,8 @@ const EIGHTEEN_PACE_PROFILES=Array.from({length:18},(_,idx)=>{
   finishStrength:.72+(idx*5%11)*.045,
   preferredDistance:1400+(idx*5%9)*250};
 });
+// Narrow-start 16-runner routes require a separate launch strategy.
+function narrowLaunchRoute(route){return (route.rail==='B'&&[2500,2600,3200].includes(route.distance))||(route.rail==='C'&&[1600,4000].includes(route.distance));}
 export function startCapacity(route){
  const w=routeAt(route,0).width;
  // Numerical capacity only, not JRA race entries or an approved gate size.
@@ -33,9 +35,9 @@ export function startCapacity(route){
  // B routes are enabled individually after numerical pack audits.
  const trial18=route.rail==='A'||(route.rail==='B'&&[1200,1600,1800,3600].includes(route.distance));
  // Every remaining B/C route passed the 12-runner numerical audit.
- // Six routes have passed the 16-runner audit; others retain 12.
+ // Eleven routes have passed the 16-runner audit; others retain 12.
  const trial16=(route.rail==='B'&&[2000,2200,4000].includes(route.distance))||(route.rail==='C'&&[1200,1800,3600].includes(route.distance));
- const intermediate=trial16?16:12;
+ const intermediate=trial16||narrowLaunchRoute(route)?16:12;
  return trial18&&physical>=18?18:Math.min(intermediate,physical);
 }
 // Only expose audited field sizes in the preview; 1 is the separate solo mode.
@@ -74,7 +76,9 @@ export function createNakayamaRace({distance=2500,rail='A',count=null,seed=1,mod
   return {kappa:clamp(kappa,-.013,.013),referenceLane:p.width/2-1};
  });
  let raceElapsed=0,raceFinished=[];
- const firstWidth=fieldCenterAt(activePlan,0).width,spacing=Math.min(OFFICIAL_TEST_COUNT===18?(route.rail==='B'||route.distance===3200?1.23:route.legs[0].kind==='pocket'?1.40:1.92):capacity<18&&OFFICIAL_TEST_COUNT>8?(OFFICIAL_TEST_COUNT>=16?1.35:1.65):1.92,(firstWidth-2.8-1.65)/(OFFICIAL_TEST_COUNT-1));
+ // This opening treatment is deliberately restricted to the five audited routes.
+ const narrowOpening=OFFICIAL_TEST_COUNT===16&&narrowLaunchRoute(route);
+ const firstWidth=fieldCenterAt(activePlan,0).width,spacing=Math.min(OFFICIAL_TEST_COUNT===18?(route.rail==='B'||route.distance===3200?1.23:route.legs[0].kind==='pocket'?1.40:1.92):capacity<18&&OFFICIAL_TEST_COUNT>8?(OFFICIAL_TEST_COUNT>=16?(narrowOpening?1.16:1.35):1.65):1.92,(firstWidth-2.8-1.65)/(OFFICIAL_TEST_COUNT-1));
  const raceHorses=Array.from({length:OFFICIAL_TEST_COUNT},(_,i)=>{
   const id=horseIdentityBySlot[i],base=defaultHorseAbility(id),supplied=ratings[i]||{},v={...base,...supplied};
   for(const k of [...ABILITIES,'startRisk'])v[k]=clamp(Math.round(Number.isFinite(v[k])?v[k]:base[k]),1,10);
@@ -170,9 +174,16 @@ function eighteenHorseSafeStep(h,snapshot,dt,targetSpeed){
  const launchPhase=commonLaunch?0:
   1-THREE.MathUtils.smoothstep(h.distance,12,110);
  desiredSpeed+=((profile.startAbility??5)-5)*.10*balanceWeights.start*launchPhase;
- const acceleration=commonLaunch?3.32*(1+((profile.startAbility??5)-5)*.028*balanceWeights.start):
+ // Alternate adjacent runners' initial acceleration so the pack forms
+ // longitudinal gaps before squeezing inward. Swap phase with the seed
+ // rather than permanently favouring odd or even stalls. No extra delay.
+ const openingPhase=(h.idx+(raceFlowAtStart.seed%2===0?1:0))%2===0?1:-1;
+ const launchStagger=narrowOpening?1+openingPhase*.13*(1-THREE.MathUtils.smoothstep(h.distance,15,55)):1;
+ const acceleration=commonLaunch?3.32*launchStagger*(1+((profile.startAbility??5)-5)*.028*balanceWeights.start):
   THREE.MathUtils.lerp(profile.accel,profile.baseAccel??profile.accel,launchPhase)*
    (1+((profile.startAbility??5)-5)*.065*balanceWeights.start*launchPhase);
+ // Smoothly retire the temporary spacing intent by 75m.
+ if(narrowOpening&&!commonLaunch)desiredSpeed+=openingPhase*1.2*(1-THREE.MathUtils.smoothstep(h.distance,25,75));
  let speed=h.speed+THREE.MathUtils.clamp(desiredSpeed-h.speed,
   -(desiredSpeed<h.speed?4.4:acceleration)*dt,acceleration*dt);
  speed=Math.max(Math.min(EIGHTEEN_MIN_ROLL_BASE,Math.max(0,h.speed)),speed);
