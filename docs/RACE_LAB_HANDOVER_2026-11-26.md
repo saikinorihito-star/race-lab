@@ -205,3 +205,9 @@
 - コース幅の推定プロファイルを公式公表範囲内で調整。直線側の発馬地点と分岐付近の幅を拡張し、B/Cの3m/6m仮柵差は維持。各地点の実測値ではない。C3200の負のポケット区間を修正し、全30ルートの区間長正値と距離合計一致を確認。Design01・中心線・起伏の形状は保持。
 - 候補コードの新規7条件各seed47/1/83/731（731重馬場・ハイペース・能力混合）28走460頭、既存含む全30公式頭数seed47の30走471頭、重複含め58走931頭、全完走・既存9項目違反0。最終候補の30ルート選択肢・区間長、8/10/12/13/14/15/16/18頭のゲート区画構成・番号、HTMLモジュール構文を確認。全Node CI・実機WebGL・実際のメッシュ接触・公開ページ配信は未確認。従来の負荷試験の全seed再検証は未実施。幅変更が既存挙動にも影響する可能性がある。
 - 復元ブランチ backup/before-nakayama-full-gates-20261129。候補ブランチ nakayama-full-gate-audit。コース60595beb06685f67d797e6146d3c20f1f85e8f53、engine 58df86749f59a859404aa399d596dfe287642e06、gate 0a6e7b8ff710c3854416ddb2205496574d058c01、preview 1e2cb81aee2033e664e3b94ba7bfe13d7925ba83、test b29382692f28dfd34cf5b500733ce013825aed59。次は既存負荷試験の再監査・残存発走補助の撤廃・実機確認。
+
+
+## 2026-11-29追補：中山のゼッケン・帽色 v2
+- ユーザーが前回の馬番変更が実機で見えないと報告。原因は実機を確認できないため未特定。今回 main の nakayama-horse-number.mjs を修正、東京版の実測bind-space帽子/布領域を使う共有属性、独立マテリアル・各馬の色/番号テクスチャ・頭数/馬番別shader cache key。元GLBの形状/骨/アニメーション・走行AIは保持。帽子とゼッケン背景を枠色に統一（東京版の表現に準拠）。JRA競馬施行規程別表(4) p.80の画像を確認し、頭数に応じ外枠から複数頭にする枠番計算を実装（https://www.jra.go.jp/company/about/law/pdf/07.pdf）。
+- バックアップ backup/before-nakayama-frame-appearance-v2、engine appearance 10c14bc78b96caf9ef478b586063e281357b8a71、preview fd48c31fea5305ed3d9d83f427aee3a271c606aa、test fd333d1111b6e64390a0f52ca520670600453202。プレビューは v=2 のモジュールを読み込み、出走頭数欄の説明末尾に「馬番・帽色 v2」を表示して公開版の確認を可能にする。
+- 実際のコミット済みモジュールにモックTHREE/Canvasを適用したテスト10件合格。9頭数構成、延べ107頭の枠色・数字・個別マテリアル・shader uniformとキャッシュキー・破棄処理、HTML構文確認。実際のGLBによる描画・shader compile・iPhone/Mac性能・GitHub Pages反映は未確認。各馬のshader cache key分離による初回コンパイル負荷の可能性あり。公開URL https://saikinorihito-star.github.io/race-lab/nakayama-course-preview.html?group=full&v=appearance2 。
