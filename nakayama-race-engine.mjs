@@ -2,7 +2,7 @@
 // Tokyo AI snapshot: blob 2c693310c07f460769013d8a7ca54fa323578307; reuse the approved 60Hz rules.
 // The shared tactics module remains the same. Ratings are tuning values.
 // Positive lateral lane always means toward the inner rail, on either turn.
-import {makeRoute,routeAt,at,widthAt,curvatureAt,railSpec,DISTANCES} from './nakayama-course.mjs?v=6';
+import {makeRoute,routeAt,at,widthAt,curvatureAt,railSpec,DISTANCES} from './nakayama-course.mjs?v=7';
 import {raceTacticalContext,tacticalRaceTarget,tacticalEnergyCost} from './race-tactics-balance-v6.mjs?v=3';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const THREE={MathUtils:{clamp,lerp:(a,b,t)=>a+(b-a)*t,smoothstep:(v,a,b)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)}}};
@@ -37,6 +37,9 @@ const JRA_FIELDS_2026=Object.freeze({
 export function officialFieldCapacity(route){return JRA_FIELDS_2026[route.rail]?.[route.distance]??null;}
 // Additional exact official field sizes with completed numerical audits.
 function extraOfficialField(route){
+ if(route.rail==='A'&&route.distance===1800)return 16;
+ if(route.rail==='B'&&route.distance===2600)return 13;
+ if(route.rail==='C'&&route.distance===3200)return 14;
  if(route.rail==='A'&&[1200,1600,2500,2600,3200,3600,4000].includes(route.distance))return 16;
  if(route.rail==='B'&&[1200,1600,3600].includes(route.distance))return 16;
  if(route.rail==='B'&&route.distance===1800)return 15;
@@ -52,19 +55,21 @@ export function startCapacity(route){
  const physical=clamp(1+Math.floor((w-FOUR_RAIL_CENTER_CLEARANCE-1.65)/1.12+1e-9),2,18);
  // Preliminary validation limit, not the official JRA field-size table.
  // B routes are enabled individually after numerical pack audits.
- const trial18=route.rail==='A'||(route.rail==='B'&&[1200,1600,1800,3600].includes(route.distance));
+ const trial18=route.rail==='A'||(route.rail==='B'&&[1200,1600,1800,2000,2200,3600].includes(route.distance))||(route.rail==='C'&&[2000,2200].includes(route.distance));
  // Every remaining B/C route passed the 12-runner numerical audit.
  // Eleven routes have passed the 16-runner audit; others retain 12.
  const trial16=(route.rail==='B'&&[2000,2200,4000].includes(route.distance))||(route.rail==='C'&&[1200,1800,3600].includes(route.distance));
- const intermediate=trial16||narrowLaunchRoute(route)?16:12;
+ const intermediate=trial16||narrowLaunchRoute(route)?16:route.rail==='C'&&route.distance===3200?14:12;
  return trial18&&physical>=18?18:Math.min(intermediate,physical);
 }
 // Only expose audited field sizes in the preview; 1 is the separate solo mode.
 export function trialFieldCounts(route){
  const cap=startCapacity(route);
- const base=cap===18?[1,8,18]:cap===16?[1,8,12,16]:cap===12?[1,8,12]:[1,8].filter(n=>n<=cap);
+ const base=cap===18?[1,8,18]:cap===16?[1,8,12,16]:cap>=12?[1,8,12]:[1,8].filter(n=>n<=cap);
  const extra=extraOfficialField(route);
- return [...new Set([...base,...(extra!==null&&extra<=cap?[extra]:[])])].sort((a,b)=>a-b);
+ // Retain previously selectable intermediate trials on newly expanded routes.
+ const prior=route.rail==='B'&&[2000,2200].includes(route.distance)?[12,16]:route.rail==='C'&&[2000,2200].includes(route.distance)?[12]:[];
+ return [...new Set([...base,...prior,...(extra!==null&&extra<=cap?[extra]:[])])].sort((a,b)=>a-b);
 }
 export function racePosition(route,distance,lane){
  const d=Math.max(0,distance),p=d<=route.distance?routeAt(route,d):at(route.finalKind,d-route.distance,route.rail);
@@ -98,12 +103,12 @@ export function createNakayamaRace({distance=2500,rail='A',count=null,seed=1,mod
  });
  let raceElapsed=0,raceFinished=[];
  // This opening treatment is deliberately restricted to the five audited routes.
- const narrowOpening=(OFFICIAL_TEST_COUNT===16&&narrowLaunchRoute(route))||(route.rail==='B'&&((route.distance===2500&&OFFICIAL_TEST_COUNT===14)||(route.distance===3200&&OFFICIAL_TEST_COUNT===15)));
+ const narrowOpening=(route.rail==='A'&&route.distance===1800&&OFFICIAL_TEST_COUNT===16)||(route.rail==='B'&&route.distance===2600&&OFFICIAL_TEST_COUNT===13)||(route.rail==='C'&&route.distance===3200&&OFFICIAL_TEST_COUNT===14)||(OFFICIAL_TEST_COUNT===16&&narrowLaunchRoute(route))||(route.rail==='B'&&((route.distance===2500&&OFFICIAL_TEST_COUNT===14)||(route.distance===3200&&OFFICIAL_TEST_COUNT===15)));
  // Keep the audited narrow gate pitch, but remove parity-based launch assistance
  // wherever ordinary ability-based acceleration already passed the safety audit.
  // These three 16-runner stress conditions still need the temporary safeguard.
  const launchAssist=OFFICIAL_TEST_COUNT===16&&((route.rail==='B'&&[2600,3200].includes(route.distance))||(route.rail==='C'&&route.distance===4000));
- const firstWidth=fieldCenterAt(activePlan,0).width,spacing=Math.min(OFFICIAL_TEST_COUNT===18?(route.rail==='B'||route.distance===3200?1.23:route.legs[0].kind==='pocket'?1.40:1.92):(capacity<18||(OFFICIAL_TEST_COUNT===16&&extraOfficialField(route)===16))&&OFFICIAL_TEST_COUNT>8?(narrowOpening?1.16:OFFICIAL_TEST_COUNT>=16?1.35:1.65):1.92,(firstWidth-2.8-1.65)/(OFFICIAL_TEST_COUNT-1));
+ const firstWidth=fieldCenterAt(activePlan,0).width,spacing=Math.min(OFFICIAL_TEST_COUNT===18?(route.rail!=='A'||route.distance===3200?1.23:route.legs[0].kind==='pocket'?1.40:1.92):(capacity<18||(OFFICIAL_TEST_COUNT===16&&extraOfficialField(route)===16)||((route.rail==='B'||route.rail==='C')&&[2000,2200].includes(route.distance)))&&OFFICIAL_TEST_COUNT>8?(narrowOpening?1.16:OFFICIAL_TEST_COUNT>=16?1.35:1.65):1.92,(firstWidth-2.8-1.65)/(OFFICIAL_TEST_COUNT-1));
  const raceHorses=Array.from({length:OFFICIAL_TEST_COUNT},(_,i)=>{
   const id=horseIdentityBySlot[i],base=defaultHorseAbility(id),supplied=ratings[i]||{},v={...base,...supplied};
   for(const k of [...ABILITIES,'startRisk'])v[k]=clamp(Math.round(Number.isFinite(v[k])?v[k]:base[k]),1,10);

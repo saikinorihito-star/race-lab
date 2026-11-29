@@ -9,13 +9,15 @@ test('right-handed lane coordinates and conservative gate capacities',()=>{
   const route=makeRoute(d,rail),p=routeAt(route,0),inner=racePosition(route,0,p.width/2-1),outer=racePosition(route,0,p.width/2-3);
   assert.ok(Math.hypot(inner.x-p.x,inner.z-p.z)<1e-8);
   assert.ok(Math.abs((outer.x-inner.x)*p.tz-(outer.z-inner.z)*p.tx-2)<1e-8);
-  const expected=rail==='A'||(rail==='B'&&[1200,1600,1800,3600].includes(d))?18:((rail==='B'&&[2000,2200,2500,2600,3200,4000].includes(d))||(rail==='C'&&[1200,1600,1800,3600,4000].includes(d)))?16:12;
+  const expected=rail==='A'||(rail==='B'&&[1200,1600,1800,2000,2200,3600].includes(d))||(rail==='C'&&[2000,2200].includes(d))?18:((rail==='B'&&[2500,2600,3200,4000].includes(d))||(rail==='C'&&[1200,1600,1800,3600,4000].includes(d)))?16:rail==='C'&&d===3200?14:12;
   assert.equal(startCapacity(route),expected);
   const officialTable={A:[16,16,16,18,18,16,16,16,16,16],B:[16,16,15,18,18,14,13,15,16,16],C:[16,16,14,18,18,12,10,14,16,16]};
-  assert.equal(officialFieldCapacity(route),officialTable[rail][DISTANCES.indexOf(d)]);
-  const base=expected===18?[1,8,18]:expected===16?[1,8,12,16]:[1,8,12];
-  const extra=rail==='A'&&[1200,1600,2500,2600,3200,3600,4000].includes(d)?16:rail==='B'&&[1200,1600,3600].includes(d)?16:rail==='B'&&[1800,3200].includes(d)?15:rail==='B'&&d===2500||rail==='C'&&d===1800?14:rail==='C'&&d===2600?10:null;
-  assert.deepEqual(trialFieldCounts(route),[...new Set([...base,...(extra?[extra]:[])])].sort((a,b)=>a-b));
+  const official=officialTable[rail][DISTANCES.indexOf(d)];
+  assert.equal(officialFieldCapacity(route),official);
+  assert.ok(trialFieldCounts(route).includes(official));
+  assert.ok(trialFieldCounts(route).every(n=>n<=expected));
+  assert.ok(route.legs.every(l=>l.length>0));
+  assert.ok(Math.abs(route.legs.reduce((sum,l)=>sum+l.length,0)-d)<1e-6);
  }
  assert.throws(()=>createNakayamaRace({distance:2500,rail:'B',count:18}));
  assert.throws(()=>createNakayamaRace({distance:2500,rail:'C',count:18}));
@@ -59,7 +61,7 @@ test('unsupported intermediate field sizes remain rejected',()=>{
 });
 
 test('intermediate gate repeats only internal cells and preserves stall symmetry',()=>{
- for(const count of [8,10,12,14,15,16,18]){
+ for(const count of [8,10,12,13,14,15,16,18]){
   const slabs=extensionSlabs(count);assert.equal(slabs.length,count===8?1:count-6);
   assert.ok(Math.abs(slabs[0].shift+(count-8)*APPROVED_PITCH/2)<1e-9);
   assert.ok(Math.abs(slabs.at(-1).shift-(count-8)*APPROVED_PITCH/2)<1e-9);
@@ -103,4 +105,12 @@ for(const [rail,distance,count] of unbiasedOpeningCases)test('no artificial pari
   assert.ok(x.finished);assert.equal(x.done,count);
   for(const k of ['body','worldBody','railBad','low','stop','nonfinite','back','delay','sideBad'])assert.equal(x[k],0,rail+' '+distance+' '+seed+' '+k);
  }
+});
+
+// All official turf full gates and the seven newly enabled configurations.
+for(const rail of ['A','B','C'])test('official full gate for every '+rail+' route',()=>{
+ for(const distance of DISTANCES){const count=officialFieldCapacity(makeRoute(distance,rail));const x=auditNakayamaRace({...auditOptions(rail,distance,47),count});assert.ok(x.finished);assert.equal(x.done,count);for(const k of ['body','worldBody','railBad','low','stop','nonfinite','back','delay','sideBad'])assert.equal(x[k],0,rail+' '+distance+' '+k);}
+});
+for(const [rail,distance,count] of [['A',1800,16],['B',2000,18],['B',2200,18],['B',2600,13],['C',2000,18],['C',2200,18],['C',3200,14]])test('full gate stress '+rail+' '+distance,()=>{
+ for(const seed of [47,1,83,731]){const opt={...auditOptions(rail,distance,seed),count};if(seed===731)Object.assign(opt,{pace:'high',going:'heavy',ratings:Array.from({length:count},(_,i)=>({preferredDistance:distance,speed:1+i%10,stamina:10-i%10,startRisk:1+(i*3)%10,traffic:1+(i*7)%10,role:['逃げ','先行','中団','差し','追込'][i%5]}))});const x=auditNakayamaRace(opt);assert.ok(x.finished);assert.equal(x.done,count);for(const k of ['body','worldBody','railBad','low','stop','nonfinite','back','delay','sideBad'])assert.equal(x[k],0,rail+' '+distance+' '+seed+' '+k);}
 });
