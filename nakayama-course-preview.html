@@ -5,7 +5,7 @@
 </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.173.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.173.0/examples/jsm/"}}</script></head>
 <body><main><header><h1 id="venueTitle">中山競馬場｜芝Aコース</h1><a href="./jss50-gate-preview.html?venue=nakayama">発馬機を確認</a> <a href="./turf-vision-preview.html?venue=nakayama&amp;v=2" target="_blank" rel="noopener">ターフビジョンを確認</a></header>
 <p>東京版と共通のレースAI・登録馬設定で中山芝を走行します。出走頭数はフルゲートが初期設定です。</p>
-<div class="controls" id="venueDistanceControls"><span>競馬場</span><button type="button" id="venueTokyo">東京</button><button type="button" id="venueNakayama" class="primary" aria-pressed="true" disabled>中山</button><label>距離 <select id="distance"></select></label><label>仮柵 <select id="rail"><option value="A">A（基準）</option><option value="B">B（3m外）</option><option value="C">C（6m外）</option></select></label></div><div class="controls"><button id="overhead">全体・上空</button><button id="angle">斜め全景</button><button id="stand">スタンド</button><button id="follow">真横（外側）</button><button id="front">斜め前（外側）</button><button id="rear">後方追尾</button><label>坂の表示 <select id="relief"><option value="1" selected>実寸</option><option value="3">3倍（確認用）</option></select></label></div>
+<div class="controls" id="venueDistanceControls"><span>競馬場</span><button type="button" id="venueTokyo">東京</button><button type="button" id="venueNakayama" class="primary" aria-pressed="true" disabled>中山</button><label>距離 <select id="distance"></select></label><label>仮柵 <select id="rail"><option value="A">A（基準）</option><option value="B">B（3m外）</option><option value="C">C（6m外）</option></select></label></div><div class="controls"><button id="broadcast" class="primary">自動中継</button><button id="overhead">全体・上空</button><button id="angle">斜め全景</button><button id="stand">スタンド</button><button id="follow">真横（外側）</button><button id="front">斜め前（外側）</button><button id="rear">後方追尾</button><label>坂の表示 <select id="relief"><option value="1" selected>実寸</option><option value="3">3倍（確認用）</option></select></label></div>
 <div id="stage" class="stage"><div class="hud" id="hud">読み込み中</div></div>
 <div class="controls"><label>出走頭数 <select id="fieldCount"><option value="full" selected>フルゲート（自動）</option><option value="1">1頭（コース確認）</option><option value="8">8頭</option><option value="10">10頭</option><option value="12">12頭</option><option value="13">13頭</option><option value="14">14頭</option><option value="15">15頭</option><option value="16">16頭</option><option value="18">18頭</option></select></label><button id="play" class="primary" disabled>モデル読込中</button><button id="reset">発走地点へ</button><label>速度 <select id="speed"><option value="1" selected>1倍</option><option value="1.5">1.5倍</option><option value="2">2倍</option><option value="3">3倍</option></select></label><button id="back10">−10秒</button><button id="forward10">＋10秒</button></div>
 <div class="controls"><label>走行ライン <select id="lane"><option value="0">基準線（内ラチから1m）</option><option value="2" selected>基準線の2m外</option><option value="5">基準線の5m外</option><option value="center">コース中央</option></select></label><small>残り距離は基準線、走行距離は選択したラインで計算</small></div><div class="controls"><label>出遅れやすさ <select id="risk"></select></label><label>展開 <select id="raceFlowMode"><option value="real" selected>リアル（毎回変化）</option><option value="standard">固定</option><option value="varied">番号指定</option><option value="chaos">波乱</option></select></label><label>ペース <select id="racePaceMode"><option value="auto">自動</option><option value="high">ハイ</option><option value="middle">ミドル</option><option value="slow">スロー</option></select></label><label>芝馬場 <select id="raceGoing"><option value="good">良</option><option value="slightlyHeavy">稍重</option><option value="heavy">重</option><option value="bad">不良</option></select></label><label>展開番号 <input id="seed" type="number" value="1" min="1" max="999999" step="1" style="width:100px"></label></div>
@@ -20,8 +20,9 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 import {applyHorseNumber} from './nakayama-horse-number.mjs?v=2';
+import {planRaceBroadcast} from './race-broadcast-plan.mjs?v=1';
 import {readTokyoSettings,readTokyoEntrants,nextRaceSeed} from './nakayama-tokyo-session.mjs?v=1';
-import {createNakayamaRace,startCapacity,trialFieldCounts,officialFieldCapacity,TICK as RACE_TICK} from './nakayama-race-engine.mjs?v=11';
+import {createNakayamaRace,startCapacity,trialFieldCounts,officialFieldCapacity,TICK as RACE_TICK} from './nakayama-race-engine.mjs?v=12';
 import {createRaceVisionSystem} from './turf-vision-race.mjs?v=1';
 import {createNakayamaScenery,STAND} from './nakayama-scenery.mjs?v=2';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
@@ -31,7 +32,7 @@ import {SPEC,DISTANCES,ROUTE_LABELS,LOOPS,SECTIONS,at,widthAt,makeRoute,routeAt,
 const $=id=>document.getElementById(id),stage=$('stage');
 for(const d of DISTANCES)$('distance').add(new Option(d+'m（'+ROUTE_LABELS[d]+'）',d));
 $('distance').value='2500';
-let railChoice='A',route=makeRoute(2500,railChoice),travel=0,playing=false,mode='follow',relief=1,lane=2;
+let railChoice='A',route=makeRoute(2500,railChoice),travel=0,playing=false,mode='broadcast',relief=1,lane=2;
 let run=null,elapsed=0,loadedHorse=null,mixer=null,modelReady=false,cameraSnap=true,routeLine=null;
 let raceOptions=null,registeredEntrants=false,multiRace=null,multiAccumulator=0,multiClip=null,multiModels=[],gateSource=null,gateKey='',soloNumberAppearance=null;
 for(let i=1;i<=10;i++)$('risk').add(new Option(i+'（'+Math.round(START_RISK[i]*100)+'%）',i));
@@ -136,7 +137,7 @@ function syncFieldCount(){
  else if(!allowed.includes(Number(requested)))select.value=String(allowed.filter(n=>n<=Number(requested)).at(-1)??1);
  const count=select.value==='full'?official:Number(select.value);$('lane').disabled=count>1;$('risk').disabled=count>1;
  $('raceOrder').hidden=count===1;
- $('fieldStatus').textContent=(count===1?'1頭コース確認':count+'頭レース')+'｜JRA2026上限 '+official+'頭｜試走上限 '+capacity+'頭'+(allowed.includes(official)?'｜公式頭数を選択可':'｜公式頭数は未検証')+(count>official?'｜負荷試験（実際の上限超過）':'')+'｜馬番・帽色 v2';
+ $('fieldStatus').textContent=(count===1?'1頭コース確認':count+'頭レース')+'｜JRA2026上限 '+official+'頭｜試走上限 '+capacity+'頭'+(allowed.includes(official)?'｜公式頭数を選択可':'｜公式頭数は未検証')+(count>official?'｜負荷試験（実際の上限超過）':'')+'｜共通AI・自動中継 v1';
 }
 function newMultiRace(reuse=false){
  syncFieldCount();const count=$('fieldCount').value==='full'?officialFieldCapacity(route):Number($('fieldCount').value);
@@ -379,8 +380,11 @@ function rebuild(){
  for(const d of [200,400,600]){const p=routeAt(route,route.distance-d);label(String(d),p,'#3c584a')}
 
 }
+let broadcastTarget=null,broadcastShotId='',broadcastCaption='',returnToBroadcastAt=null;
 function setView(which){
- mode=which;camera.up.set(0,1,0);orbit.enabled=['overhead','angle','stand'].includes(which);cameraSnap=true;
+ const old=mode;mode=which;returnToBroadcastAt=playing&&old==='broadcast'&&['overhead','angle','stand'].includes(which)?elapsed+6:null;
+ broadcastTarget=null;broadcastShotId='';broadcastCaption='';camera.fov=48;camera.updateProjectionMatrix();
+ for(const id of ['broadcast','overhead','angle','stand','follow','front','rear'])$(id).classList.toggle('primary',id===which);camera.up.set(0,1,0);orbit.enabled=['overhead','angle','stand'].includes(which);cameraSnap=true;
  if(!orbit.enabled){update();return}
  if(which==='stand'){
   const aspect=Math.max(.45,stage.clientWidth/Math.max(1,stage.clientHeight));
@@ -407,6 +411,43 @@ function profile(){
  c.beginPath();for(let i=0;i<=450;i++){const d=route.distance*i/450,p=routeAt(route,d);if(!i)c.moveTo(x(d),y(p.y));else c.lineTo(x(d),y(p.y))}c.strokeStyle='#7bdd9a';c.lineWidth=2;c.stroke();c.lineWidth=1;
  c.fillStyle='#bfd6d2';c.fillText('S',left,h-6);c.fillText('G',right-8,h-6);c.fillStyle='#ffe15c';c.beginPath();c.arc(x(travel),y(routeAt(route,travel).y),4,0,Math.PI*2);c.fill();
 }
+function broadcastView(dt){
+ const horses=multiRace.horses,leadDistance=multiLeadDistance(),lead=multiFocus();
+ const plan=planRaceBroadcast({distance:route.distance,straight:SPEC.straight,leadDistance,lead,horses});
+ const pool=plan.selected.length?plan.selected:[lead],points=pool.map(h=>multiRace.position(h));
+ const target=new THREE.Vector3();
+ for(const p of points)target.add(new THREE.Vector3(p.x,p.y*relief,p.z));
+ target.multiplyScalar(1/points.length);
+ const base=routeAt(route,Math.min(route.distance,(pool[0].distance+pool.at(-1).distance)*.5));
+ const along=new THREE.Vector3(base.tx,0,base.tz),outside=new THREE.Vector3(base.tz,0,-base.tx);
+ const height=plan.forming?2.35:plan.focusType==='wide'?2.15:1.55;
+ target.y+=height;
+ const eye=target.clone().addScaledVector(outside,plan.outside).addScaledVector(along,plan.ahead);
+ eye.y+=plan.height-height;
+ // Fit the full field in opening/wide shots, including portrait screens.
+ if(plan.forming||['wide','gate'].includes(plan.focusType)){
+  const offset=eye.clone().sub(target),tan=Math.tan(plan.fov*Math.PI/360),aspect=Math.max(.35,camera.aspect);
+  for(let i=0;i<9;i++){
+   const f=target.clone().sub(eye).normalize(),right=new THREE.Vector3().crossVectors(f,new THREE.Vector3(0,1,0)).normalize(),up=new THREE.Vector3().crossVectors(right,f).normalize();
+   let needed=1;
+   for(const p of points)for(const y of [0,3.6]){
+    const v=new THREE.Vector3(p.x,p.y*relief+y,p.z).sub(eye),depth=v.dot(f);
+    if(depth<=.2){needed=Math.max(needed,2.2);continue}
+    needed=Math.max(needed,(Math.abs(v.dot(right))+1.65)/(depth*tan*aspect*.80),(Math.abs(v.dot(up))+1.25)/(depth*tan*.76));
+   }
+   if(needed<=1.005)break;offset.multiplyScalar(Math.min(2.3,needed*1.08));eye.copy(target).add(offset);
+  }
+ }else{
+  const offset=eye.clone().sub(target);if(offset.length()>plan.maxDistance)eye.copy(target).add(offset.setLength(plan.maxDistance));
+ }
+ const cut=broadcastShotId!==plan.shotId;
+ if(cameraSnap||cut||!broadcastTarget||dt===0){
+  camera.position.copy(eye);broadcastTarget=target.clone();cameraSnap=false;
+ }else{const alpha=1-Math.exp(-dt*7);camera.position.lerp(eye,alpha);broadcastTarget.lerp(target,alpha)}
+ broadcastShotId=plan.shotId;broadcastCaption=plan.label;
+ camera.fov=plan.fov;camera.updateProjectionMatrix();camera.lookAt(broadcastTarget);
+ return plan.label;
+}
 function updateHorse(dt=0){
  if(!run)return;
  const p=focusState();travel=multiRace?multiLeadDistance():p.d;
@@ -430,11 +471,12 @@ function updateHorse(dt=0){
  approvedRaceGate?.fitHorseBounds(approvedHorseBounds);
  approvedRaceGate?.setDoors(Math.min(1,elapsed/.18),0);
  for(const {hinge,side} of gateDoors)hinge.rotation.y=side*Math.min(1,elapsed/.18)*1.35;
- const close=['follow','front','rear'].includes(mode);
+ const close=['broadcast','follow','front','rear'].includes(mode);
  if(routeLine)routeLine.visible=!close;
  // Keep billboard markers out of close inspection views.
  for(const obj of marks.children)if(obj.isSprite)obj.visible=!close;
- if(close){
+ if(mode==='broadcast'&&multiRace){broadcastView(dt);}
+ else if(close){
   const target=new THREE.Vector3(p.x,p.y*relief+1.5,p.z),forward=new THREE.Vector3(p.tx,0,p.tz);
   // Clockwise course: outside is left of the running direction in x/z.
   const side=new THREE.Vector3(p.tz,0,-p.tx);
@@ -452,12 +494,12 @@ function update(){
  const p=focusState(),pos=multiRace?p:laneAt(route,p.d,lane);travel=multiRace?multiLeadDistance():p.d;
  $('type').textContent=pos.kind==='pocket'?'ポケット':pos.kind==='chute'?'直線延長':pos.kind==='inner'?'内回り':'外回り';$('remain').textContent=Math.round(route.distance-travel)+'m';$('alt').textContent=p.y.toFixed(2)+'m';$('grade').textContent=p.grade.toFixed(2)+'%';
  $('elapsed').textContent=elapsed.toFixed(2)+'秒';$('velocity').textContent=(p.speed*3.6).toFixed(1)+' km/h';$('delay').textContent=multiRace?'登録能力・各馬別':elapsed===0?'抽選済（発走前）':run.delay>0?run.delay.toFixed(2)+'秒':'なし';
- $('progress').value=String(Math.round(travel));$('hud').textContent='中山 芝'+railChoice+' '+route.distance+'m｜'+(multiRace?multiRace.count+'頭試走':route.label)+'｜'+elapsed.toFixed(1)+'秒';
+ $('progress').value=String(Math.round(travel));$('hud').textContent='中山 芝'+railChoice+' '+route.distance+'m｜'+(multiRace?multiRace.count+'頭試走':route.label)+'｜'+elapsed.toFixed(1)+'秒'+(mode==='broadcast'&&multiRace&&broadcastCaption?'｜'+broadcastCaption:'');
  if(multiRace)$('raceOrder').textContent=multiRace.result().map((v,i)=>(i+1)+'位 '+v.number+'番 '+v.name+(v.time==null?'':' '+v.time.toFixed(2)+'秒')).join('　');
  if(!playing)updateHorse();
  profile();
 }
-function reset(){playing=false;elapsed=0;travel=0;cameraSnap=true;newMultiRace();positionGate();$('play').textContent=modelReady?'スタート':'モデル読込待ち';update()}
+function reset(){playing=false;elapsed=0;travel=0;cameraSnap=true;broadcastTarget=null;broadcastShotId='';returnToBroadcastAt=null;newMultiRace();positionGate();$('play').textContent=modelReady?'スタート':'モデル読込待ち';update()}
 function rebuildRun(){
  const seed=Math.max(1,Math.min(999999,Math.floor(Number($('seed').value)||1)));$('seed').value=seed;
  run=buildRun(buildPath(route,lane),{risk:Number($('risk').value),seed});
@@ -469,8 +511,8 @@ $('relief').onchange=()=>{relief=Number($('relief').value);rebuild();positionGat
 $('lane').onchange=()=>{lane=$('lane').value==='center'?'center':Number($('lane').value);rebuildRun()};
 $('risk').onchange=rebuildRun;$('seed').onchange=rebuildRun;$('fieldCount').onchange=reset;
 for(const id of ['raceFlowMode','racePaceMode','raceGoing'])$(id).onchange=reset;
-$('venueTokyo').onclick=()=>{if(elapsed>0&&!confirm('現在のレースを終了して東京競馬場に切り替えますか？'))return;location.href='./tokyo-turf-a-elevation-rebuild.html?relief=3&model=design01&group=18';};
-for(const name of ['overhead','angle','stand','follow','front','rear'])$(name).onclick=()=>{setView(name);updateHorse()};
+$('venueTokyo').onclick=()=>{if(elapsed>0&&!confirm('現在のレースを終了して東京競馬場に切り替えますか？'))return;location.href='./tokyo-turf-a-elevation-rebuild.html?relief=3&model=design01&group=18&v=roadmap1';};
+for(const name of ['broadcast','overhead','angle','stand','follow','front','rear'])$(name).onclick=()=>{setView(name);updateHorse()};
 $('play').onclick=()=>{if(!modelReady||!run)return;if(multiRace?multiRace.finished:elapsed>=run.duration)reset();if(!playing&&elapsed===0&&multiRace&&['real','chaos'].includes($('raceFlowMode').value)){$('seed').value=String(nextRaceSeed($('seed').value));newMultiRace();positionGate();}playing=!playing;$('play').textContent=playing?'一時停止':'再開'};
 $('reset').onclick=reset;
 function seek(t){
@@ -500,6 +542,7 @@ function animate(t){
   }else elapsed=Math.min(run.duration,elapsed+dt*Number($('speed').value));
   if(multiRace?multiRace.finished:elapsed>=run.duration){playing=false;$('play').textContent='再スタート';update()}
  }
+ if(playing&&returnToBroadcastAt!==null&&elapsed>=returnToBroadcastAt)setView('broadcast');
  updateHorse(dt);
  if(t-lastPaint>=100&&playing){update();lastPaint=t}
  if(orbit.enabled)orbit.update();
@@ -516,7 +559,7 @@ function animate(t){
 }
 const savedSettings=readTokyoSettings(localStorage);$('raceFlowMode').value=savedSettings.mode;$('racePaceMode').value=savedSettings.pace;$('raceGoing').value=savedSettings.going;$('seed').value=String(savedSettings.seed);$('speed').value=String(savedSettings.playback);
 const requestedCount=new URLSearchParams(location.search).get('group');if(['full','1','8','10','12','13','14','15','16','18'].includes(requestedCount)){$('fieldCount').value=requestedCount}
-rebuildRun();setView('follow');requestAnimationFrame(animate);loadCached();
+rebuildRun();setView('broadcast');requestAnimationFrame(animate);loadCached();
 loadApprovedGate(new GLTFLoader()).then(source=>{
  gateSource=source;positionGate();updateHorse();
 }).catch(e=>console.warn('JSS50発馬機を取得できません、簡易発馬機を維持',e));
