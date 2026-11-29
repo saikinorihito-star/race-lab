@@ -19,7 +19,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
-import {applyHorseNumber} from './nakayama-horse-number.mjs?v=1';
+import {applyHorseNumber} from './nakayama-horse-number.mjs?v=2';
 import {createNakayamaRace,startCapacity,trialFieldCounts,officialFieldCapacity,TICK as RACE_TICK} from './nakayama-race-engine.mjs?v=9';
 import {createRaceVisionSystem} from './turf-vision-race.mjs?v=1';
 import {createNakayamaScenery,STAND} from './nakayama-scenery.mjs?v=2';
@@ -119,7 +119,7 @@ function clearMultiModels(){
 function ensureMultiModels(){
  const count=multiRace?.count??0;horseRoot.visible=!count;multiRoot.visible=!!count&&modelReady;
  if(!count||!modelReady){clearMultiModels();return}
- if(multiModels.length===count&&multiRace.horses.every((h,i)=>multiModels[i].numberAppearance.number===h.number))return;
+ if(multiModels.length===count&&multiRace.horses.every((h,i)=>multiModels[i].numberAppearance.number===h.number&&multiModels[i].numberAppearance.count===count))return;
  clearMultiModels();
  for(let i=0;i<count;i++){
   const model=cloneSkinned(loadedHorse),root=new THREE.Group();
@@ -135,7 +135,7 @@ function syncFieldCount(){
  else if(!allowed.includes(Number(requested)))select.value=String(allowed.filter(n=>n<=Number(requested)).at(-1)??1);
  const count=select.value==='full'?official:Number(select.value);$('lane').disabled=count>1;$('risk').disabled=count>1;
  $('raceOrder').hidden=count===1;
- $('fieldStatus').textContent=(count===1?'1頭コース確認':count+'頭試走（固定能力）')+'｜JRA2026上限 '+official+'頭｜試走上限 '+capacity+'頭'+(allowed.includes(official)?'｜公式頭数を選択可':'｜公式頭数は未検証')+(count>official?'｜負荷試験（実際の上限超過）':'');
+ $('fieldStatus').textContent=(count===1?'1頭コース確認':count+'頭試走（固定能力）')+'｜JRA2026上限 '+official+'頭｜試走上限 '+capacity+'頭'+(allowed.includes(official)?'｜公式頭数を選択可':'｜公式頭数は未検証')+(count>official?'｜負荷試験（実際の上限超過）':'')+'｜馬番・帽色 v2';
 }
 function newMultiRace(){
  syncFieldCount();const count=$('fieldCount').value==='full'?officialFieldCapacity(route):Number($('fieldCount').value);
