@@ -336,7 +336,7 @@ body.official18.race-watch-portrait.race-watch-editing #raceWatchSlope{display:n
 <div class="pillrow"><span class="pill">芝A｜1周2,083.1m／幅31～41m</span><span class="pill">芝直線525.9m／高低差2.7m</span><span class="pill">ダート｜1周1,899m／幅25m</span><span class="pill">ダート直線501.6m／高低差2.5m</span><span class="pill">左回り</span></div>
 <section id="raceWatchHeader" hidden aria-label="レース全体像と操作">
  <div class="watchHeadLine">
-  <strong id="watchCourse">東京 芝A 2400m</strong>
+  <strong id="watchCourse">東京 芝A 2400m</strong><button type="button" id="watchVenueNakayama" aria-label="中山競馬場へ切り替え">中山へ</button>
   <span id="watchRemain">残り2400m</span>
   <button type="button" id="watchEditToggle" aria-expanded="false">⚙ 設定・編集</button>
  </div>
@@ -463,7 +463,7 @@ body.official18.race-watch-portrait.race-watch-editing #raceWatchSlope{display:n
 <button data-view="field">18頭を追走</button>
 </div>
 <div class="tools" id="raceStarts">
-<label>競馬場 <select id="raceCourseVenue" aria-label="競馬場"><option value="tokyo">東京（レース）</option><option value="nakayama">中山（コース検証版）</option></select></label> <a href="./jss50-gate-preview.html?venue=tokyo" target="_blank" rel="noopener">発馬機を確認</a> <a href="./turf-vision-preview.html?venue=tokyo&amp;v=2" target="_blank" rel="noopener">ターフビジョンを確認</a>
+<span>競馬場</span><button type="button" id="venueTokyo" class="selected" aria-pressed="true" disabled>東京</button><button type="button" id="venueNakayama">中山</button>
 <label>レースの距離（S）
 <select id="raceDistance">
 <option value="1400">芝1400m</option>
@@ -476,6 +476,7 @@ body.official18.race-watch-portrait.race-watch-editing #raceWatchSlope{display:n
 <option value="2600">芝2600m（仮配置）</option>
 <option value="3400">芝3400m</option>
 </select></label>
+<a href="./jss50-gate-preview.html?venue=tokyo" target="_blank" rel="noopener">発馬機を確認</a> <a href="./turf-vision-preview.html?venue=tokyo&amp;v=2" target="_blank" rel="noopener">ターフビジョンを確認</a>
 <label id="raceWeatherLabel" hidden>天候
 <select id="raceWeather" aria-label="レースの天候"><option value="sunny" selected>☀ 晴</option><option value="cloudy">☁ 曇</option><option value="rain">☔ 雨</option></select></label>
 <label id="raceGoingLabel" hidden>芝馬場状態
@@ -6133,13 +6134,12 @@ function selectRace(){
   setView(fieldMode.value!=='single'?'start':(isDesign01Review?'side':'all'));
 }
 raceSelector.addEventListener('change',selectRace);
-document.querySelector('#raceCourseVenue').addEventListener('change',event=>{
- if(event.target.value!=='nakayama')return;
- event.target.value='tokyo';
- if(playing||document.querySelector('#abilityStatus')?.textContent.startsWith('未保存')||document.querySelector('#libraryName')?.value.trim()||document.querySelector('#racePresetName')?.value.trim()){alert('レースを停止し、編集中の馬・レースを保存してから切り替えてください。');return;}
- if(raceElapsed>0&&!confirm('進行中のレースを終了して中山のコース検証画面を開きますか？'))return;
- location.href='./nakayama-course-preview.html';
-});
+function openNakayamaVenue(){
+ if(playing||document.querySelector('#abilityStatus')?.textContent.startsWith('未保存')||document.querySelector('#appearanceStatus')?.textContent.startsWith('未保存')||document.querySelector('#libraryName')?.value.trim()||document.querySelector('#racePresetName')?.value.trim()){alert('レースを停止し、編集中の馬・レースを保存してから切り替えてください。');return;}
+ if(raceElapsed>0&&!confirm('現在のレースを終了して中山競馬場に切り替えますか？'))return;
+ location.href='./nakayama-course-preview.html?group=full&v=venue1';
+}
+for(const id of ['venueNakayama','watchVenueNakayama'])document.getElementById(id).addEventListener('click',openNakayamaVenue);
 fieldMode.addEventListener('change',()=>{selectRace();updateDesign01Panel();if(fieldMode.value!=='single')setView('start')});
 document.querySelector('#startView').addEventListener('click',()=>setView('start'));
 function resetDemo(){
