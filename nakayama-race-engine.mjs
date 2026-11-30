@@ -2,9 +2,9 @@
 // Tokyo AI snapshot: blob 2c693310c07f460769013d8a7ca54fa323578307; reuse the approved 60Hz rules.
 // The shared tactics module remains the same. Ratings are tuning values.
 // Positive lateral lane always means toward the inner rail, on either turn.
-import {makeRoute,routeAt,at,widthAt,curvatureAt,railSpec,DISTANCES} from './nakayama-course.mjs?v=7';
+import {makeRoute,routeAt,at,widthAt,curvatureAt,railSpec,DISTANCES,SPEC} from './nakayama-course.mjs?v=7';
 import {summarizePassAudit} from './race-pass-audit.mjs?v=1';
-import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=7';
+import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=8';
 import {EIGHTEEN_PACE_PROFILES,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS,baseForRegisteredHorse,defaultHorseAbility,normalizeHorseAbility,makeRaceFlow,nextRaceSeed,validFlowSeed,flowHash,startRiskProbability,sampleStartDelay,runnerFlow,effectiveHorseProfile} from './race-runner-profile.mjs?v=1';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const THREE={MathUtils:{clamp,lerp:(a,b,t)=>a+(b-a)*t,smoothstep:(v,a,b)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)}}};
@@ -135,7 +135,7 @@ function cornerPathFactor(distance,lane){
  return THREE.MathUtils.clamp(
   1+data.kappa*(data.referenceLane-lane)*afterGate,.80,1.30);
 }
-function eighteenHorseSafeStep(h,snapshot,dt,targetSpeed){return sharedSafeStep(h,snapshot,dt,targetSpeed,{THREE,activePlan,fieldCenterAt,fourHorseInnerLane,cornerPacePenalty,cornerPathFactor,cornerDataAt,EIGHTEEN_PACE_PROFILES,balanceWeights,raceFlowAtStart,FOUR_INWARD_RATE,FOUR_MAX_LATERAL_PER_FORWARD,EIGHTEEN_SPACING_FROM,EIGHTEEN_MIN_ROLL_BASE,launchAssist});}
+function eighteenHorseSafeStep(h,snapshot,dt,targetSpeed){return sharedSafeStep(h,snapshot,dt,targetSpeed,{THREE,activePlan,fieldCenterAt,fourHorseInnerLane,cornerPacePenalty,cornerPathFactor,cornerDataAt,EIGHTEEN_PACE_PROFILES,balanceWeights,raceFlowAtStart,FOUR_INWARD_RATE,FOUR_MAX_LATERAL_PER_FORWARD,EIGHTEEN_SPACING_FROM,EIGHTEEN_MIN_ROLL_BASE,launchAssist,finalStraightLength:SPEC.straight});}
 function stepOfficialPair(tick){return sharedRaceTick(tick,{THREE,activePlan,raceFinished,OFFICIAL_TEST_COUNT,raceHorses,isOfficialEighteenTest,isOfficialMultiTest,isOfficialEightTest,raceFlowAtStart,raceGoingAtStart,GOING_SEVERITY,DISPLAY_RELIEF,EIGHTEEN_PACE_PROFILES,balanceWeights,fieldCenterAt,cornerPathFactor,cornerDataAt,fourHorseInnerLane,PAIR_LANE_SPACING,eighteenHorseSafeStep,captureRaceAnalysis,raceElapsed,setElapsed:value=>{raceElapsed=value},postFinishWidthCorrection:true});}
 
 
