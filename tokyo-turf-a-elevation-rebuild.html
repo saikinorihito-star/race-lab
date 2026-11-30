@@ -887,6 +887,7 @@ import {planRaceBroadcast,officialOpeningFormationWide,leaderCameraAnchor} from 
 import {packMapCoordinates,clampTokyoVisualLane,packMapFrameKey} from './race-watch-pack-map.mjs?v=2';
 import {fetchChampionRun} from './race-champion-audio.mjs?v=1';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=5';
+import {setMixerTimeIfChanged} from './race-render-efficiency.mjs?v=1';
 import {normalizeHorseAppearance,SIZE_FACTORS,prepareHeadZone,createAppearanceUniforms,applyAppearanceUniforms,APPEARANCE_FRAGMENT} from './horse-appearance.mjs?v=1';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
 import {createRaceGate,measureGateHorseBounds} from './jss50-race-gate.mjs?v=3';
@@ -4505,7 +4506,7 @@ function updateOfficialPair(dt){
    gaitDistance/16.0+
     (isOfficialEighteenTest?Math.min(1,Math.max(0,(state.distance-12)/24)):1)*i*.07:
    shownTime*Math.min(2,Number(rate.value))+i*.07;
-  h.mixer.setTime(gaitTime);
+  setMixerTimeIfChanged(h.mixer,gaitTime);
  }
 }
 function setDesign01Status(message){
@@ -6505,8 +6506,22 @@ function updateRaceRain(time){
   ctx.stroke();
  }
 }
+let resumeFrameClock=false;
+document.addEventListener('visibilitychange',()=>{
+ resumeFrameClock=true;
+ if(document.hidden){
+  if(playing){playing=false;demoBtn.textContent='再開';}
+  raceBgmAudio.pause();hoofNextBeatTime=0;
+  if(isOfficialEighteenTest)resetBroadcastTransition();
+ }
+});
 function animate(time){
  requestAnimationFrame(animate);
+ // Browsers may still dispatch a few animation callbacks in a hidden tab.
+ if(document.hidden){clock.getDelta();return;}
+ if(resumeFrameClock){
+  clock.getDelta();lastFrameStamp=0;lastTime=time;fpsCount=0;
+ }
  if(graphicsContextLost){
   if(isOfficialEighteenTest)resetBroadcastTransition();
   clock.getDelta(); // prevent a huge physics delta after the GPU resumes
@@ -6518,7 +6533,8 @@ function animate(time){
   if(frameMs>33.4)slowFrames++;
  }
  lastFrameStamp=time;
- const dt=Math.min(clock.getDelta(),.05);
+ const dt=resumeFrameClock?0:Math.min(clock.getDelta(),.05);
+ resumeFrameClock=false;
  if(playing){
   if(fieldMode.value==='race18'){
    if(updateRace(dt)){

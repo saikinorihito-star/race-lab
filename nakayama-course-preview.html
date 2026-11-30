@@ -237,6 +237,7 @@ import {planRaceBroadcast,leaderCameraAnchor} from './race-broadcast-plan.mjs?v=
 import {packMapCoordinates,packMapFrameKey} from './race-watch-pack-map.mjs?v=2';
 import {fetchChampionRun,CHAMPION_NAME} from './race-champion-audio.mjs?v=1';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=5';
+import {setMixerTimeIfChanged,frameDeltaAfterVisibility} from './race-render-efficiency.mjs?v=1';
 import {readTokyoSettings,readTokyoEntrants,nextRaceSeed,loadNakayamaLineup,saveNakayamaLineup,swapLineupRunner} from './nakayama-tokyo-session.mjs?v=3';
 import {readRegistry,updateRegistry} from './race-horse-registry.mjs?v=1';
 import {normalizeHorseAbility,defaultHorseAbility,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS} from './race-runner-profile.mjs?v=1';
@@ -714,7 +715,8 @@ function setView(which){
  else camera.position.copy(center).add(new THREE.Vector3(60,fit*.79,fit*.64));
  orbit.update();
 }
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+let lastStageWidth=0,lastStageHeight=0,lastStageDpr=0;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight,dpr=renderer.getPixelRatio();if(!w||!h||(w===lastStageWidth&&h===lastStageHeight&&dpr===lastStageDpr))return;lastStageWidth=w;lastStageHeight=h;lastStageDpr=dpr;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(stage);resize();
 function profile(){
  const canvas=$('profile'),dpr=Math.min(devicePixelRatio||1,2),w=canvas.clientWidth,h=canvas.clientHeight;canvas.width=w*dpr;canvas.height=h*dpr;const c=canvas.getContext('2d');c.scale(dpr,dpr);c.clearRect(0,0,w,h);
@@ -767,7 +769,7 @@ function broadcastView(dt){
   camera.position.copy(eye);broadcastTarget=target.clone();cameraSnap=false;
  }else{const alpha=1-Math.exp(-dt*(plan.groupShot?4.5:7));camera.position.lerp(eye,alpha);broadcastTarget.lerp(target,alpha)}
  broadcastShotId=plan.shotId;broadcastCaption=plan.label;
- camera.fov=plan.fov;camera.updateProjectionMatrix();camera.lookAt(broadcastTarget);
+ if(camera.fov!==plan.fov){camera.fov=plan.fov;camera.updateProjectionMatrix()}camera.lookAt(broadcastTarget);
  return plan.label;
 }
 function updateHorse(dt=0){
@@ -781,12 +783,12 @@ function updateHorse(dt=0){
    m.root.position.set(q.x,q.y*relief+.08,q.z);m.root.rotation.order='YXZ';
    const yaw=THREE.MathUtils.clamp(Math.atan2(-(h.sideSpeed??0),Math.max(.5,h.speed)),-.30,.30);
    m.root.rotation.set(-Math.atan(grade/100*relief),Math.atan2(q.tx,q.tz)+yaw,0);
-   m.mixer.setTime(((h.pathDistance??0)+(h.postDistance??0))*1.42065/16);
+   setMixerTimeIfChanged(m.mixer,((h.pathDistance??0)+(h.postDistance??0))*1.42065/16);
   }
  }else{
   horseRoot.position.set(p.x,p.y*relief+.08,p.z);horseRoot.rotation.order='YXZ';
   horseRoot.rotation.set(-Math.atan(Math.tan(p.pitch)*relief),Math.atan2(p.tx,p.tz),0);
-  if(mixer)mixer.setTime(p.length*1.42065/16);
+  if(mixer)setMixerTimeIfChanged(mixer,p.length*1.42065/16);
  }
  gate.visible=!multiRace&&modelReady&&p.d<65&&!approvedRaceGate;
  approvedGateRoot.visible=modelReady&&travel<65&&!!approvedRaceGate;
@@ -868,9 +870,17 @@ $('progress').onchange=()=>{
  elapsed=multiRace.elapsed;multiAccumulator=0;$('play').textContent=multiRace.finished?'再スタート':'再開';update();
 };
 $('back10').onclick=()=>seek(elapsed-10);$('forward10').onclick=()=>seek(elapsed+10);
-let last=performance.now(),lastPaint=0;
+let last=performance.now(),lastPaint=0,resumeFrameClock=false;
+document.addEventListener('visibilitychange',()=>{
+ resumeFrameClock=true;
+ if(document.hidden){
+  if(playing){playing=false;$('play').textContent='再開';}
+  watchAudio.pause();hoofNextBeatTime=0;
+ }else if(run){renderWatch();}
+});
 function animate(t){
- const dt=Math.min(.1,Math.max(0,(t-last)/1000));last=t;
+ if(document.hidden){last=t;requestAnimationFrame(animate);return;}
+ const dt=frameDeltaAfterVisibility(last,t,.1,resumeFrameClock);last=t;resumeFrameClock=false;
  if(playing&&modelReady){
   if(multiRace){multiAccumulator+=dt*Number($('speed').value);let steps=0;
    while(multiAccumulator+1e-9>=RACE_TICK&&!multiRace.finished&&steps++<24){multiRace.step();multiAccumulator-=RACE_TICK;}
