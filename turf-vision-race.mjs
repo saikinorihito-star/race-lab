@@ -122,7 +122,7 @@ export function createRaceVisionSystem(THREE,{scene,renderer,venue,mobile=false,
   }
   return didPaint;
  }
- function update(time,camera,state,aim){
+ function update(time,camera,state,aim,prepareFeed){
   const inView=visible(camera);
   if(!inView.length){lastVisible=false;return false}
   // Reuse the same frame for a newly visible board without an extra render.
@@ -133,9 +133,10 @@ export function createRaceVisionSystem(THREE,{scene,renderer,venue,mobile=false,
   let hasFeed=false;
   if(canFeed){
    const oldTarget=renderer.getRenderTarget(),oldVisible=boards.map(b=>b.mesh.visible);
-   try{aim(feedCamera);boards.forEach(b=>b.mesh.visible=false);renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,feedCamera);hasFeed=true}
+   let restoreFeed=null;
+   try{aim(feedCamera);restoreFeed=prepareFeed?.(feedCamera);boards.forEach(b=>b.mesh.visible=false);renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,feedCamera);hasFeed=true}
    catch(e){feedFailed=true;console.warn('ターフビジョン映像の描画失敗：順位・時刻表示へ切替',e)}
-   finally{renderer.setRenderTarget(oldTarget);boards.forEach((b,i)=>b.mesh.visible=oldVisible[i])}
+   finally{restoreFeed?.();renderer.setRenderTarget(oldTarget);boards.forEach((b,i)=>b.mesh.visible=oldVisible[i])}
   }
   // Copy displayed fields, not mutable horse objects.
   lastFrame={state:{distance:state.distance,phase:state.phase,ready:state.ready,remaining:state.remaining,elapsed:state.elapsed,single:state.single},rank:rank.slice(0,5).map(h=>({number:h.number,name:h.name})),hasFeed};
