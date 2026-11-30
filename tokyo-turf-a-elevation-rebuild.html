@@ -542,7 +542,7 @@ body.official18.race-watch-portrait #watchOverviewCanvas{display:block;width:100
     </label>
     <div id="raceBgmControls">
      <strong>♫ レースBGM｜Champion Run</strong><label for="raceBgmSource">曲の選択 <select id="raceBgmSource"><option value="champion" selected>Champion Run（6番）</option><option value="fusion">Velocity Field</option><option value="custom">以前の登録音源</option></select></label>
-     <label for="raceBgmFile">初回のみ選択中の曲のMP3を登録</label>
+     <label for="raceBgmFile">音源未設定時のみMP3を登録（Champion Runは両コース共通）</label>
      <input id="raceBgmFile" type="file" accept="audio/mpeg,audio/*" aria-label="任意のBGM音源を選択"/>
      <div id="raceBgmStatus" role="status" aria-live="polite">Champion Run の保存音源を確認中</div>
      <label for="raceBgmVolume">BGM音量<input id="raceBgmVolume" type="range" min="0" max="100" step="5" value="10" aria-label="BGMの音量"/><output id="raceBgmVolumeValue">10%</output></label>
@@ -876,6 +876,7 @@ import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=8';
 import {EIGHTEEN_PACE_PROFILES,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS,baseForRegisteredHorse,defaultHorseAbility,normalizeHorseAbility,makeRaceFlow,nextRaceSeed,validFlowSeed,flowHash,startRiskProbability,sampleStartDelay,runnerFlow,effectiveHorseProfile} from './race-runner-profile.mjs?v=1';
 import {planRaceBroadcast,officialOpeningFormationWide,leaderCameraAnchor} from './race-broadcast-plan.mjs?v=5';
 import {packMapCoordinates,clampTokyoVisualLane,packMapFrameKey} from './race-watch-pack-map.mjs?v=2';
+import {fetchChampionRun} from './race-champion-audio.mjs?v=1';
 import {normalizeHorseAppearance,SIZE_FACTORS,prepareHeadZone,createAppearanceUniforms,applyAppearanceUniforms,APPEARANCE_FRAGMENT} from './horse-appearance.mjs?v=1';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
 import {createRaceGate,measureGateHorseBounds} from './jss50-race-gate.mjs?v=3';
@@ -6177,6 +6178,14 @@ function clearRaceBgm(){
  raceBgmAudio.pause();raceBgmAudio.removeAttribute('src');raceBgmAudio.load();
  if(raceBgmUrl)URL.revokeObjectURL(raceBgmUrl);raceBgmUrl=null;raceBgmLoaded=false;syncRaceBgmControls();
 }
+async function prepareChampionBgm(){
+ if(championBgmBlob){if(raceBgmSource.value==='champion'&&!raceBgmLoaded)installRaceBgmBlob(championBgmBlob,true);return}
+ const blob=await fetchChampionRun();
+ if(blob&&!championBgmBlob){championBgmBlob=blob;persistRaceBgm(blob,CHAMPION_BGM_DB_KEY)}
+ if(raceBgmSource.value!=='champion'||raceBgmLoaded)return;
+ if(championBgmBlob)installRaceBgmBlob(championBgmBlob,true);
+ else raceBgmStatus.textContent='BGMボタンから初回のみ 06_Champion_Run.mp3 を選択してください';
+}
 async function prepareFusionBgm(){
  if(fusionBgmBlob){if(raceBgmSource.value==='fusion')installRaceBgmBlob(fusionBgmBlob,false,true);return}
  if(fusionBgmTask)return;
@@ -6196,7 +6205,7 @@ raceBgmSource.addEventListener('change',()=>{
  if(raceBgmSource.value==='fusion'){prepareFusionBgm();if(raceBgmLoaded&&playing)playRaceBgmFromGesture()}
  else if(raceBgmSource.value==='champion'){
   if(championBgmBlob){installRaceBgmBlob(championBgmBlob,true);if(playing)playRaceBgmFromGesture()}
-  else raceBgmStatus.textContent='初回のみ 06_Champion_Run.mp3 を選択してください';
+  else prepareChampionBgm();
  }else if(rememberedBgmBlob){installRaceBgmBlob(rememberedBgmBlob,true);if(playing)playRaceBgmFromGesture()}
  else raceBgmStatus.textContent='端末の音源を選択してください';
 });
@@ -6217,11 +6226,11 @@ function loadRememberedRaceBgm(){
    raceBgmDB=req.result;
    for(const [key,blob] of raceBgmPending)persistRaceBgm(blob,key);raceBgmPending.clear();
    const champion=raceBgmDB.transaction('tracks','readonly').objectStore('tracks').get(CHAMPION_BGM_DB_KEY);
-   champion.onsuccess=()=>{if(champion.result&&!championBgmBlob)championBgmBlob=champion.result;if(raceBgmSource.value==='champion'&&!raceBgmLoaded){if(championBgmBlob)installRaceBgmBlob(championBgmBlob,true);else raceBgmStatus.textContent='初回のみ 06_Champion_Run.mp3 を選択してください'}};
+   champion.onsuccess=()=>{if(champion.result&&!championBgmBlob)championBgmBlob=champion.result;if(raceBgmSource.value==='champion'&&!raceBgmLoaded){if(championBgmBlob)installRaceBgmBlob(championBgmBlob,true);else prepareChampionBgm()}};
    const get=raceBgmDB.transaction('tracks','readonly').objectStore('tracks').get(RACE_BGM_DB_KEY);
    get.onsuccess=()=>{if(get.result){rememberedBgmBlob=get.result;if(raceBgmSource.value==='custom'&&!raceBgmLoaded)installRaceBgmBlob(get.result,true)}};
   };
-  req.onerror=()=>{raceBgmStatus.textContent='音源を選択できます（端末への保存は利用できません）'};
+  req.onerror=()=>{if(raceBgmSource.value==='champion')prepareChampionBgm();else raceBgmStatus.textContent='音源を選択できます（端末への保存は利用できません）'};
  }catch(error){console.warn('BGM保存領域を開けません',error)}
 }
 function seekRaceBgm(force=false){
@@ -6285,7 +6294,7 @@ raceBgmInput.addEventListener('change',()=>{
  else{raceBgmSource.value='custom';rememberedBgmBlob=blob;installRaceBgmBlob(blob);persistRaceBgm(blob,RACE_BGM_DB_KEY)}
  if(playing)playRaceBgmFromGesture();
 });
-if(isOfficialEighteenTest){loadRememberedRaceBgm();if(raceBgmSource.value==='fusion')prepareFusionBgm();else if(!window.indexedDB)raceBgmStatus.textContent='初回のみ 06_Champion_Run.mp3 を選択してください';}
+if(isOfficialEighteenTest){loadRememberedRaceBgm();if(raceBgmSource.value==='fusion')prepareFusionBgm();else if(!window.indexedDB)prepareChampionBgm();}
 syncRaceBgmControls();
 window.addEventListener('pagehide',()=>raceBgmAudio.pause());
 // Lightweight synthesized gallop: original sound generated by the Web Audio API.
