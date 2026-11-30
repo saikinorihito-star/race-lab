@@ -14,6 +14,23 @@ export function officialOpeningFormationWide(progress,horses){
  // even while the field is still spread across the starting lanes.
  return progress<36;
 }
+// Continuous leader anchor: do not aim halfway back to a distant third.
+// Near ties blend smoothly regardless of rank identity. Farther runners
+// never pull the lens off the leader. Only used for leader shots.
+export function leaderCameraAnchor(ranked){
+ if(!ranked?.length)return null;
+ const progress=h=>h.distance+(h.postDistance||0);
+ const front=Math.max(...ranked.map(progress));
+ const weighted=ranked.map(h=>{
+  const gap=Math.max(0,front-progress(h)),u=Math.max(0,1-gap/3);
+  return {horse:h,weight:u*u*(3-2*u)};
+ }).filter(x=>x.weight>0);
+ const total=weighted.reduce((sum,x)=>sum+x.weight,0);
+ const entries=weighted.map(x=>({horse:x.horse,weight:x.weight/total}));
+ const distance=entries.reduce((sum,x)=>sum+x.weight*progress(x.horse),0);
+ const lane=entries.reduce((sum,x)=>sum+x.weight*x.horse.lane,0);
+ return {distance,lane,entries};
+}
 export function planRaceBroadcast({distance,straight=525.9,leadDistance,lead,horses}){
  const context={horses};const remaining=distance-leadDistance;
  const stageShot=officialBroadcastStage(remaining,leadDistance,straight);
