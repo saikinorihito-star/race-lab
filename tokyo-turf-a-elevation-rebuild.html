@@ -743,7 +743,7 @@ import {addRaceDayStandDetail} from './race-stand-crowd.mjs?v=1';
 import {installDistantTown} from './race-distant-town.mjs?v=1';
 import {raceTacticalContext,tacticalRaceTarget,tacticalEnergyCost,resolveRacePace} from './race-tactics-balance-v6.mjs?v=3';
 import {passAuditText} from './race-pass-audit.mjs?v=1';
-import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=4';
+import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=5';
 import {EIGHTEEN_PACE_PROFILES,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS,baseForRegisteredHorse,defaultHorseAbility,normalizeHorseAbility,makeRaceFlow,nextRaceSeed,validFlowSeed,flowHash,startRiskProbability,sampleStartDelay,runnerFlow,effectiveHorseProfile} from './race-runner-profile.mjs?v=1';
 import {planRaceBroadcast,officialOpeningFormationWide} from './race-broadcast-plan.mjs?v=1';
 import {normalizeHorseAppearance,SIZE_FACTORS,prepareHeadZone,createAppearanceUniforms,applyAppearanceUniforms,APPEARANCE_FRAGMENT} from './horse-appearance.mjs?v=1';
@@ -5481,7 +5481,7 @@ raceSelector.addEventListener('change',selectRace);
 function openNakayamaVenue(){
  if(playing||document.querySelector('#abilityStatus')?.textContent.startsWith('未保存')||document.querySelector('#appearanceStatus')?.textContent.startsWith('未保存')||document.querySelector('#libraryName')?.value.trim()||document.querySelector('#racePresetName')?.value.trim()){alert('レースを停止し、編集中の馬・レースを保存してから切り替えてください。');return;}
  if(raceElapsed>0&&!confirm('現在のレースを終了して中山競馬場に切り替えますか？'))return;
- location.href='./nakayama-course-preview.html?group=full&v=pass2';
+ location.href='./nakayama-course-preview.html?group=full&v=pass3';
 }
 for(const id of ['venueNakayama','watchVenueNakayama'])document.getElementById(id).addEventListener('click',openNakayamaVenue);
 fieldMode.addEventListener('change',()=>{selectRace();updateDesign01Panel();if(fieldMode.value!=='single')setView('start')});
