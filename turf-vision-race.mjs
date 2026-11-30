@@ -24,6 +24,9 @@ export function monitorTime(seconds){
 export function monitorInterval(fps,mobile){
  return fps>0&&fps<24?500:mobile?250:166;
 }
+export function economicalMonitorInterval(fps,mobile){
+ return fps>0&&fps<24?1000:mobile?500:250;
+}
 function canvasTexture(THREE,c){const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 function newCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function rearArt(THREE,venue,ratio){
@@ -52,11 +55,11 @@ function addRaisedVisionFoundation(THREE,group,d,trackBaseY,mountY){
  const pedestal=new THREE.Mesh(new THREE.BoxGeometry(d.outerWidth+.85,plinthH+.06,d.depth+.85),new THREE.MeshStandardMaterial({color:0x7b8482,roughness:.91}));
  pedestal.name='vision-elevated-concrete-plinth';pedestal.position.y=-plinthH/2-.03;group.add(pedestal);
 }
-export function createRaceVisionSystem(THREE,{scene,renderer,venue,mobile=false,live=true,trackBaseY=null}){
+export function createRaceVisionSystem(THREE,{scene,renderer,venue,mobile=false,live=true,trackBaseY=null,economical=false}){
  const boards=[],groups=[],placements=VISION_PLACEMENTS[venue]||[];
  // Render once at the widest panel's native panoramic aspect. Narrower boards center-crop horizontally, never stretch.
  const feedAspect=Math.max(16/9,...placements.map(p=>{const d=visionDimensions(p.key),v=monitorLayout(d.width,d.height).video;return v.w/v.h}));
- const feedWidth=mobile?960:1600,feedHeight=Math.max(1,Math.round(feedWidth/feedAspect));
+ const feedWidth=economical?(mobile?640:1120):(mobile?960:1600),feedHeight=Math.max(1,Math.round(feedWidth/feedAspect));
  const target=live?new THREE.WebGLRenderTarget(feedWidth,feedHeight,{depthBuffer:true,stencilBuffer:false}):null;
  if(target)target.texture.colorSpace=THREE.SRGBColorSpace;
  const feedCamera=new THREE.PerspectiveCamera(22,feedWidth/feedHeight,.3,2600);
@@ -123,7 +126,7 @@ export function createRaceVisionSystem(THREE,{scene,renderer,venue,mobile=false,
   const inView=visible(camera);
   if(!inView.length){lastVisible=false;return false}
   // Reuse the same frame for a newly visible board without an extra render.
-  if(lastVisible&&state.playing&&time-lastPaint<monitorInterval(state.fps,mobile)&&lastFrame&&state.ready===lastFrame.state.ready&&state.phase===lastFrame.state.phase)return paintVisible(inView,lastFrame);
+  if(lastVisible&&state.playing&&time-lastPaint<(economical?economicalMonitorInterval(state.fps,mobile):monitorInterval(state.fps,mobile))&&lastFrame&&state.ready===lastFrame.state.ready&&state.phase===lastFrame.state.phase)return paintVisible(inView,lastFrame);
   const rank=monitorRank(state.horses||[]),key=JSON.stringify([state.distance,state.phase,monitorTime(state.elapsed),state.ready,state.remaining,state.single,rank.map(h=>[h.number,h.name||''])]);
   if(lastVisible&&key===lastKey&&!state.playing&&lastFrame)return paintVisible(inView,lastFrame);
   const canFeed=!!target&&!feedFailed&&state.ready&&typeof aim==='function';
