@@ -3,6 +3,14 @@
 // Geometry, race session, and legacy small-field adapters are supplied by callers.
 import {raceTacticalContext,tacticalRaceTarget,tacticalEnergyCost} from './race-tactics-balance-v6.mjs?v=3';
 import {recordPassDecision,updatePassAudit} from './race-pass-audit.mjs?v=1';
+// Candidate lanes are expressed relative to the current inner rail. A fixed
+// inner-rail clearance must fit the narrowest sampled width ahead.
+export function passingOuterLimit(activePlan,fieldCenterAt,distance,width){
+ const lookAhead=Math.max(0,Math.min(60,activePlan.distance-distance));
+ let futureWidth=width;
+ for(let n=1;n<=6;n++)futureWidth=Math.min(futureWidth,fieldCenterAt(activePlan,distance+lookAhead*n/6).width);
+ return width/2-futureWidth+2.0;
+}
 export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
  const {THREE,activePlan,fieldCenterAt,fourHorseInnerLane,cornerPacePenalty,cornerPathFactor,cornerDataAt,EIGHTEEN_PACE_PROFILES,balanceWeights,raceFlowAtStart,launchAssist=false,FOUR_INWARD_RATE,FOUR_MAX_LATERAL_PER_FORWARD,EIGHTEEN_SPACING_FROM,EIGHTEEN_MIN_ROLL_BASE}=context;
  const width=fieldCenterAt(activePlan,h.distance).width;
@@ -145,7 +153,7 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
   // Compare safe inside/outside choices and 0.65s predicted congestion.
   // The path-length advantage of the inside lane matters most on bends.
   const insideLimit=fourHorseInnerLane(widthAtNext)-.05;
-  const outsideLimit=-widthAtNext/2+2.0;
+  const outsideLimit=passingOuterLimit(activePlan,fieldCenterAt,distance,widthAtNext);
   // Only a specifically identified slower runner immediately ahead can
   // justify an outward passing move away from the inner rail.
   // Race-replay-inspired driving rule: an outside move is exceptional.
