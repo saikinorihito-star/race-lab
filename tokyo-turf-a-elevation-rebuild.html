@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="Race Lab">
 <title>Race Lab</title>
+<meta name="race-lab-build" content="light1">
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
@@ -876,7 +877,7 @@ body.official18.race-watch-portrait #watchOverviewCanvas{display:block;width:100
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {createRaceVisionSystem} from './turf-vision-race.mjs?v=5';
+import {createRaceVisionSystem} from './turf-vision-race.mjs?v=6';
 import {planVenueScenery,installVenueScenery} from './race-venue-scenery.mjs?v=1';
 import {addRaceDayStandDetail} from './race-stand-crowd.mjs?v=1';
 import {installDistantTown} from './race-distant-town.mjs?v=1';
@@ -888,7 +889,7 @@ import {planRaceBroadcast,officialOpeningFormationWide,leaderCameraAnchor,finish
 import {packMapCoordinates,clampTokyoVisualLane,packMapFrameKey} from './race-watch-pack-map.mjs?v=2';
 import {fetchChampionRun} from './race-champion-audio.mjs?v=1';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=5';
-import {setMixerTimeIfChanged} from './race-render-efficiency.mjs?v=1';
+import {setMixerTimeIfChanged,raceDefaultDpr,raceOverlayInterval} from './race-render-efficiency.mjs?v=2';
 import {sceneryBuckets,finalizeSceneryBatch} from './race-scenery-batches.mjs?v=1';
 import {normalizeHorseAppearance,SIZE_FACTORS,prepareHeadZone,createAppearanceUniforms,applyAppearanceUniforms,APPEARANCE_FRAGMENT} from './horse-appearance.mjs?v=1';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
@@ -1201,7 +1202,7 @@ if(isOfficialEighteenTest){
 if(isOfficialPairTest){
  stageDock.hidden=false;
  if(isOfficialEighteenTest){
-  renderQuality.add(new Option('安定・固定画質（18頭推奨）','auto'),0);
+  renderQuality.add(new Option('快適・固定画質（18頭推奨）','auto'),0);
   renderQuality.value='auto';
  }else renderQuality.value=isOfficialEightTest?'standard':isOfficialFourTest?'sharp':'standard';
 }
@@ -1487,7 +1488,9 @@ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-per
 // modifying the approved 3D horse or textures. A visible quality switch lets
 // iPhone users choose a faster render if the frame interval grows.
 const renderDprLevels=isOfficialEighteenTest?{sharp:2.6,standard:1.85,light:1.15}:{sharp:1.35,standard:1.05,light:.90};
-const initialDpr=isOfficialPairTest?(renderQuality.value==='auto'?2.25:
+const mobileRaceDevice=matchMedia('(pointer:coarse)').matches;
+const defaultRaceDpr=raceDefaultDpr('tokyo',mobileRaceDevice);
+const initialDpr=isOfficialPairTest?(renderQuality.value==='auto'?defaultRaceDpr:
  renderDprLevels[renderQuality.value]||1.05):1.4;
 renderer.setPixelRatio(Math.min(initialDpr,window.devicePixelRatio||1));
 renderer.domElement.classList.add('race-webgl-canvas');
@@ -1532,7 +1535,7 @@ function applyRenderQuality(){
   renderDprLevels[renderQuality.value]||1.05,window.devicePixelRatio||1));
  renderer.setSize(stage.clientWidth,stage.clientHeight,false);
 }
-let auto18Dpr=2.25,auto18ObservedFps=0;
+let auto18Dpr=defaultRaceDpr,auto18ObservedFps=0;
 renderQuality.addEventListener('change',()=>{
  // A user action is the ONLY time drawing-buffer resolution is reallocated.
  applyRenderQuality();
@@ -1897,7 +1900,7 @@ label3D('東京ダート｜幅25m',dirtLabelPos.x,dirtLabelPos.y+11,dirtLabelPos
  label3D('芝 Aコース｜左回り',-5,35,0,16,'#1c665c');
 // 黄色い進行方向の矢印は表示しない。
 // 大型モニターに現在進行中の3Dレースを専用カメラで生中継する。
-const raceVision=createRaceVisionSystem(THREE,{scene,renderer,venue:'tokyo',mobile:matchMedia('(pointer:coarse)').matches,live:true,trackBaseY:ELEVATION_BASE});
+const raceVision=createRaceVisionSystem(THREE,{scene,renderer,venue:'tokyo',mobile:matchMedia('(pointer:coarse)').matches,live:true,trackBaseY:ELEVATION_BASE,economical:true});
 const turfVisionGroups=raceVision.groups;
 
 // カメラが模型の内部に入った場合の閉塞を防ぐため、スタンド外形を登録。
@@ -4268,9 +4271,9 @@ function syncApprovedRaceGate(){
   catch(e){approvedGateFailed=true;console.warn('JSS50発馬機の組立失敗、旧発馬機を維持',e)}
  }
  const ready=!!approvedRaceGate;
- for(const child of gateRoot.children)child.visible=!ready;
+ if(gateRoot.visible)for(const child of gateRoot.children)child.visible=!ready;
  approvedGateRoot.visible=ready&&gateRoot.visible;
- if(ready){
+ if(ready&&gateRoot.visible){
   approvedGateRoot.position.copy(gateRoot.position);approvedGateRoot.quaternion.copy(gateRoot.quaternion);
   const factor=Math.max(1,...horseIdentityBySlot.map(id=>SIZE_FACTORS[normalizeHorseAppearance(libraryHorse(id)?.appearance).size]));
   approvedRaceGate.fitHorseBounds(approvedHorseBounds?{minZ:approvedHorseBounds.minZ*factor,maxZ:approvedHorseBounds.maxZ*factor}:null);
@@ -5217,7 +5220,7 @@ function updateRunnerNameLabels(time){
   runnerBubbleHeld=[];runnerBubbleSelection=null;
   return;
  }
- if(time-lastRunnerLabelPaint<16)return;
+ if(time-lastRunnerLabelPaint<raceOverlayInterval(mobileRaceDevice))return;
  lastRunnerLabelPaint=time;
  const shot=lastBroadcastShotId||'';
  const changedShot=runnerBubbleShot!==shot;
@@ -5654,7 +5657,7 @@ raceSelector.addEventListener('change',selectRace);
 function openNakayamaVenue(){
  if(playing||document.querySelector('#abilityStatus')?.textContent.startsWith('未保存')||document.querySelector('#appearanceStatus')?.textContent.startsWith('未保存')||document.querySelector('#libraryName')?.value.trim()||document.querySelector('#racePresetName')?.value.trim()){alert('レースを停止し、編集中の馬・レースを保存してから切り替えてください。');return;}
  if(raceElapsed>0&&!confirm('現在のレースを終了して中山競馬場に切り替えますか？'))return;
- location.href='./nakayama-course-preview.html?group=full&v=finish4';
+ location.href='./nakayama-course-preview.html?group=full&v=light1';
 }
 for(const id of ['venueNakayama','watchVenueNakayama'])document.getElementById(id).addEventListener('click',openNakayamaVenue);
 fieldMode.addEventListener('change',()=>{selectRace();updateDesign01Panel();if(fieldMode.value!=='single')setView('start')});
@@ -5769,7 +5772,7 @@ const watchOverviewCanvas=document.querySelector('#watchOverviewCanvas');
 const watchSlopeCanvas=document.querySelector('#watchSlopeCanvas');
 const watchRows=[];
 let watchSelectedHorseIndex=null;
-let lastWatchPaint=-Infinity,lastWatchMapKey=null;
+let lastWatchPaint=-Infinity,lastWatchMapKey=null,lastWatchMapPaint=-Infinity;
 function watchCanvasContext(canvas){
  const w=canvas.clientWidth,h=canvas.clientHeight;
  if(!w||!h)return null;
@@ -5893,6 +5896,8 @@ function paintWatchSlope(leaderDistance){
 function renderRaceWatchUI(time,force=false){
  if(!isOfficialEighteenTest||!activePlan||
     !document.body.classList.contains('race-watch-portrait'))return;
+ if(!force&&time-lastWatchMapPaint<raceOverlayInterval(mobileRaceDevice))return;
+ lastWatchMapPaint=time;
  const horses=raceHorses.slice(0,18);
  if(horses.length!==18)return;
  // Match the same interpolated pose used by updateOfficialPair in this RAF.
@@ -6031,7 +6036,7 @@ function renderLiveRaceMonitor(time){
  }
  // Grass clippings: tapered, bent 3D leaf fragments instead of round screen dots.
 // A single fixed-capacity instanced mesh keeps the draw-call count constant.
-const TURF_SPRAY_CAPACITY=768;
+const TURF_SPRAY_CAPACITY=mobileRaceDevice?384:768;
 const turfSprayPositions=new Float32Array(TURF_SPRAY_CAPACITY*3);
 const turfSprayState=Array.from({length:TURF_SPRAY_CAPACITY},()=>({
  life:0,maxLife:0,vx:0,vy:0,vz:0,groundY:0,rx:0,ry:0,rz:0,spinX:0,spinY:0,spinZ:0,size:1,cr:0,cg:0,cb:0
@@ -6148,7 +6153,7 @@ function updateTurfSpray(dt){
  for(let i=0;i<18;i++){
   const horse=raceHorses[i];
   if(!horse||horse.finished||horse.speed<11||horse.distance<4)continue;
-  const interval=going>.4?2.35:3.05;
+  const interval=mobileRaceDevice?(going>.4?3.5:4.4):(going>.4?2.35:3.05);
   if(turfSprayLastDistances[i]>=0&&
    horse.distance-turfSprayLastDistances[i]<interval)continue;
   turfSprayLastDistances[i]=horse.distance;
@@ -6158,7 +6163,7 @@ function updateTurfSpray(dt){
   const side=new THREE.Vector3(at.t.z,0,-at.t.x);
   spawnTurfClipping(at.p,at.t,side,-.24,going);
   spawnTurfClipping(at.p,at.t,side,.24,going);
-  if(going>.4)spawnTurfClipping(at.p,at.t,side,(Math.random()-.5)*.58,going);
+  if(going>.4&&!mobileRaceDevice)spawnTurfClipping(at.p,at.t,side,(Math.random()-.5)*.58,going);
   emitted=true;
  }
  let moved=emitted;
@@ -6592,7 +6597,8 @@ function animate(time){
  let pairTracking=false;
  if(isOfficialEighteenTest)updateCamera18AutoReturn(time);
  if(fieldMode.value!=='single'){
-  gateOpening=(isOfficialEighteenTest?raceElapsed>0:travel>0)?Math.min(1,gateOpening+dt*(isOfficialEighteenTest?15:4)):0;updateGateDoors();
+  gateOpening=(isOfficialEighteenTest?raceElapsed>0:travel>0)?Math.min(1,gateOpening+dt*(isOfficialEighteenTest?15:4)):0;
+   if(!isOfficialEighteenTest||travel<105)updateGateDoors();
   // After the launch the starting machine is behind the horses and is
   // hidden to save hundreds of draw calls; reappears on race reset.
   if(isOfficialEighteenTest)gateRoot.visible=travel<105;
