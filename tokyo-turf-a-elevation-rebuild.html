@@ -837,6 +837,7 @@ import {passAuditText} from './race-pass-audit.mjs?v=1';
 import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=8';
 import {EIGHTEEN_PACE_PROFILES,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS,baseForRegisteredHorse,defaultHorseAbility,normalizeHorseAbility,makeRaceFlow,nextRaceSeed,validFlowSeed,flowHash,startRiskProbability,sampleStartDelay,runnerFlow,effectiveHorseProfile} from './race-runner-profile.mjs?v=1';
 import {planRaceBroadcast,officialOpeningFormationWide,leaderCameraAnchor} from './race-broadcast-plan.mjs?v=5';
+import {packMapCoordinates} from './race-watch-pack-map.mjs?v=1';
 import {normalizeHorseAppearance,SIZE_FACTORS,prepareHeadZone,createAppearanceUniforms,applyAppearanceUniforms,APPEARANCE_FRAGMENT} from './horse-appearance.mjs?v=1';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
 import {createRaceGate,measureGateHorseBounds} from './jss50-race-gate.mjs?v=3';
@@ -5714,56 +5715,23 @@ function paintWatchOverview(horses){
  ctx.setLineDash([5,6]);ctx.strokeStyle='#a1b197';ctx.lineWidth=.7;
  ctx.beginPath();ctx.moveTo(4,h/2);ctx.lineTo(w-4,h/2);ctx.stroke();
  ctx.setLineDash([]);
- // Entire panel is the position map. No separate number legend,
- // rank grid, or black bar is rendered below the track.
- // Follow the same physical distance used by the 3D horses, including
- // their run-out beyond the finish line. Race distance alone becomes identical
- // for every finisher and otherwise gives a false 0m field spread.
- const progressOf=horse=>horse.distance+(horse.postDistance||0);
- const lead=Math.max(...horses.map(progressOf));
- const tail=Math.min(...horses.map(progressOf));
- const fieldSpread=lead-tail;
- const span=Math.max(40,fieldSpread+16);
- const trackWidth=Math.max(1,w-34);
- const midpoint=(lead+tail)/2;
- const coords=horses.map(horse=>{
-  const x=THREE.MathUtils.clamp(w/2+
-   (progressOf(horse)-midpoint)/span*trackWidth,12,w-12);
-  const localWidth=activePlan?fieldCenterAt(activePlan,horse.distance).width:36;
-  const y=trackTop+12+THREE.MathUtils.clamp(
-   (localWidth/2-horse.lane)/localWidth,0,1)*(trackHeight-24);
-  return {horse,x,y,frame:RACE_FRAME_COLORS[officialFrameIndex(horse.number)]};
- });
- // Numbered markers follow the actual physics distance and retain rank order.
- const marks=[...coords].sort((a,b)=>progressOf(a.horse)-progressOf(b.horse)||b.horse.number-a.horse.number);
- // Let horses overlap when physically bunched, at the gate or later.
- // Numbered circles spread only when real distance gaps grow.
- const separation=THREE.MathUtils.smoothstep(fieldSpread,1,25);
- const gap=Math.min(16,(w-24)/Math.max(1,marks.length-1))*separation;
- const placed=marks.map(mark=>({mark,x:mark.x,y:THREE.MathUtils.clamp(mark.y,11,h-11)}));
- for(let i=1;i<placed.length;i++)placed[i].x=Math.max(placed[i].x,placed[i-1].x+gap);
- if(placed.at(-1).x>w-12){
-  const shift=placed.at(-1).x-(w-12);for(const p of placed)p.x-=shift;
- }
- if(placed[0].x<12){const shift=12-placed[0].x;for(const p of placed)p.x+=shift}
- for(let i=0;i<placed.length;i++){
-  const p=placed[i],near=placed.slice(0,i).filter(o=>Math.abs(o.x-p.x)<15.5);
-  if(separation>.95&&near.some(o=>Math.abs(o.y-p.y)<15.5)){
-   for(const y of [11,h/2,h-11])
-    if(near.every(o=>Math.hypot(o.x-p.x,o.y-y)>=15.5)){p.y=y;break}
-  }
- }
- for(const {x,y,mark} of placed){
+ // Display the actual occupied band with deliberate marker overlap.
+ const {points,spread:fieldSpread}=packMapCoordinates(horses,w,h,horse=>activePlan?fieldCenterAt(activePlan,horse.distance+(horse.postDistance||0)).width:36);
+ const isSelected=p=>p.horse.idx===watchSelectedHorseIndex;
+ const drawOrder=[...points.filter(p=>!isSelected(p)),...points.filter(isSelected)];
+ for(const {horse,x,y} of drawOrder){
+  const frame=RACE_FRAME_COLORS[officialFrameIndex(horse.number)];
+
   ctx.beginPath();ctx.arc(x,y,7.5,0,Math.PI*2);
-  ctx.fillStyle=mark.frame.hex;ctx.fill();
+  ctx.fillStyle=frame.hex;ctx.fill();
   ctx.lineWidth=1.4;ctx.strokeStyle='#14221a';ctx.stroke();
-  if(mark.horse.idx===watchSelectedHorseIndex){
+  if(horse.idx===watchSelectedHorseIndex){
    ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);
    ctx.lineWidth=2;ctx.strokeStyle='#ffe07c';ctx.stroke();
   }
-  ctx.fillStyle=mark.frame.ink;ctx.font='900 10px system-ui';
+  ctx.fillStyle=frame.ink;ctx.font='900 10px system-ui';
   ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillText(String(mark.horse.number),x,y+.4);
+  ctx.fillText(String(horse.number),x,y+.4);
  }
  document.querySelector('#watchPackGap').textContent=
   '先頭～最後尾 '+fieldSpread.toFixed(1)+'m';
