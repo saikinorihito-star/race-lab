@@ -1,0 +1,358 @@
+{
+  "baseline": "bf4fd5434f57cc1439d1433c3ebccd852692825a",
+  "status": "experimental candidate only; production coefficients unchanged",
+  "candidateChanges": {
+    "speed": [
+      0.14,
+      0.2
+    ],
+    "staminaEndurance": [
+      0.09,
+      0.065
+    ],
+    "staminaLate": [
+      0.16,
+      0.12
+    ],
+    "going": [
+      0.085,
+      0.13
+    ],
+    "startSpeed": [
+      0.1,
+      0.16
+    ],
+    "startFadeEndMeters": [
+      110,
+      145
+    ],
+    "slowExposure": [
+      0.18,
+      0.08
+    ],
+    "slowHardPaceExposureMultiplier": [
+      1,
+      0.55
+    ]
+  },
+  "counts": {
+    "abilityRaces": 32,
+    "roleRaces": 16,
+    "safetyRaces": 4,
+    "totalRaces": 52,
+    "horseStarts": 484
+  },
+  "ability": [
+    {
+      "seed": 47,
+      "key": "speed",
+      "oldRank": 0.25,
+      "newRank": 1.5,
+      "oldTime": 0.07451845834035353,
+      "newTime": 1.0199614801213919,
+      "oldTraffic": -3.21875,
+      "newTraffic": -8.189583333333333
+    },
+    {
+      "seed": 47,
+      "key": "stamina",
+      "oldRank": 4,
+      "newRank": 4,
+      "oldTime": 11.432928699668889,
+      "newTime": 6.64283925494415,
+      "oldTraffic": -20.84375,
+      "newTraffic": -9.929166666666221
+    },
+    {
+      "seed": 47,
+      "key": "start",
+      "oldRank": -1.75,
+      "newRank": -1.5,
+      "oldTime": -0.18654907709702506,
+      "newTime": -0.18830562357079828,
+      "oldTraffic": 12.320833333333333,
+      "newTraffic": 12.85416666666667
+    },
+    {
+      "seed": 47,
+      "key": "going",
+      "oldRank": -0.5,
+      "newRank": -0.25,
+      "oldTime": -0.20852267780560219,
+      "newTime": -0.42984159762182017,
+      "oldTraffic": -4.920833333333333,
+      "newTraffic": 4.170833333333333
+    },
+    {
+      "seed": 83,
+      "key": "speed",
+      "oldRank": 2,
+      "newRank": 2.75,
+      "oldTime": 0.9459543738408005,
+      "newTime": 2.0155526598581766,
+      "oldTraffic": -5.779166666666667,
+      "newTraffic": -7.766666666666667
+    },
+    {
+      "seed": 83,
+      "key": "stamina",
+      "oldRank": 4,
+      "newRank": 4,
+      "oldTime": 7.486811539913504,
+      "newTime": 4.109626113032444,
+      "oldTraffic": -11.7,
+      "newTraffic": -14.695833333333333
+    },
+    {
+      "seed": 83,
+      "key": "start",
+      "oldRank": 0,
+      "newRank": 0.75,
+      "oldTime": 0.026270068349029785,
+      "newTime": 0.11255771568022865,
+      "oldTraffic": 11.33125,
+      "newTraffic": 10.454166666666667
+    },
+    {
+      "seed": 83,
+      "key": "going",
+      "oldRank": 2,
+      "newRank": 3.25,
+      "oldTime": 0.2483415896450527,
+      "newTime": 0.6117967701797102,
+      "oldTraffic": 20.55625,
+      "newTraffic": 33.57083333333333
+    }
+  ],
+  "roles": [
+    {
+      "seed": 47,
+      "pace": "slow",
+      "roleOrder": [
+        "逃げ",
+        "先行",
+        "中団",
+        "差し",
+        "追込"
+      ],
+      "oldRank": [
+        6,
+        5.75,
+        4.5,
+        7.25,
+        4
+      ],
+      "newRank": [
+        5.25,
+        5.25,
+        5,
+        8,
+        4
+      ],
+      "oldWins": [
+        0,
+        0,
+        1,
+        0,
+        1
+      ],
+      "newWins": [
+        0,
+        0,
+        1,
+        0,
+        1
+      ]
+    },
+    {
+      "seed": 47,
+      "pace": "high",
+      "roleOrder": [
+        "逃げ",
+        "先行",
+        "中団",
+        "差し",
+        "追込"
+      ],
+      "oldRank": [
+        8.75,
+        6.75,
+        3.75,
+        4.25,
+        4
+      ],
+      "newRank": [
+        8.75,
+        6.75,
+        3.75,
+        4.25,
+        4
+      ],
+      "oldWins": [
+        0,
+        0,
+        0,
+        2,
+        0
+      ],
+      "newWins": [
+        0,
+        0,
+        0,
+        2,
+        0
+      ]
+    },
+    {
+      "seed": 83,
+      "pace": "slow",
+      "roleOrder": [
+        "逃げ",
+        "先行",
+        "中団",
+        "差し",
+        "追込"
+      ],
+      "oldRank": [
+        6.25,
+        4.75,
+        3.75,
+        7.25,
+        5.5
+      ],
+      "newRank": [
+        5.25,
+        5,
+        4,
+        5.75,
+        7.5
+      ],
+      "oldWins": [
+        0,
+        0,
+        1,
+        0,
+        1
+      ],
+      "newWins": [
+        0,
+        0,
+        1,
+        0,
+        1
+      ]
+    },
+    {
+      "seed": 83,
+      "pace": "high",
+      "roleOrder": [
+        "逃げ",
+        "先行",
+        "中団",
+        "差し",
+        "追込"
+      ],
+      "oldRank": [
+        9,
+        6.25,
+        5.5,
+        3.75,
+        3
+      ],
+      "newRank": [
+        9,
+        6.25,
+        5.5,
+        3.75,
+        3
+      ],
+      "oldWins": [
+        0,
+        0,
+        0,
+        1,
+        1
+      ],
+      "newWins": [
+        0,
+        0,
+        0,
+        1,
+        1
+      ]
+    }
+  ],
+  "safety": [
+    {
+      "rail": "A",
+      "distance": 1800,
+      "count": 16,
+      "seed": 47,
+      "pace": "auto",
+      "going": "good",
+      "baselineElapsed": 113.96666666666148,
+      "candidateElapsed": 113.04999999999487,
+      "baselineViolations": {
+        "body": 0,
+        "worldBody": 0,
+        "railBad": 0,
+        "low": 0,
+        "stop": 0,
+        "nonfinite": 0,
+        "back": 0,
+        "delay": 0,
+        "sideBad": 0
+      },
+      "candidateViolations": {
+        "body": 0,
+        "worldBody": 0,
+        "railBad": 0,
+        "low": 0,
+        "stop": 0,
+        "nonfinite": 0,
+        "back": 0,
+        "delay": 0,
+        "sideBad": 0
+      }
+    },
+    {
+      "rail": "A",
+      "distance": 2000,
+      "count": 18,
+      "seed": 731,
+      "pace": "high",
+      "going": "heavy",
+      "baselineElapsed": 127.36666666666072,
+      "candidateElapsed": 127.19999999999406,
+      "baselineViolations": {
+        "body": 0,
+        "worldBody": 0,
+        "railBad": 0,
+        "low": 0,
+        "stop": 0,
+        "nonfinite": 0,
+        "back": 0,
+        "delay": 0,
+        "sideBad": 0
+      },
+      "candidateViolations": {
+        "body": 0,
+        "worldBody": 0,
+        "railBad": 0,
+        "low": 0,
+        "stop": 0,
+        "nonfinite": 0,
+        "back": 0,
+        "delay": 0,
+        "sideBad": 0
+      }
+    }
+  ],
+  "limitations": [
+    "one larger safety run timed out; excluded",
+    "no real race calibration",
+    "no Tokyo geometry audit",
+    "Node CLI not actually run; equivalent module evaluation used",
+    "not applied to production due unresolved sign reversal and limited safety coverage"
+  ]
+}
