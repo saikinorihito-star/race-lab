@@ -418,6 +418,44 @@ body.official18.race-watch-portrait #watchOverviewCanvas{display:block;width:100
  html.ios-standalone body.official18.race-watch-portrait #raceWatchHeader{padding-top:calc(env(safe-area-inset-top,0px) + 26px)}
  html.ios-standalone body.official18.race-watch-portrait.race-watch-editing #raceWatchFooter{top:calc(env(safe-area-inset-top,0px) + 53px)}
 }
+
+/* Desktop watch view: same four regions as the phone, with a wide roster.
+   Fine-pointer restriction preserves the existing touch-screen layout. */
+@media (min-width:761px) and (pointer:fine){
+ body.official18.race-watch-portrait .watchHeadLine{min-height:30px;padding:0 12px;gap:12px}
+ body.official18.race-watch-portrait #watchRaceName{font-size:19px}
+ body.official18.race-watch-portrait #watchCourse{font-size:14px}
+ body.official18.race-watch-portrait #watchRemain{font-size:13px}
+ body.official18.race-watch-portrait #watchOverviewFrame{height:62px}
+ body.official18.race-watch-portrait #watchPackGap{font-size:11px}
+ body.official18.race-watch-portrait #stage #raceWatchSlope{width:min(260px,calc(100% - 14px));padding:5px 8px 4px}
+ body.official18.race-watch-portrait #stage #watchSlopeCanvas{height:32px}
+ body.official18.race-watch-portrait #watchSlopeTitle{font-size:12px}
+ body.official18.race-watch-portrait #watchSlopeAxis,body.official18.race-watch-portrait #watchSlopeCaption{font-size:10px}
+ body.official18.race-watch-portrait #raceWatchRoster{padding:4px 10px 5px}
+ body.official18.race-watch-portrait .watchRosterTitle{font-size:13px;min-height:20px}
+ body.official18.race-watch-portrait #watchRosterStatus{font-size:11px}
+ body.official18.race-watch-portrait #watchRosterGrid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none!important;grid-auto-flow:row;grid-auto-rows:22px;gap:0 12px}
+ body.official18.race-watch-portrait .watchHorseRow{height:22px;font-size:13px;gap:5px}
+ body.official18.race-watch-portrait .watchHorseFrame{height:18px;flex-basis:23px;font-size:11px}
+ body.official18.race-watch-portrait .watchHorseRank{flex-basis:34px;font-size:11px}
+ body.official18.race-watch-portrait #raceWatchFooter{padding:5px 10px 6px}
+ body.official18.race-watch-portrait #watchDockSlot{margin:0 0 4px}
+ body.official18.race-watch-portrait #watchPlaybackGroup button{font-size:13px;min-height:38px!important}
+ body.official18.race-watch-portrait #stageStartBtn{font-size:16px}
+ body.official18.race-watch-portrait #watchMapLegend{gap:6px}
+ body.official18.race-watch-portrait #watchMapLegend>button,body.official18.race-watch-portrait #watchMapLegend>span,body.official18.race-watch-portrait #watchMapLegend #cameraAdjustToggle{font-size:12px;min-height:34px!important}
+ body.official18.race-watch-portrait.race-watch-editing #raceWatchFooter{top:calc(env(safe-area-inset-top,0px) + 39px)}
+}
+@media (min-width:1100px) and (pointer:fine){
+ body.official18.race-watch-portrait #watchRosterGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media (min-width:761px) and (max-height:640px) and (pointer:fine){
+ body.official18.race-watch-portrait #watchOverviewFrame{height:44px}
+ body.official18.race-watch-portrait #watchRosterGrid{grid-auto-rows:18px}
+ body.official18.race-watch-portrait .watchHorseRow{height:18px;font-size:11px}
+ body.official18.race-watch-portrait #watchPlaybackGroup button,body.official18.race-watch-portrait #watchMapLegend>button,body.official18.race-watch-portrait #watchMapLegend>span,body.official18.race-watch-portrait #watchMapLegend #cameraAdjustToggle{min-height:30px!important}
+}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.173.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.173.0/examples/jsm/"}}</script>
 </head>
@@ -5677,10 +5715,10 @@ resize();setView('all');selectRace();updateDesign01Panel();setView(
  isOfficialEighteenTest?'broadcast':isOfficialPairTest?'field':
  (isDesign01Review?'side':'start'));
 
-// iPhone portrait observation layout. Uses live race state, the existing
+// Responsive observation layout for iPhone portrait and desktop pointer devices. Uses live race state, the existing
 // frame-colour table and the Tokyo turf A elevation approximation; no
 // invented race entrants, odds, slopes or racing conditions.
-const watchPortraitMedia=window.matchMedia('(max-width:760px) and (orientation: portrait)');
+const watchPortraitMedia=window.matchMedia('(max-width:760px) and (orientation: portrait), (pointer: fine)');
 const watchHeader=document.querySelector('#raceWatchHeader');
 const watchRoster=document.querySelector('#raceWatchRoster');
 const watchSlope=document.querySelector('#raceWatchSlope');

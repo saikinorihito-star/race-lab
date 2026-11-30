@@ -154,6 +154,44 @@ body.n-watch #watchOverviewCanvas{display:block;width:100%;height:100%}
  html.ios-standalone body.n-watch #raceWatchHeader{padding-top:calc(env(safe-area-inset-top,0px) + 26px)}
  html.ios-standalone body.n-watch-editing #raceWatchFooter{top:calc(env(safe-area-inset-top,0px) + 53px)}
 }
+
+/* Desktop watch view: same four regions as the phone, with a wide roster.
+   Fine-pointer restriction preserves the existing touch-screen layout. */
+@media (min-width:761px) and (pointer:fine){
+ body.n-watch .watchHeadLine{min-height:30px;padding:0 12px;gap:12px}
+ body.n-watch #watchRaceName{font-size:19px}
+ body.n-watch #watchCourse{font-size:14px}
+ body.n-watch #watchRemain{font-size:13px}
+ body.n-watch #watchOverviewFrame{height:62px}
+ body.n-watch #watchPackGap{font-size:11px}
+ body.n-watch #stage #raceWatchSlope{width:min(260px,calc(100% - 14px));padding:5px 8px 4px}
+ body.n-watch #stage #watchSlopeCanvas{height:32px}
+ body.n-watch #watchSlopeTitle{font-size:12px}
+ body.n-watch #watchSlopeAxis,body.n-watch #watchSlopeCaption{font-size:10px}
+ body.n-watch #raceWatchRoster{padding:4px 10px 5px}
+ body.n-watch .watchRosterTitle{font-size:13px;min-height:20px}
+ body.n-watch #watchRosterStatus{font-size:11px}
+ body.n-watch #watchRosterGrid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none!important;grid-auto-flow:row;grid-auto-rows:22px;gap:0 12px}
+ body.n-watch .watchHorseRow{height:22px;font-size:13px;gap:5px}
+ body.n-watch .watchHorseFrame{height:18px;flex-basis:23px;font-size:11px}
+ body.n-watch .watchHorseRank{flex-basis:34px;font-size:11px}
+ body.n-watch #raceWatchFooter{padding:5px 10px 6px}
+ body.n-watch #watchDockSlot{margin:0 0 4px}
+ body.n-watch #watchPlaybackGroup button{font-size:13px;min-height:38px!important}
+ body.n-watch #watchPlay{font-size:16px}
+ body.n-watch #watchMapLegend{gap:6px}
+ body.n-watch #watchMapLegend>button,body.n-watch #watchMapLegend>span,body.n-watch #watchMapLegend #watchCameraToggle{font-size:12px;min-height:34px!important}
+ body.n-watch-editing #raceWatchFooter{top:calc(env(safe-area-inset-top,0px) + 39px)}
+}
+@media (min-width:1100px) and (pointer:fine){
+ body.n-watch #watchRosterGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media (min-width:761px) and (max-height:640px) and (pointer:fine){
+ body.n-watch #watchOverviewFrame{height:44px}
+ body.n-watch #watchRosterGrid{grid-auto-rows:18px}
+ body.n-watch .watchHorseRow{height:18px;font-size:11px}
+ body.n-watch #watchPlaybackGroup button,body.n-watch #watchMapLegend>button,body.n-watch #watchMapLegend>span,body.n-watch #watchMapLegend #watchCameraToggle{min-height:30px!important}
+}
 </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.173.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.173.0/examples/jsm/"}}</script></head>
 <body class="n-watch"><script>if(navigator.standalone===true)document.documentElement.classList.add("ios-standalone");</script><main><section id="raceWatchHeader" aria-label="レース名と全体像">
 <div class="watchHeadLine"><strong id="watchRaceName">中山レース</strong><strong id="watchCourse">中山 芝A 2500m</strong><span id="watchRemain">残り 2500m</span></div>
