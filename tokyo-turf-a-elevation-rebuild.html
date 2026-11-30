@@ -664,6 +664,13 @@ body.official18.race-watch-portrait #watchOverviewCanvas{display:block;width:100
  <span>馬体・テクスチャは元のデザインを共有し、骨格とギャロップは馬ごとに独立。既存の18頭試作は変更しません。</span>
  <span id="officialPairStatus" role="status">1頭テストで保存したGLBを読み込みます。</span>
 </div>
+<details id="raceBatchPanel" style="margin:8px 12px;padding:12px;border:1px solid #527c79;border-radius:8px">
+ <summary>📊 高速シミュレーション・勝率分析</summary>
+ <p style="font-size:12px">現在の確定済み出走馬・能力・枠順・距離・馬場・ペースを使用。映像なしで計算します。展開番号は実行ごとに変化（固定モードを除く）。実際の競馬の勝率ではありません。</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label>回数 <select data-batch="count"><option value="1">1回</option><option value="10" selected>10回</option><option value="100">100回</option><option value="1000">1,000回</option></select></label><button type="button" data-batch="start">計算開始</button><button type="button" data-batch="stop" disabled>中止</button></div>
+ <progress data-batch="progress" value="0" max="10" style="width:100%"></progress><p data-batch="status" role="status">待機中</p><p data-batch="conditions"></p><strong data-batch="summary"></strong>
+ <div style="overflow:auto"><table style="width:100%;font-size:12px;white-space:nowrap;text-align:right"><thead><tr><th>馬番・馬名</th><th>勝数</th><th>勝率</th><th>3着以内率</th><th>平均着順</th><th>平均時計</th></tr></thead><tbody data-batch="rows"></tbody></table></div>
+ </details>
 <details id="cloudSyncPanel" hidden style="margin:8px 12px;padding:12px;border:1px solid #527c79;border-radius:8px">
  <summary>☁ iPhone・Mac データ共有</summary>
  <p id="cloudSyncStatus" role="status" aria-live="polite">端末に保存しています</p>
@@ -877,6 +884,7 @@ import {EIGHTEEN_PACE_PROFILES,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS,baseForRegi
 import {planRaceBroadcast,officialOpeningFormationWide,leaderCameraAnchor} from './race-broadcast-plan.mjs?v=5';
 import {packMapCoordinates,clampTokyoVisualLane,packMapFrameKey} from './race-watch-pack-map.mjs?v=2';
 import {fetchChampionRun} from './race-champion-audio.mjs?v=1';
+import {mountRaceBatch} from './race-batch-ui.mjs?v=1';
 import {normalizeHorseAppearance,SIZE_FACTORS,prepareHeadZone,createAppearanceUniforms,applyAppearanceUniforms,APPEARANCE_FRAGMENT} from './horse-appearance.mjs?v=1';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
 import {createRaceGate,measureGateHorseBounds} from './jss50-race-gate.mjs?v=3';
@@ -6675,6 +6683,16 @@ function initHorseAppearanceEditor(){
 }
 initHorseAppearanceEditor();
 setupRaceWatchUI();
+if(isOfficialEighteenTest){
+ mountRaceBatch(document.querySelector('#raceBatchPanel'),()=>{
+  if(playing)throw Error('観戦レースを一時停止してから計算してください');
+  if(!registryIsCurrent())throw Error('登録馬が別画面で変更されました。再読み込みしてください');
+  if(!activePlan||!eighteenCornerProfile.length)throw Error('コース準備中です');
+  const step=.25,field=Array.from({length:Math.ceil((activePlan.distance+1200)/step)+1},(_,i)=>{const p=fieldCenterAt(activePlan,i*step);return [p.width,p.p.y]});
+  return {venue:'tokyo',distance:activePlan.distance,seed:validFlowSeed(raceFlowSeedInput.value),mode:raceFlowModeInput.value,pace:racePaceModeInput.value,going:raceGoingSelect.value,identities:horseIdentityBySlot.slice(),ratings:horseIdentityBySlot.map((id,i)=>({...normalizeHorseAbility(horseAbilities[id]||libraryHorse(id)?.ability,id),name:officialRunnerNames[i]})),weights:{...balanceWeights},geometry:{step,field,corners:eighteenCornerProfile.map(x=>({...x})),displayRelief:DISPLAY_RELIEF,startLanes:Array.from({length:18},(_,i)=>eighteenStartLane(field[0][0],i))}};
+ });
+}else document.querySelector('#raceBatchPanel').hidden=true;
+
 animate(0);
 // Optional cloud sync is isolated from the existing physics/render loop.
 if(isOfficialEighteenTest){

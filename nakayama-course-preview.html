@@ -207,6 +207,13 @@ body.n-watch #watchOverviewCanvas{display:block;width:100%;height:100%}
 
 <div class="controls"><label>出走頭数 <select id="fieldCount"><option value="full" selected>フルゲート（自動）</option><option value="1">1頭（コース確認）</option><option value="8">8頭</option><option value="10">10頭</option><option value="12">12頭</option><option value="13">13頭</option><option value="14">14頭</option><option value="15">15頭</option><option value="16">16頭</option><option value="18">18頭</option></select></label><button id="play" class="primary" disabled>モデル読込中</button><button id="reset">発走地点へ</button><label>速度 <select id="speed"><option value="1" selected>1倍</option><option value="1.5">1.5倍</option><option value="2">2倍</option><option value="3">3倍</option></select></label><button id="back10">−10秒</button><button id="forward10">＋10秒</button></div>
 <div class="controls"><label>走行ライン <select id="lane"><option value="0">基準線（内ラチから1m）</option><option value="2" selected>基準線の2m外</option><option value="5">基準線の5m外</option><option value="center">コース中央</option></select></label><small>残り距離は基準線、走行距離は選択したラインで計算</small></div><div class="controls"><label>出遅れやすさ <select id="risk"></select></label><label>展開 <select id="raceFlowMode"><option value="real" selected>リアル（毎回変化）</option><option value="standard">固定</option><option value="varied">番号指定</option><option value="chaos">波乱</option></select></label><label>ペース <select id="racePaceMode"><option value="auto">自動</option><option value="high">ハイ</option><option value="middle">ミドル</option><option value="slow">スロー</option></select></label><label>芝馬場 <select id="raceGoing"><option value="good">良</option><option value="slightlyHeavy">稍重</option><option value="heavy">重</option><option value="bad">不良</option></select></label><label>展開番号 <input id="seed" type="number" value="1" min="1" max="999999" step="1" style="width:100px"></label></div>
+<details id="raceBatchPanel" style="margin:8px 12px;padding:12px;border:1px solid #527c79;border-radius:8px">
+ <summary>📊 高速シミュレーション・勝率分析</summary>
+ <p style="font-size:12px">現在の確定済み出走馬・能力・枠順・距離・馬場・ペースを使用。映像なしで計算します。展開番号は実行ごとに変化（固定モードを除く）。実際の競馬の勝率ではありません。</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label>回数 <select data-batch="count"><option value="1">1回</option><option value="10" selected>10回</option><option value="100">100回</option><option value="1000">1,000回</option></select></label><button type="button" data-batch="start">計算開始</button><button type="button" data-batch="stop" disabled>中止</button></div>
+ <progress data-batch="progress" value="0" max="10" style="width:100%"></progress><p data-batch="status" role="status">待機中</p><p data-batch="conditions"></p><strong data-batch="summary"></strong>
+ <div style="overflow:auto"><table style="width:100%;font-size:12px;white-space:nowrap;text-align:right"><thead><tr><th>馬番・馬名</th><th>勝数</th><th>勝率</th><th>3着以内率</th><th>平均着順</th><th>平均時計</th></tr></thead><tbody data-batch="rows"></tbody></table></div>
+ </details>
 <details id="lineupPanel"><summary>出走馬・枠順の設定</summary><p>東京の登録馬と控え馬から選択できます。すでに出走中の馬を選ぶと枠順を交換します。中山の枠順は東京の登録データを変更しません。</p><div id="lineupRows" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px"></div><div class="controls"><button type="button" class="primary" id="applyLineup">出走馬を確定</button><button type="button" id="defaultLineup">東京の枠順に戻す</button></div><p id="lineupStatus" role="status"></p></details><details id="horseEditor"><summary>登録馬・能力の編集（東京と共通）</summary>
 <p>同じブラウザの東京・中山で登録馬を共有します。枠順と外見設定は変更しません。編集・保存は発走前に行ってください。</p>
 <div class="controls"><label>登録馬 <select id="editHorse"></select></label><button type="button" id="reloadHorseEditor">再読み込み</button></div>
@@ -227,6 +234,7 @@ import {frameIndex,FRAME_COLORS,applyHorseNumber} from './nakayama-horse-number.
 import {planRaceBroadcast,leaderCameraAnchor} from './race-broadcast-plan.mjs?v=5';
 import {packMapCoordinates,packMapFrameKey} from './race-watch-pack-map.mjs?v=2';
 import {fetchChampionRun,CHAMPION_NAME} from './race-champion-audio.mjs?v=1';
+import {mountRaceBatch} from './race-batch-ui.mjs?v=1';
 import {readTokyoSettings,readTokyoEntrants,nextRaceSeed,loadNakayamaLineup,saveNakayamaLineup,swapLineupRunner} from './nakayama-tokyo-session.mjs?v=3';
 import {readRegistry,updateRegistry} from './race-horse-registry.mjs?v=1';
 import {normalizeHorseAbility,defaultHorseAbility,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS} from './race-runner-profile.mjs?v=1';
@@ -1167,6 +1175,13 @@ $('watchQuality').onchange=()=>{renderer.setPixelRatio(Math.min(devicePixelRatio
 const savedSettings=readTokyoSettings(localStorage);$('raceFlowMode').value=savedSettings.mode;$('racePaceMode').value=savedSettings.pace;$('raceGoing').value=savedSettings.going;$('seed').value=String(savedSettings.seed);$('speed').value=String(savedSettings.playback);
 const requestedCount=new URLSearchParams(location.search).get('group');if(['full','1','8','10','12','13','14','15','16','18'].includes(requestedCount)){$('fieldCount').value=requestedCount}
 rebuildRun();setView('broadcast');requestAnimationFrame(animate);loadCached();
+mountRaceBatch($('raceBatchPanel'),()=>{
+ if(playing)throw Error('観戦レースを一時停止してから計算してください');
+ if(editorDirty)throw Error('編集中の馬を保存してください');
+ if(!raceOptions||!multiRace)throw Error('2頭以上のレースを選択してください');
+ if(lineupDraft.some((id,i)=>id!==raceOptions.identities[i]))throw Error('出走馬を確定してください');
+ return {...JSON.parse(JSON.stringify(raceOptions)),venue:'nakayama'};
+});
 loadApprovedGate(new GLTFLoader()).then(source=>{
  gateSource=source;positionGate();updateHorse();
 }).catch(e=>console.warn('JSS50発馬機を取得できません、簡易発馬機を維持',e));
