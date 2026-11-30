@@ -1,0 +1,71 @@
+{
+  "baseline": "388d4ef5c9ea591326fcb08ee6c4f1a2aed5321a",
+  "rows": [
+    {
+      "rail": "A",
+      "distance": 1800,
+      "count": 16,
+      "seed": 47,
+      "pace": "auto",
+      "going": "good",
+      "ticks": 6936,
+      "checks": 1331712,
+      "oldQueries": 4236738,
+      "newQueries": 1167175,
+      "identical": true,
+      "passes": 3
+    },
+    {
+      "rail": "B",
+      "distance": 2500,
+      "count": 14,
+      "seed": 47,
+      "pace": "auto",
+      "going": "good",
+      "ticks": 9860,
+      "checks": 1656480,
+      "oldQueries": 4475276,
+      "newQueries": 1294350,
+      "identical": true,
+      "passes": 7
+    },
+    {
+      "rail": "C",
+      "distance": 1600,
+      "count": 16,
+      "seed": 47,
+      "pace": "auto",
+      "going": "good",
+      "ticks": 6201,
+      "checks": 1190592,
+      "oldQueries": 3679372,
+      "newQueries": 996737,
+      "identical": true,
+      "passes": 10
+    },
+    {
+      "rail": "B",
+      "distance": 2200,
+      "count": 18,
+      "seed": 731,
+      "pace": "high",
+      "going": "heavy",
+      "ticks": 8451,
+      "checks": 1825416,
+      "oldQueries": 6327783,
+      "newQueries": 1619150,
+      "identical": true,
+      "passes": 8
+    }
+  ],
+  "sum": {
+    "old": 18719169,
+    "new": 5077412,
+    "checks": 6004200,
+    "horses": 64
+  },
+  "limitations": [
+    "counts geometry references, not elapsed wall time",
+    "isolated JavaScript numeric verification, no actual Tokyo course or device tests"
+  ]
+}

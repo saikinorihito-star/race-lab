@@ -14,7 +14,11 @@ export function passingOuterLimit(activePlan,fieldCenterAt,distance,width){
 export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
  const {THREE,activePlan,fieldCenterAt,fourHorseInnerLane,cornerPacePenalty,cornerPathFactor,cornerDataAt,EIGHTEEN_PACE_PROFILES,balanceWeights,raceFlowAtStart,launchAssist=false,finalStraightLength=310,FOUR_INWARD_RATE,FOUR_MAX_LATERAL_PER_FORWARD,EIGHTEEN_SPACING_FROM,EIGHTEEN_MIN_ROLL_BASE}=context;
  const finalStraight=activePlan.distance-h.distance<=finalStraightLength;
- const width=fieldCenterAt(activePlan,h.distance).width;
+ // Snapshot widths are sampled once per tick, rather than for every runner.
+ // Standalone callers without the enriched snapshot retain exact lookup behavior.
+ const widthOf=o=>o.trackWidth??fieldCenterAt(activePlan,o.distance).width;
+ const own=snapshot[h.idx];
+ const width=own?.idx===h.idx&&own.distance===h.distance?widthOf(own):fieldCenterAt(activePlan,h.distance).width;
  const inner=fourHorseInnerLane(width);
  const lateralRate=FOUR_INWARD_RATE*(.68+.32*THREE.MathUtils.clamp(h.distance/15,0,1));
  // Physical pace is converted into reference-distance progress. Wide
@@ -122,7 +126,7 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
  let inwardLimit=stableInner;
  for(const other of snapshot){
   if(other.idx===h.idx||other.finished)continue;
-  const ow=fieldCenterAt(activePlan,other.distance).width;
+  const ow=widthOf(other);
   const ol=other.lane+(widthAtNext-ow)*.5;
   if(ol<=railHoldingLane+.04)continue;
   const gap=other.distance-h.distance;
@@ -160,7 +164,7 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
   const sampledWidths=new Map();
   const opponentWidth=o=>{
    if(sampledWidths.has(o.idx))return sampledWidths.get(o.idx);
-   const value=fieldCenterAt(activePlan,o.distance).width;
+   const value=widthOf(o);
    sampledWidths.set(o.idx,value);
    return value;
   };
@@ -271,7 +275,7 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
    const longitudinal=o.distance+o.speed*dt-distance;
    // The horse directly ahead is the reason to leave this lane. It must
    // not veto moving AWAY from itself while a safe longitudinal gap exists.
-   const ol=o.lane+(widthAtNext-fieldCenterAt(activePlan,o.distance).width)*.5;
+   const ol=o.lane+(widthAtNext-widthOf(o))*.5;
    if(o.idx===h.passSteerOpponentIdx&&longitudinal>3.25&&Math.abs(h.passGoal-ol)>Math.abs(railHoldingLane-ol)+1.0)return true;
    return Math.abs(longitudinal)>4.7||ol<low-1.45||ol>high+1.45;
   });
@@ -295,7 +299,7 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
   if(other.idx===h.idx||other.finished)continue;
   const predictedOtherDistance=other.distance+Math.max(0,other.speed)*dt;
   if(Math.abs(distance-predictedOtherDistance)>3.6)continue;
-  const otherWidth=fieldCenterAt(activePlan,other.distance).width;
+  const otherWidth=widthOf(other);
   const otherNextWidth=fieldCenterAt(activePlan,predictedOtherDistance).width;
   let otherLane=other.lane+(otherNextWidth-otherWidth)*.5;
   if(other.passGoal!==null&&other.passGoal!==undefined&&
@@ -354,7 +358,8 @@ export function sharedRaceTick(tick,context){
  if(!activePlan||raceFinished.length>=OFFICIAL_TEST_COUNT)return;
  const previous=raceHorses.slice(0,OFFICIAL_TEST_COUNT).map(h=>({
   idx:h.idx,identity:h.raceProfile?.identity??h.idx,distance:h.distance,lane:h.lane,speed:h.speed,finished:h.finished,
-  passGoal:h.passGoal,passUntil:h.passUntil,sideSpeed:h.smoothedSideSpeed??0
+  passGoal:h.passGoal,passUntil:h.passUntil,sideSpeed:h.smoothedSideSpeed??0,
+  trackWidth:isOfficialEighteenTest&&!h.finished?fieldCenterAt(activePlan,h.distance).width:undefined
  }));
  const tactics=isOfficialEighteenTest?raceTacticalContext(previous,raceHorses.slice(0,OFFICIAL_TEST_COUNT),raceFlowAtStart):null;
  raceElapsed+=tick;
@@ -450,11 +455,12 @@ export function sharedRaceTick(tick,context){
     eighteenHorseSafeStep(h,previous,tick,targetSpeed):
     isOfficialEightTest?eightHorseSafeStep(h,previous,tick,targetSpeed):
     fourHorseSafeStep(h,previous,tick,targetSpeed);
+   let railFrameShift=0,newWidth;
    if(isOfficialEighteenTest){
     const travelled=Math.max(0,result.distance-h.distance);
-    const oldWidth=fieldCenterAt(activePlan,h.distance).width;
-    const newWidth=fieldCenterAt(activePlan,result.distance).width;
-    const railFrameShift=(newWidth-oldWidth)*.5;
+    const oldWidth=previous[i].trackWidth;
+    newWidth=fieldCenterAt(activePlan,result.distance).width;
+    railFrameShift=(newWidth-oldWidth)*.5;
     const steeringDelta=result.lane-h.lane-railFrameShift;
     const midDistance=(h.distance+result.distance)/2,
      midLane=(h.lane+result.lane)/2;
@@ -476,10 +482,7 @@ export function sharedRaceTick(tick,context){
    }
    // Compare the old and new widths BEFORE committing the new distance.
    // A shift of the lane coordinate origin is not a real steering motion.
-   const lateralVelocity=(result.lane-h.lane-
-    (isOfficialEighteenTest?
-     (fieldCenterAt(activePlan,result.distance).width-
-      fieldCenterAt(activePlan,h.distance).width)*.5:0))/tick;
+   const lateralVelocity=(result.lane-h.lane-railFrameShift)/tick;
    h.distance=result.distance;h.speed=result.speed;
    if(isOfficialEighteenTest){
     // Dampen one-frame steering reversals in the 3D horse orientation;
@@ -490,7 +493,7 @@ export function sharedRaceTick(tick,context){
    }else h.sideSpeed=lateralVelocity;
    h.lane=result.lane;h.targetLane=result.lane;
    // 現在位置からおおよそのレーンを表示。目標は常に最内0。
-   const widthNow=fieldCenterAt(activePlan,h.distance).width;
+   const widthNow=isOfficialEighteenTest?newWidth:fieldCenterAt(activePlan,h.distance).width;
    const currentSlot=THREE.MathUtils.clamp(Math.round(
     (fourHorseInnerLane(widthNow)-h.lane)/PAIR_LANE_SPACING),0,3);
    h.slot=Math.min(h.slot,currentSlot);
