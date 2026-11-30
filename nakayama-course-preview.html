@@ -225,7 +225,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 import {frameIndex,FRAME_COLORS,applyHorseNumber} from './nakayama-horse-number.mjs?v=2';
 import {planRaceBroadcast,leaderCameraAnchor} from './race-broadcast-plan.mjs?v=5';
-import {packMapCoordinates} from './race-watch-pack-map.mjs?v=1';
+import {packMapCoordinates,packMapFrameKey} from './race-watch-pack-map.mjs?v=2';
 import {readTokyoSettings,readTokyoEntrants,nextRaceSeed,loadNakayamaLineup,saveNakayamaLineup,swapLineupRunner} from './nakayama-tokyo-session.mjs?v=3';
 import {readRegistry,updateRegistry} from './race-horse-registry.mjs?v=1';
 import {normalizeHorseAbility,defaultHorseAbility,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS} from './race-runner-profile.mjs?v=1';
@@ -869,6 +869,8 @@ function animate(t){
  }
  if(playing&&returnToBroadcastAt!==null&&elapsed>=returnToBroadcastAt)setView('broadcast');
  updateHorse(dt);
+ // Map positions are sampled in the same RAF as the model, independently of roster updates.
+ if(run)watchOverview(watchHorses());
  if(t-lastPaint>=120){if(playing)update();else if($('watchPlay').disabled!==$('play').disabled)renderWatch();lastPaint=t}
  if(orbit.enabled)orbit.update();
  if(run){
@@ -1059,12 +1061,18 @@ $('watchBgm').onclick=()=>{if(!watchBgmUrl){$('watchBgmFile').click();return}wat
 window.addEventListener('pagehide',()=>watchAudio.pause());
 let watchSelected=null,watchRows=[],watchSlopeKey='',watchSlopeSamples=[];
 function watchContext(canvas){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return null;const dpr=Math.min(2,devicePixelRatio||1),pw=Math.round(w*dpr),ph=Math.round(h*dpr);if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph}const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);return {ctx,w,h}}
-function watchHorses(){return multiRace?multiRace.horses:[{idx:0,number:1,name:'走行テスト',distance:travel,lane:0,speed:run?focusState().speed:0,finished:!!run&&elapsed>=run.duration}]}
+function watchHorses(){if(multiRace)return multiRace.horses;const p=routeAt(route,travel),q=laneAt(route,travel,lane);return [{idx:0,number:1,name:'走行テスト',distance:travel,lane:p.width/2-1-q.offset,speed:run?focusState().speed:0,finished:!!run&&elapsed>=run.duration}]}
 function watchRank(horses){return [...horses].sort((a,b)=>a.finished&&b.finished?(a.finishTime??Infinity)-(b.finishTime??Infinity)||a.number-b.number:a.finished?-1:b.finished?1:b.distance-a.distance||a.number-b.number)}
+let lastWatchMapKey=null;
 function watchOverview(horses){
- const out=watchContext($('watchOverviewCanvas'));if(!out)return;const {ctx,w,h}=out;
+ const canvas=$('watchOverviewCanvas');
+ if(!canvas.clientWidth||!canvas.clientHeight)return;
+ const frame=horses.map(horse=>({...horse,mapWidth:multiRace?multiRace.position(horse).width:routeAt(route,horse.distance).width}));
+ const key=packMapFrameKey(frame,canvas.clientWidth,canvas.clientHeight,devicePixelRatio||1,watchSelected);
+ if(key===lastWatchMapKey)return;
+ const out=watchContext(canvas);if(!out)return;lastWatchMapKey=key;const {ctx,w,h}=out;
  ctx.fillStyle='#243c32';ctx.fillRect(0,0,w,h);ctx.fillStyle='#6c805d';ctx.fillRect(4,4,w-8,h-8);ctx.strokeStyle='#dce4d1';ctx.strokeRect(4.5,4.5,w-9,h-9);ctx.setLineDash([5,6]);ctx.strokeStyle='#a1b197';ctx.beginPath();ctx.moveTo(4,h/2);ctx.lineTo(w-4,h/2);ctx.stroke();ctx.setLineDash([]);
- const {points,spread}=packMapCoordinates(horses,w,h,horse=>multiRace?multiRace.position(horse).width:30);
+ const {points,spread}=packMapCoordinates(frame,w,h,horse=>horse.mapWidth);
  const isSelected=p=>p.horse.number===watchSelected;
  const drawOrder=[...points.filter(p=>!isSelected(p)),...points.filter(isSelected)];
  for(const {horse,x,y} of drawOrder){
@@ -1073,7 +1081,7 @@ function watchOverview(horses){
   if(watchSelected===horse.number){ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.strokeStyle='#ffe07c';ctx.lineWidth=2;ctx.stroke()}
   ctx.fillStyle=f.ink;ctx.font='900 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(horse.number),x,y+.4);
  }
- $('watchPackGap').textContent='先頭～最後尾 '+spread.toFixed(1)+'m';
+ const gapLabel=$('watchPackGap'),gapText='先頭～最後尾 '+spread.toFixed(1)+'m';if(gapLabel.textContent!==gapText)gapLabel.textContent=gapText;
 }
 function watchSlope(lead){
  const out=watchContext($('watchSlopeCanvas'));if(!out)return;const {ctx,w,h}=out,p=routeAt(route,Math.min(route.distance,lead)),kind=['inner','outer'].includes(p.kind)?p.kind:route.finalKind,lap=railSpec(railChoice)[kind+'Lap'];

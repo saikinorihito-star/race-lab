@@ -21,3 +21,13 @@ export function packMapCoordinates(horses,width,height,courseWidth){
  })).sort((a,b)=>progress(a.horse)-progress(b.horse)||b.horse.number-a.horse.number);
  return {points,spread:lead-tail};
 }
+
+// Render pose is clamped exactly like Tokyo's model, not raw physics lane.
+export function clampTokyoVisualLane(width,lane){
+ return Math.max(-width/2+.62,Math.min(width/2-.62,lane));
+}
+// Cache only identical displayed state. A resize, selection, gate reset,
+// seek, or changed position invalidates immediately, even while paused.
+export function packMapFrameKey(horses,width,height,dpr,selected){
+ return JSON.stringify([width,height,dpr,selected,...horses.map(h=>[h.number,h.idx,h.distance,h.postDistance||0,h.lane,h.mapWidth])]);
+}

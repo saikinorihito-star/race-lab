@@ -875,7 +875,7 @@ import {passAuditText} from './race-pass-audit.mjs?v=1';
 import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=8';
 import {EIGHTEEN_PACE_PROFILES,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS,baseForRegisteredHorse,defaultHorseAbility,normalizeHorseAbility,makeRaceFlow,nextRaceSeed,validFlowSeed,flowHash,startRiskProbability,sampleStartDelay,runnerFlow,effectiveHorseProfile} from './race-runner-profile.mjs?v=1';
 import {planRaceBroadcast,officialOpeningFormationWide,leaderCameraAnchor} from './race-broadcast-plan.mjs?v=5';
-import {packMapCoordinates} from './race-watch-pack-map.mjs?v=1';
+import {packMapCoordinates,clampTokyoVisualLane,packMapFrameKey} from './race-watch-pack-map.mjs?v=2';
 import {normalizeHorseAppearance,SIZE_FACTORS,prepareHeadZone,createAppearanceUniforms,applyAppearanceUniforms,APPEARANCE_FRAGMENT} from './horse-appearance.mjs?v=1';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
 import {createRaceGate,measureGateHorseBounds} from './jss50-race-gate.mjs?v=3';
@@ -2914,14 +2914,13 @@ function officialPairVisualState(index){
  const lateralSpeed=isOfficialMultiTest?
   (isOfficialEighteenTest?(h.smoothedSideSpeed??0):
    (h.lane-(h.prevLane??h.lane))/RACE_TICK):0;
- return {distance,postDistance,lane,
+ return {distance,postDistance,lane,width,
   speed:h.speed,sideSpeed:lateralSpeed,alpha};
 }
 function raceHorsePosition(horse){
  const a=fieldCenterAt(activePlan,horse.distance+(horse.postDistance||0));
  const side=new THREE.Vector3(a.t.z,0,-a.t.x);
- const margin=.62;
- const lane=Math.max(-a.width/2+margin,Math.min(a.width/2-margin,horse.lane));
+ const lane=clampTokyoVisualLane(a.width,horse.lane);
  return {p:a.p.clone().addScaledVector(side,lane),t:a.t,width:a.width};
 }
 function racePositions(){
@@ -5728,7 +5727,7 @@ const watchOverviewCanvas=document.querySelector('#watchOverviewCanvas');
 const watchSlopeCanvas=document.querySelector('#watchSlopeCanvas');
 const watchRows=[];
 let watchSelectedHorseIndex=null;
-let lastWatchPaint=-Infinity;
+let lastWatchPaint=-Infinity,lastWatchMapKey=null;
 function watchCanvasContext(canvas){
  const w=canvas.clientWidth,h=canvas.clientHeight;
  if(!w||!h)return null;
@@ -5742,8 +5741,11 @@ function watchCanvasContext(canvas){
  return {ctx,w,h};
 }
 function paintWatchOverview(horses){
+ const key=packMapFrameKey(horses,watchOverviewCanvas.clientWidth,watchOverviewCanvas.clientHeight,window.devicePixelRatio||1,watchSelectedHorseIndex);
+ if(key===lastWatchMapKey)return;
  const out=watchCanvasContext(watchOverviewCanvas);
  if(!out||!horses.length)return;
+ lastWatchMapKey=key;
  const {ctx,w,h}=out;
  const trackTop=4,trackBottom=h-4,trackHeight=trackBottom-trackTop;
  ctx.fillStyle='#243c32';ctx.fillRect(0,0,w,h);
@@ -5754,7 +5756,7 @@ function paintWatchOverview(horses){
  ctx.beginPath();ctx.moveTo(4,h/2);ctx.lineTo(w-4,h/2);ctx.stroke();
  ctx.setLineDash([]);
  // Display the actual occupied band with deliberate marker overlap.
- const {points,spread:fieldSpread}=packMapCoordinates(horses,w,h,horse=>activePlan?fieldCenterAt(activePlan,horse.distance+(horse.postDistance||0)).width:36);
+ const {points,spread:fieldSpread}=packMapCoordinates(horses,w,h,horse=>horse.mapWidth);
  const isSelected=p=>p.horse.idx===watchSelectedHorseIndex;
  const drawOrder=[...points.filter(p=>!isSelected(p)),...points.filter(isSelected)];
  for(const {horse,x,y} of drawOrder){
@@ -5771,8 +5773,8 @@ function paintWatchOverview(horses){
   ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillText(String(horse.number),x,y+.4);
  }
- document.querySelector('#watchPackGap').textContent=
-  '先頭～最後尾 '+fieldSpread.toFixed(1)+'m';
+ const gapLabel=document.querySelector('#watchPackGap'),gapText='先頭～最後尾 '+fieldSpread.toFixed(1)+'m';
+ if(gapLabel.textContent!==gapText)gapLabel.textContent=gapText;
 }
 // Unenhanced Tokyo turf A profile: the local gradient is a model-based
 // estimate, not a measured JRA grade. A 24m centered difference limits
@@ -5849,10 +5851,16 @@ function paintWatchSlope(leaderDistance){
 function renderRaceWatchUI(time,force=false){
  if(!isOfficialEighteenTest||!activePlan||
     !document.body.classList.contains('race-watch-portrait'))return;
- if(!force&&time-lastWatchPaint<120)return;
- lastWatchPaint=time;
  const horses=raceHorses.slice(0,18);
  if(horses.length!==18)return;
+ // Match the same interpolated pose used by updateOfficialPair in this RAF.
+ const visualHorses=horses.map((horse,i)=>{
+  const pose=officialPairVisualState(i);
+  return {...horse,distance:pose.distance,postDistance:pose.postDistance,lane:clampTokyoVisualLane(pose.width,pose.lane),mapWidth:pose.width};
+ });
+ paintWatchOverview(visualHorses);
+ if(!force&&time-lastWatchPaint<120)return;
+ lastWatchPaint=time;
  const ordered=horses.slice().sort((a,b)=>{
   if(a.finished&&b.finished)return (a.finishTime??Infinity)-(b.finishTime??Infinity);
   if(a.finished)return -1;
@@ -5885,7 +5893,6 @@ function renderRaceWatchUI(time,force=false){
   watchSelectedHorseIndex===null?
    (raceFinished.length===18?'着順確定｜馬番を選択可':'馬番をタップして強調'):
    (watchSelectedHorseIndex+1)+'番を強調｜画面内のみ';
- paintWatchOverview(horses);
  paintWatchSlope(leader);
 }
 function setWatchPortraitLayout(){
