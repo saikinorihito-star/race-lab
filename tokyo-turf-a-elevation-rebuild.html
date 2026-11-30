@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="Race Lab">
 <title>Race Lab</title>
-<meta name="race-lab-build" content="light1">
+<meta name="race-lab-build" content="cull1">
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
@@ -877,7 +877,7 @@ body.official18.race-watch-portrait #watchOverviewCanvas{display:block;width:100
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {createRaceVisionSystem} from './turf-vision-race.mjs?v=6';
+import {createRaceVisionSystem} from './turf-vision-race.mjs?v=7';
 import {planVenueScenery,installVenueScenery} from './race-venue-scenery.mjs?v=1';
 import {addRaceDayStandDetail} from './race-stand-crowd.mjs?v=1';
 import {installDistantTown} from './race-distant-town.mjs?v=1';
@@ -889,7 +889,7 @@ import {planRaceBroadcast,officialOpeningFormationWide,leaderCameraAnchor,finish
 import {packMapCoordinates,clampTokyoVisualLane,packMapFrameKey} from './race-watch-pack-map.mjs?v=2';
 import {fetchChampionRun} from './race-champion-audio.mjs?v=1';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=5';
-import {setMixerTimeIfChanged,raceDefaultDpr,raceOverlayInterval} from './race-render-efficiency.mjs?v=2';
+import {setMixerTimeIfChanged,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull} from './race-render-efficiency.mjs?v=3';
 import {sceneryBuckets,finalizeSceneryBatch} from './race-scenery-batches.mjs?v=1';
 import {normalizeHorseAppearance,SIZE_FACTORS,prepareHeadZone,createAppearanceUniforms,applyAppearanceUniforms,APPEARANCE_FRAGMENT} from './horse-appearance.mjs?v=1';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
@@ -4297,6 +4297,8 @@ const DESIGN01_CACHE_KEY='official-meshy-blue-ribbon-original-geometry-gallop-v2
 let installedDesign01=false,installedScene=null,horseLoaderGeneration=0;
 const pairRoot=new THREE.Group();scene.add(pairRoot);
 const officialPair=[];
+const runnerRenderCull=createRunnerRenderCull(THREE,{enabled:new URLSearchParams(location.search).get('cull')!=='0'});
+window.raceLabPerformance=()=>runnerRenderCull.snapshot();
 // JRA 18-runner allocation: frames 1..6 have two numbers each;
 // orange frame 7 has 13-15, pink frame 8 has 16-18.
 const RACE_FRAME_COLORS=[
@@ -4468,7 +4470,7 @@ async function initializeOfficialPair(source,clip){
     jockeyMesh=node;
   });
   officialPair.push({group,mixer,jockeyMesh,appearanceUniforms,
-   labelBounds:source.userData.raceLabelBounds});
+   labelBounds:source.userData.raceLabelBounds,cullRadius:runnerCullRadius(source.userData.raceLabelBounds)});
   if(isOfficialEighteenTest)syncHorseAppearance(i);
   if(isOfficialEighteenTest&&(i+1)%3===0&&i+1<OFFICIAL_TEST_COUNT){
    document.querySelector('#officialPairStatus').textContent=
@@ -4513,7 +4515,8 @@ function updateOfficialPair(dt){
    gaitDistance/16.0+
     (isOfficialEighteenTest?Math.min(1,Math.max(0,(state.distance-12)/24)):1)*i*.07:
    shownTime*Math.min(2,Number(rate.value))+i*.07;
-  setMixerTimeIfChanged(h.mixer,gaitTime);
+  h.gaitTime=gaitTime;
+  if(!isOfficialEighteenTest)setMixerTimeIfChanged(h.mixer,gaitTime);
  }
 }
 function setDesign01Status(message){
@@ -5657,7 +5660,7 @@ raceSelector.addEventListener('change',selectRace);
 function openNakayamaVenue(){
  if(playing||document.querySelector('#abilityStatus')?.textContent.startsWith('未保存')||document.querySelector('#appearanceStatus')?.textContent.startsWith('未保存')||document.querySelector('#libraryName')?.value.trim()||document.querySelector('#racePresetName')?.value.trim()){alert('レースを停止し、編集中の馬・レースを保存してから切り替えてください。');return;}
  if(raceElapsed>0&&!confirm('現在のレースを終了して中山競馬場に切り替えますか？'))return;
- location.href='./nakayama-course-preview.html?group=full&v=light1';
+ location.href='./nakayama-course-preview.html?group=full&v=cull1';
 }
 for(const id of ['venueNakayama','watchVenueNakayama'])document.getElementById(id).addEventListener('click',openNakayamaVenue);
 fieldMode.addEventListener('change',()=>{selectRace();updateDesign01Panel();if(fieldMode.value!=='single')setView('start')});
@@ -6032,7 +6035,7 @@ function renderLiveRaceMonitor(time){
    // Outside rail, low broadcast perspective; wide feed uses its full native aspect.
    feedCamera.position.copy(focus).addScaledVector(side,-pullback).addScaledVector(a.t,9).add(new THREE.Vector3(0,6,0));
    feedCamera.lookAt(focus.clone().add(new THREE.Vector3(0,1.35,0)));
-  });
+  },feedCamera=>runnerRenderCull.feed(feedCamera,isOfficialEighteenTest&&installedDesign01?officialPair:[]));
  }
  // Grass clippings: tapered, bent 3D leaf fragments instead of round screen dots.
 // A single fixed-capacity instanced mesh keeps the draw-call count constant.
@@ -6553,9 +6556,9 @@ document.addEventListener('visibilitychange',()=>{
 function animate(time){
  requestAnimationFrame(animate);
  // Browsers may still dispatch a few animation callbacks in a hidden tab.
- if(document.hidden){clock.getDelta();return;}
+ if(document.hidden){clock.getDelta();runnerRenderCull.reset();return;}
  if(resumeFrameClock){
-  clock.getDelta();lastFrameStamp=0;lastTime=time;fpsCount=0;
+  runnerRenderCull.reset();clock.getDelta();lastFrameStamp=0;lastTime=time;fpsCount=0;
  }
  if(graphicsContextLost){
   if(isOfficialEighteenTest)resetBroadcastTransition();
@@ -6630,6 +6633,7 @@ function animate(time){
  }
  // 追尾中の自動カメラの姿勢をOrbitControlsで上書きしない。
  if(!pairTracking)controls.update();
+ runnerRenderCull.begin(camera,isOfficialEighteenTest&&installedDesign01?officialPair:[]);
  updateRaceTreeOcclusion(time);
  updateRunnerNameLabels(time);
  // ピンチ操作で屋根や床の内部に入ったときは、障害物の模型だけ一時的に隠す。
@@ -6653,6 +6657,7 @@ function animate(time){
  syncApprovedRaceGate();
  renderLiveRaceMonitor(time);
  renderer.render(scene,camera);
+ runnerRenderCull.record(time,renderer.info.render);
  if(isOfficialEighteenTest)captureBroadcastTransitionFrame();
  fpsCount++;
  if(time-lastTime>1200){
