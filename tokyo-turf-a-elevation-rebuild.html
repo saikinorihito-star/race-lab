@@ -671,6 +671,7 @@ body.official18.race-watch-portrait #watchOverviewCanvas{display:block;width:100
  <progress data-batch="progress" value="0" max="10" style="width:100%"></progress><p data-batch="status" role="status">待機中</p><p data-batch="conditions"></p><strong data-batch="summary"></strong>
  <div style="overflow:auto"><table style="width:100%;font-size:12px;white-space:nowrap;text-align:right"><thead><tr><th>馬番・馬名</th><th>脚質</th><th>勝数</th><th>勝率</th><th>3着以内率</th><th>平均着順</th><th>平均時計</th><th>前詰まり</th><th>進路判断</th></tr></thead><tbody data-batch="rows"></tbody></table></div>
  <h4>脚質別の成績</h4><p style="font-size:12px">勝率・3着以内率は各脚質の延べ出走頭数を分母とします。前詰まりはAIの検出時間、進路判断は対象馬を抜くための試行回数（成立数ではありません）。</p><div style="overflow:auto"><table style="width:100%;font-size:12px;white-space:nowrap;text-align:right"><thead><tr><th>脚質</th><th>延べ頭数</th><th>勝数</th><th>勝率</th><th>3着以内率</th><th>平均着順</th><th>前詰まり</th><th>進路判断</th></tr></thead><tbody data-batch="roleRows"></tbody></table></div>
+ <h4>進路が取れない原因</h4><p data-batch="diagnosticSummary"></p><p style="font-size:12px">候補ごとの最初の却下理由。1回の検討で複数の候補を調べるため、却下数は検討回数より多くなります。実際の追い抜き成立数とは異なります。</p><table style="width:100%;font-size:12px"><thead><tr><th>却下理由</th><th>候補数</th></tr></thead><tbody data-batch="diagnosticRows"></tbody></table>
  </details>
 <details id="cloudSyncPanel" hidden style="margin:8px 12px;padding:12px;border:1px solid #527c79;border-radius:8px">
  <summary>☁ iPhone・Mac データ共有</summary>
@@ -880,12 +881,12 @@ import {addRaceDayStandDetail} from './race-stand-crowd.mjs?v=1';
 import {installDistantTown} from './race-distant-town.mjs?v=1';
 import {raceTacticalContext,tacticalRaceTarget,tacticalEnergyCost,resolveRacePace} from './race-tactics-balance-v6.mjs?v=3';
 import {passAuditText} from './race-pass-audit.mjs?v=1';
-import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=8';
+import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=9';
 import {EIGHTEEN_PACE_PROFILES,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS,baseForRegisteredHorse,defaultHorseAbility,normalizeHorseAbility,makeRaceFlow,nextRaceSeed,validFlowSeed,flowHash,startRiskProbability,sampleStartDelay,runnerFlow,effectiveHorseProfile} from './race-runner-profile.mjs?v=1';
 import {planRaceBroadcast,officialOpeningFormationWide,leaderCameraAnchor} from './race-broadcast-plan.mjs?v=5';
 import {packMapCoordinates,clampTokyoVisualLane,packMapFrameKey} from './race-watch-pack-map.mjs?v=2';
 import {fetchChampionRun} from './race-champion-audio.mjs?v=1';
-import {mountRaceBatch} from './race-batch-ui.mjs?v=2';
+import {mountRaceBatch} from './race-batch-ui.mjs?v=3';
 import {normalizeHorseAppearance,SIZE_FACTORS,prepareHeadZone,createAppearanceUniforms,applyAppearanceUniforms,APPEARANCE_FRAGMENT} from './horse-appearance.mjs?v=1';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
 import {createRaceGate,measureGateHorseBounds} from './jss50-race-gate.mjs?v=3';

@@ -1,0 +1,55 @@
+{
+  "baseline": "7cd098dff9d30701487519642883c109c22d8373",
+  "candidates": {
+    "predict": "A unchanged; C successful passes 10 to 9",
+    "shortHold": "A/C unchanged",
+    "longSteer": "A side movement +0.0154m; C unchanged"
+  },
+  "baselineAndCandidateRaces": 8,
+  "diagnosticParityRaces": 4,
+  "diagnostics": [
+    {
+      "rail": "A",
+      "distance": 1800,
+      "count": 16,
+      "diagnostics": {
+        "evaluations": 40633,
+        "innerCorridor": 166960,
+        "crossingSafety": 153866,
+        "noChoice": 40607,
+        "noBlocker": 2728,
+        "viable": 72,
+        "chosen": 26,
+        "futureSafety": 6143,
+        "lowBenefit": 1590,
+        "outsidePolicy": 5036,
+        "trackLimit": 1
+      },
+      "identical": true
+    },
+    {
+      "rail": "C",
+      "distance": 1600,
+      "count": 16,
+      "diagnostics": {
+        "evaluations": 37227,
+        "innerCorridor": 143013,
+        "crossingSafety": 125968,
+        "noChoice": 37199,
+        "noBlocker": 2163,
+        "outsidePolicy": 8642,
+        "futureSafety": 5785,
+        "lowBenefit": 586,
+        "viable": 62,
+        "chosen": 28,
+        "trackLimit": 1
+      },
+      "identical": true
+    }
+  ],
+  "checks": 33,
+  "limitations": [
+    "numeric isolated JS execution; not actual device or Tokyo full course",
+    "no change to movement policy"
+  ]
+}

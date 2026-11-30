@@ -154,6 +154,9 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
       (h.raceFlow?.trafficPatience??0),.25,.90)&&
     h.passUntil<=h.distance&&h.passCooldown<=h.distance&&
     !holdingOutside){
+  const diagnostic=context.passDiagnostics;
+  if(diagnostic)diagnostic.evaluations=(diagnostic.evaluations||0)+1;
+  const reject=reason=>{if(diagnostic)diagnostic[reason]=(diagnostic[reason]||0)+1;return null};
   const bend=cornerDataAt(h.distance);
   const skill=THREE.MathUtils.clamp(((h.raceProfile?.trafficAbility??5)-5)*balanceWeights.traffic,-4,5);
   // Compare safe inside/outside choices and 0.65s predicted congestion.
@@ -188,7 +191,7 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
   // smaller body or a higher intrinsic top speed.
   const offsets=skill>=2?[2.4,2.7,3.1,3.6,4.4,5.2]:skill< -1?[3.0,3.6]:[2.7,3.6,4.4];
   const choices=offsets.flatMap(v=>[railHoldingLane+v,railHoldingLane-v]).map(destination=>{
-   if(destination>railHoldingLane&&destination>inwardLimit+.08)return null;
+   if(destination>railHoldingLane&&destination>inwardLimit+.08)return reject('innerCorridor');
    const low=Math.min(railHoldingLane,destination),high=Math.max(railHoldingLane,destination);
    if(snapshot.some(o=>{
     if(o.idx===h.idx||o.finished)return false;
@@ -196,8 +199,8 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
     const gap=o.distance-h.distance;
     if(o.idx===blockingHorse?.idx&&gap>3.25&&Math.abs(destination-ol)>Math.abs(railHoldingLane-ol)+1)return false;
     return Math.abs(gap)<4.7&&ol>=low-1.45&&ol<=high+1.45;
-   }))return null;
-   if(destination>insideLimit||destination<outsideLimit)return null;
+   }))return reject('crossingSafety');
+   if(destination>insideLimit||destination<outsideLimit)return reject('trackLimit');
    const unsafe=snapshot.some(o=>{
     if(o.idx===h.idx||o.finished)return false;
     const longitudinal=o.distance-h.distance, future=longitudinal+(o.speed-h.speed)*.8;
@@ -205,25 +208,28 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
     const ol=o.lane+(widthAtNext-fieldCenterAt(activePlan,o.distance).width)*.5;
     return closest<5.2&&Math.abs(ol-destination)<2.15;
    });
-   if(unsafe)return null;
+   if(unsafe)return reject('futureSafety');
    const congestion=congestionAt(destination);
    // A lane change is justified by a real congestion benefit,
    // not solely by a corner bonus or an arbitrary lateral preference.
    const benefit=currentCongestion-congestion;
    // A passing manoeuvre, inside or outside, needs an identified slower horse.
-   if(!blockingHorse||benefit<.16)return null;
+   if(!blockingHorse)return reject('noBlocker');
+   if(benefit<.16)return reject('lowBenefit');
    const isInside=destination>railHoldingLane;
-   if(!isInside&&(!outsideAllowed||benefit<(finalStraight?.20:.50)))return null;
+   if(!isInside&&(!outsideAllowed||benefit<(finalStraight?.20:.50)))return reject('outsidePolicy');
    const bendPreference=THREE.MathUtils.clamp(bend.kappa*105,0,1);
    const score=benefit+
     (isInside?.24:0)+(isInside?.70:-.12)*bendPreference-
     .06*Math.abs(destination-railHoldingLane);
+   if(diagnostic)diagnostic.viable=(diagnostic.viable||0)+1;
    return {destination,score,isInside};
   }).filter(Boolean).sort((a,b)=>b.score-a.score);
   // Prefer the inside in the score, but do not commit to an inferior
   // inside route solely because it exists. Outside still requires a blocker.
   // Before the home straight, take a viable inside pass first.
   const chosen=finalStraight?choices[0]:(choices.find(c=>c.isInside)||choices[0]);
+  if(diagnostic){const key=chosen?'chosen':'noChoice';diagnostic[key]=(diagnostic[key]||0)+1}
   if(chosen){
    const {destination}=chosen;
    h.passGoal=destination;h.passSteerOpponentIdx=blockingHorse?.idx??null;h.passUntil=h.distance+42;

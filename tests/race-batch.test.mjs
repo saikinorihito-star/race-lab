@@ -21,3 +21,9 @@ test('role rates use horse-starts, and missing telemetry stays missing',()=>{
  assert.equal(r.roles.reduce((s,x)=>s+x.horseStarts,0),8);assert.equal(r.roles.reduce((s,x)=>s+x.wins,0),2);
  assert.equal(summarizeBatch(createBatchTotals({ratings:[{name:'A'},{name:'B'}]})).roles.length,0);
 });
+
+test('passing diagnostics aggregate completed races only',()=>{
+ const t=createBatchTotals({ratings:[{name:'A'},{name:'B'}]});const r=[{number:1,time:100},{number:2,time:101}];
+ addBatchResult(t,r,{evaluations:5,chosen:2,noChoice:3,innerCorridor:6,trackLimit:3});addBatchResult(t,r,{evaluations:2,chosen:1,noChoice:1,innerCorridor:4,lowBenefit:2});
+ const d=summarizeBatch(t).passDiagnostics;assert.equal(d.evaluations,7);assert.equal(d.chosen,3);assert.equal(d.noChoice,4);assert.equal(d.innerCorridor,10);assert.equal(d.trackLimit,3);assert.equal(d.lowBenefit,2);
+});

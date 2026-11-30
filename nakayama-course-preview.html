@@ -214,6 +214,7 @@ body.n-watch #watchOverviewCanvas{display:block;width:100%;height:100%}
  <progress data-batch="progress" value="0" max="10" style="width:100%"></progress><p data-batch="status" role="status">待機中</p><p data-batch="conditions"></p><strong data-batch="summary"></strong>
  <div style="overflow:auto"><table style="width:100%;font-size:12px;white-space:nowrap;text-align:right"><thead><tr><th>馬番・馬名</th><th>脚質</th><th>勝数</th><th>勝率</th><th>3着以内率</th><th>平均着順</th><th>平均時計</th><th>前詰まり</th><th>進路判断</th></tr></thead><tbody data-batch="rows"></tbody></table></div>
  <h4>脚質別の成績</h4><p style="font-size:12px">勝率・3着以内率は各脚質の延べ出走頭数を分母とします。前詰まりはAIの検出時間、進路判断は対象馬を抜くための試行回数（成立数ではありません）。</p><div style="overflow:auto"><table style="width:100%;font-size:12px;white-space:nowrap;text-align:right"><thead><tr><th>脚質</th><th>延べ頭数</th><th>勝数</th><th>勝率</th><th>3着以内率</th><th>平均着順</th><th>前詰まり</th><th>進路判断</th></tr></thead><tbody data-batch="roleRows"></tbody></table></div>
+ <h4>進路が取れない原因</h4><p data-batch="diagnosticSummary"></p><p style="font-size:12px">候補ごとの最初の却下理由。1回の検討で複数の候補を調べるため、却下数は検討回数より多くなります。実際の追い抜き成立数とは異なります。</p><table style="width:100%;font-size:12px"><thead><tr><th>却下理由</th><th>候補数</th></tr></thead><tbody data-batch="diagnosticRows"></tbody></table>
  </details>
 <details id="lineupPanel"><summary>出走馬・枠順の設定</summary><p>東京の登録馬と控え馬から選択できます。すでに出走中の馬を選ぶと枠順を交換します。中山の枠順は東京の登録データを変更しません。</p><div id="lineupRows" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px"></div><div class="controls"><button type="button" class="primary" id="applyLineup">出走馬を確定</button><button type="button" id="defaultLineup">東京の枠順に戻す</button></div><p id="lineupStatus" role="status"></p></details><details id="horseEditor"><summary>登録馬・能力の編集（東京と共通）</summary>
 <p>同じブラウザの東京・中山で登録馬を共有します。枠順と外見設定は変更しません。編集・保存は発走前に行ってください。</p>
@@ -235,12 +236,12 @@ import {frameIndex,FRAME_COLORS,applyHorseNumber} from './nakayama-horse-number.
 import {planRaceBroadcast,leaderCameraAnchor} from './race-broadcast-plan.mjs?v=5';
 import {packMapCoordinates,packMapFrameKey} from './race-watch-pack-map.mjs?v=2';
 import {fetchChampionRun,CHAMPION_NAME} from './race-champion-audio.mjs?v=1';
-import {mountRaceBatch} from './race-batch-ui.mjs?v=2';
+import {mountRaceBatch} from './race-batch-ui.mjs?v=3';
 import {readTokyoSettings,readTokyoEntrants,nextRaceSeed,loadNakayamaLineup,saveNakayamaLineup,swapLineupRunner} from './nakayama-tokyo-session.mjs?v=3';
 import {readRegistry,updateRegistry} from './race-horse-registry.mjs?v=1';
 import {normalizeHorseAbility,defaultHorseAbility,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS} from './race-runner-profile.mjs?v=1';
 import {passAuditText} from './race-pass-audit.mjs?v=1';
-import {createNakayamaRace,startCapacity,trialFieldCounts,officialFieldCapacity,TICK as RACE_TICK} from './nakayama-race-engine.mjs?v=20';
+import {createNakayamaRace,startCapacity,trialFieldCounts,officialFieldCapacity,TICK as RACE_TICK} from './nakayama-race-engine.mjs?v=21';
 import {createRaceVisionSystem} from './turf-vision-race.mjs?v=1';
 import {createNakayamaScenery,STAND} from './nakayama-scenery.mjs?v=2';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
