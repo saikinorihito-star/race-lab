@@ -137,7 +137,10 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
  const openCorridor=inwardLimit>=stableInner-.02;
  const normalStep=Math.min(lateralRate*dt,inwardBudget);
  const clearStep=Math.min(lateralRate*1.22*dt,Math.max(0,distance-h.distance)*.36);
- let lane=holdingOutside?railHoldingLane:
+ // Once the opening formation is established, do not chase tiny gaps.
+ const inwardRoom=inwardLimit-railHoldingLane;
+ const merging=h.distance<310||inwardRoom>=2.35||(openCorridor&&inwardRoom>=1.0)||((h.smoothedSideSpeed??0)>.15&&inwardRoom>=.25);
+ let lane=holdingOutside||!merging?railHoldingLane:
   Math.max(railHoldingLane,Math.min(inwardLimit,railHoldingLane+(openCorridor?clearStep:normalStep)));
  // On a bend, a trapped runner checks an inside gap first. If it is not
  // open, it uses the existing outside passing option. A tight corridor is
@@ -204,7 +207,8 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
    // A lane change is justified by a real congestion benefit,
    // not solely by a corner bonus or an arbitrary lateral preference.
    const benefit=currentCongestion-congestion;
-   if(benefit<.16)return null;
+   // A passing manoeuvre, inside or outside, needs an identified slower horse.
+   if(!blockingHorse||benefit<.16)return null;
    const isInside=destination>railHoldingLane;
    if(!isInside&&(!outsideAllowed||benefit<.24))return null;
    const bendPreference=THREE.MathUtils.clamp(bend.kappa*105,0,1);
