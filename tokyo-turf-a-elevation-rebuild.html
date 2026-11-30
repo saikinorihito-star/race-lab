@@ -329,10 +329,30 @@ body.official18.race-watch-portrait.race-watch-editing #raceWatchSlope{display:n
  .official18 #watchOverviewFrame,.official18 #raceWatchRoster{touch-action:none;overscroll-behavior:none}
  .official18 #cameraAdjustPanel{overscroll-behavior:contain}
 }
+
+/* iOS Home Screen status-bar blur guard (WebKit 301994).
+   Keep interactive text below the native edge effect. This is a clearance
+   workaround, not a GPU or OS fix. Only narrow portrait standalone views. */
+html:has(body.official18.race-watch-portrait),body.official18.race-watch-portrait{background-color:#070b0c}
+body.official18.race-watch-portrait #raceWatchHeader{
+ background-color:#070b0c;opacity:1;filter:none;-webkit-backdrop-filter:none;
+ backdrop-filter:none;transform:none;isolation:isolate;text-shadow:none;
+}
+body.official18.race-watch-portrait #raceWatchHeader .watchHeadLine,
+body.official18.race-watch-portrait #raceWatchHeader .watchHeadLine>*{
+ opacity:1;filter:none;-webkit-backdrop-filter:none;backdrop-filter:none;
+ transform:none;text-shadow:none;box-shadow:none;
+}
+@media (max-width:760px) and (orientation:portrait){
+ @media (display-mode:standalone),(display-mode:fullscreen){
+  body.official18.race-watch-portrait #raceWatchHeader{padding-top:max(96px,calc(env(safe-area-inset-top,0px) + 36px))}
+ }
+ html.ios-standalone body.official18.race-watch-portrait #raceWatchHeader{padding-top:max(96px,calc(env(safe-area-inset-top,0px) + 36px))}
+}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.173.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.173.0/examples/jsm/"}}</script>
 </head>
-<body>
+<body><script>if(navigator.standalone===true)document.documentElement.classList.add('ios-standalone');</script>
 <header>
 <h1>東京芝A｜コース地形・坂の再構築</h1>
 <div class="subtitle">JRA公式の芝・ダート資料を参照。外側の芝A、内側の砂の走路、二段ラチ、坂、ターフビジョンを同時に表示します。</div>

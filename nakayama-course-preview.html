@@ -69,10 +69,25 @@ body.n-watch #raceWatchHeader{background-color:#070b0c;opacity:1;filter:none;-we
 #raceWatchHeader #watchEditToggle{background-color:#1d2930;border-color:#65777e}
 #watchCourse{font-weight:800;color:#fff}
 #watchRemain{font-weight:750;color:#f5e4ac}
-@media (display-mode:standalone),(display-mode:fullscreen){
- body.n-watch #raceWatchHeader{padding-top:calc(env(safe-area-inset-top,0px) + 25px)}
+/* iOS Home Screen status-bar blur guard (WebKit 301994).
+   Keep interactive text below the native edge effect. This is a clearance
+   workaround, not a GPU or OS fix. Only narrow portrait standalone views. */
+html:has(body.n-watch),body.n-watch{background-color:#070b0c}
+body.n-watch #raceWatchHeader{
+ background-color:#070b0c;opacity:1;filter:none;-webkit-backdrop-filter:none;
+ backdrop-filter:none;transform:none;isolation:isolate;text-shadow:none;
 }
-html.ios-standalone body.n-watch #raceWatchHeader{padding-top:calc(env(safe-area-inset-top,0px) + 25px)}
+body.n-watch #raceWatchHeader .watchHeadLine,
+body.n-watch #raceWatchHeader .watchHeadLine>*{
+ opacity:1;filter:none;-webkit-backdrop-filter:none;backdrop-filter:none;
+ transform:none;text-shadow:none;box-shadow:none;
+}
+@media (max-width:760px) and (orientation:portrait){
+ @media (display-mode:standalone),(display-mode:fullscreen){
+  body.n-watch #raceWatchHeader{padding-top:max(96px,calc(env(safe-area-inset-top,0px) + 36px))}
+ }
+ html.ios-standalone body.n-watch #raceWatchHeader{padding-top:max(96px,calc(env(safe-area-inset-top,0px) + 36px))}
+}
 
 </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.173.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.173.0/examples/jsm/"}}</script></head>
 <body class="n-watch"><script>if(navigator.standalone===true)document.documentElement.classList.add("ios-standalone");</script><main><section id="raceWatchHeader" aria-label="レース観戦操作">
