@@ -157,6 +157,13 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
   const diagnostic=context.passDiagnostics;
   if(diagnostic)diagnostic.evaluations=(diagnostic.evaluations||0)+1;
   const reject=reason=>{if(diagnostic)diagnostic[reason]=(diagnostic[reason]||0)+1;return null};
+  const sampledWidths=new Map();
+  const opponentWidth=o=>{
+   if(sampledWidths.has(o.idx))return sampledWidths.get(o.idx);
+   const value=fieldCenterAt(activePlan,o.distance).width;
+   sampledWidths.set(o.idx,value);
+   return value;
+  };
   const bend=cornerDataAt(h.distance);
   const skill=THREE.MathUtils.clamp(((h.raceProfile?.trafficAbility??5)-5)*balanceWeights.traffic,-4,5);
   // Compare safe inside/outside choices and 0.65s predicted congestion.
@@ -170,7 +177,7 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
   // Merely detecting congestion somewhere in the pack is insufficient.
   const blockingHorse=snapshot.filter(o=>o.idx!==h.idx&&!o.finished&&
    o.distance-h.distance>2.2&&o.distance-h.distance<(finalStraight?24:18)&&
-   Math.abs(o.lane+(width-fieldCenterAt(activePlan,o.distance).width)*.5-h.lane)<2.15&&
+   Math.abs(o.lane+(width-opponentWidth(o))*.5-h.lane)<2.15&&
    targetSpeed/cornerPathFactor(h.distance,h.lane)>o.speed+.22)
    .sort((a,b)=>a.distance-b.distance)[0];
   const outsideAllowed=Boolean(blockingHorse)&&(finalStraight||targetSpeed/cornerPathFactor(h.distance,h.lane)>blockingHorse.speed+.65)&&!(blockingHorse.idx===h.failedPassOpponentIdx&&h.distance<(h.failedPassRetryDistance||0))&&h.blockedFor>=THREE.MathUtils.clamp(
@@ -181,7 +188,7 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
    const gap=o.distance+o.speed*.65-(h.distance+Math.max(h.speed,13)*.65);
    // A 2.85m lateral pass actually clears a runner in the old lane.
    // Compare congestion in the same inner-rail coordinate frame as the candidate lane.
-   const projectedLane=o.lane+(widthAtNext-fieldCenterAt(activePlan,o.distance).width)*.5;
+   const projectedLane=o.lane+(widthAtNext-opponentWidth(o))*.5;
    if(gap<=-3||gap>34||Math.abs(projectedLane-destination)>2.55)return total;
    return total+Math.max(0,1-gap/35)*
     (o.speed<h.speed+.3?1.25:.52);
@@ -195,7 +202,7 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
    const low=Math.min(railHoldingLane,destination),high=Math.max(railHoldingLane,destination);
    if(snapshot.some(o=>{
     if(o.idx===h.idx||o.finished)return false;
-    const ol=o.lane+(widthAtNext-fieldCenterAt(activePlan,o.distance).width)*.5;
+    const ol=o.lane+(widthAtNext-opponentWidth(o))*.5;
     const gap=o.distance-h.distance;
     if(o.idx===blockingHorse?.idx&&gap>3.25&&Math.abs(destination-ol)>Math.abs(railHoldingLane-ol)+1)return false;
     return Math.abs(gap)<4.7&&ol>=low-1.45&&ol<=high+1.45;
@@ -205,7 +212,7 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
     if(o.idx===h.idx||o.finished)return false;
     const longitudinal=o.distance-h.distance, future=longitudinal+(o.speed-h.speed)*.8;
     const closest=longitudinal*future<=0?0:Math.min(Math.abs(longitudinal),Math.abs(future));
-    const ol=o.lane+(widthAtNext-fieldCenterAt(activePlan,o.distance).width)*.5;
+    const ol=o.lane+(widthAtNext-opponentWidth(o))*.5;
     return closest<5.2&&Math.abs(ol-destination)<2.15;
    });
    if(unsafe)return reject('futureSafety');

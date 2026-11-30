@@ -1,0 +1,70 @@
+{
+  "baseline": "34692e90925eb164a5c4e04c57d9d91cc4336e98",
+  "candidate": "cache opponent course width within one passing decision",
+  "rows": [
+    {
+      "rail": "A",
+      "distance": 1800,
+      "count": 16,
+      "seed": 47,
+      "pace": "auto",
+      "going": "good",
+      "ticks": 6936,
+      "checks": 998784,
+      "oldQueries": 6399444,
+      "newQueries": 4236738,
+      "identical": true,
+      "passes": 3,
+      "chosen": 26
+    },
+    {
+      "rail": "B",
+      "distance": 2500,
+      "count": 14,
+      "seed": 47,
+      "pace": "auto",
+      "going": "good",
+      "ticks": 9860,
+      "checks": 1242360,
+      "oldQueries": 6267635,
+      "newQueries": 4475276,
+      "identical": true,
+      "passes": 7,
+      "chosen": 33
+    },
+    {
+      "rail": "C",
+      "distance": 1600,
+      "count": 16,
+      "seed": 47,
+      "pace": "auto",
+      "going": "good",
+      "ticks": 6201,
+      "checks": 892944,
+      "oldQueries": 5313023,
+      "newQueries": 3679372,
+      "identical": true,
+      "passes": 10,
+      "chosen": 28
+    },
+    {
+      "rail": "A",
+      "distance": 2000,
+      "count": 18,
+      "seed": 731,
+      "pace": "high",
+      "going": "heavy",
+      "ticks": 7625,
+      "checks": 1235250,
+      "oldQueries": 8046575,
+      "newQueries": 5753291,
+      "identical": true,
+      "passes": 2,
+      "chosen": 41
+    }
+  ],
+  "limitations": [
+    "width-query counts, not measured elapsed runtime",
+    "isolated JS execution; actual Tokyo geometry/device/full CI not verified"
+  ]
+}

@@ -4,7 +4,7 @@
 // Positive lateral lane always means toward the inner rail, on either turn.
 import {makeRoute,routeAt,at,widthAt,curvatureAt,railSpec,DISTANCES,SPEC} from './nakayama-course.mjs?v=7';
 import {summarizePassAudit} from './race-pass-audit.mjs?v=1';
-import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=9';
+import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=10';
 import {EIGHTEEN_PACE_PROFILES,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS,baseForRegisteredHorse,defaultHorseAbility,normalizeHorseAbility,makeRaceFlow,nextRaceSeed,validFlowSeed,flowHash,startRiskProbability,sampleStartDelay,runnerFlow,effectiveHorseProfile} from './race-runner-profile.mjs?v=1';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const THREE={MathUtils:{clamp,lerp:(a,b,t)=>a+(b-a)*t,smoothstep:(v,a,b)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)}}};
