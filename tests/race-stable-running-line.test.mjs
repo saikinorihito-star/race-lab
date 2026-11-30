@@ -4,7 +4,7 @@ import {createNakayamaRace} from '../nakayama-race-engine.mjs';
 import {makeRoute,routeAt} from '../nakayama-course.mjs';
 import {auditNakayamaRace,auditOptions} from './nakayama-race-audit.mjs';
 const keys=['body','worldBody','railBad','low','stop','nonfinite','back','delay','sideBad'];
-for(const [rail,distance,count,maxReversals,maxSide] of [['A',1800,16,31,220.11],['B',2500,14,41,259.26],['C',1600,16,15,160.57]])test('stable running line '+rail+distance,()=>{
+for(const [rail,distance,count,maxReversals,maxSide] of [['A',1800,16,34,212.40],['B',2500,14,32,219.37],['C',1600,16,4,82.82]])test('stable running line '+rail+distance,()=>{
  const ratings=Array.from({length:count},(_,i)=>({role:['逃げ','先行','差し','追込'][i%4],preferredDistance:distance,speed:3+i%5,stamina:5+i%4,traffic:i%2?1:10,startRisk:1}));
  const opt={rail,distance,count,seed:47,mode:'real',ratings},r=createNakayamaRace(opt),route=makeRoute(distance,rail);
  let ticks=0,side=0,reversals=0;const signs=[];

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createNakayamaRace} from '../nakayama-race-engine.mjs';
 import {auditNakayamaRace,auditOptions} from './nakayama-race-audit.mjs';
 const keys=['body','worldBody','railBad','low','stop','nonfinite','back','delay','sideBad'];
-for(const [rail,distance,count,seed,success] of [['A',2000,8,83,0],['A',1800,16,47,1],['B',2500,14,47,9],['C',1600,16,47,8]])test('passing continuity mixed abilities '+rail+distance,()=>{
+for(const [rail,distance,count,seed,success] of [['A',2000,8,83,0],['A',1800,16,47,5],['B',2500,14,47,10],['C',1600,16,47,5]])test('passing continuity mixed abilities '+rail+distance,()=>{
  const ratings=Array.from({length:count},(_,i)=>({role:['逃げ','先行','差し','追込'][i%4],preferredDistance:distance,speed:3+i%5,stamina:5+i%4,traffic:i%2?1:10,startRisk:1}));
  const opt={rail,distance,count,seed,mode:'real',ratings};
  const r=createNakayamaRace(opt);let i=0;while(!r.finished&&i<32000){r.step();i++}

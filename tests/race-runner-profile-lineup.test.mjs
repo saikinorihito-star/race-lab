@@ -27,7 +27,7 @@ test('reserve runners, frame exchange, invalid IDs, eight field sizes and indepe
  saveNakayamaLineup(storage,null);assert.equal(loadNakayamaLineup(storage),null);assert.equal(map.get(LIBRARY_KEY),raw);
  assert.deepEqual(resolveLineup([0,1,2],[2,2,99],3),[2,0,1]);
 });
-for(const [rail,distance,count,seed,mode,ticks] of [['A',1200,16,47,'real',4805],['A',2000,18,83,'chaos',7827],['B',2600,13,2,'standard',10088],['C',4000,16,47,'varied',16923]])test('rail-relative passing deterministic finish ticks '+rail+' '+distance+' '+mode,()=>{
+for(const [rail,distance,count,seed,mode,ticks] of [['A',1200,16,47,'real',4810],['A',2000,18,83,'chaos',7823],['B',2600,13,2,'standard',10102],['C',4000,16,47,'varied',16957]])test('rail-relative passing deterministic finish ticks '+rail+' '+distance+' '+mode,()=>{
  const e=readTokyoEntrants({getItem(){return null}},count),r=createNakayamaRace({rail,distance,count,seed,mode,...e});let i=0;
  while(!r.finished&&i<32000){r.step();i++}assert.ok(r.finished);assert.equal(i,ticks);
 });

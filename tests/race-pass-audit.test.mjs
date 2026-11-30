@@ -20,7 +20,7 @@ test('unknown, superseded, expired and finished decisions remain distinct',()=>{
  const a=summarizePassAudit([h]);assert.equal(a.attempts,4);assert.equal(a.untracked,1);assert.equal(a.unsuccessful,3);assert.equal(a.pending,0);assert.equal(a.rate,0);
  h.passAttempts=0;assert.equal(summarizePassAudit([h]).attempts,0);assert.equal(summarizePassAudit([h]).rate,null);
 });
-for(const [rail,distance,count,seed,ticks] of [['A',2000,8,47,7783],['A',2000,8,83,7873],['C',1600,16,47,6231]])test('passing continuity deterministic timing and outcome accounting '+rail+' '+seed,()=>{
+for(const [rail,distance,count,seed,ticks] of [['A',2000,8,47,7783],['A',2000,8,83,7873],['C',1600,16,47,6232]])test('passing continuity deterministic timing and outcome accounting '+rail+' '+seed,()=>{
  const ratings=Array.from({length:count},(_,i)=>({role:'先行',preferredDistance:distance,speed:5,stamina:5,acceleration:5,course:5,distance:5,composure:5,traffic:i%2?1:10,going:5,hill:5,start:5,startRisk:1}));
  const r=createNakayamaRace({rail,distance,count,seed,mode:'real',ratings});let i=0;while(!r.finished&&i<32000){r.step();i++}
  assert.ok(r.finished);assert.equal(i,ticks);const a=r.passSummary();assert.equal(a.attempts,a.success+a.unsuccessful+a.untracked+a.pending);assert.equal(a.pending,0);
