@@ -12,7 +12,8 @@ export function passingOuterLimit(activePlan,fieldCenterAt,distance,width){
  return width/2-futureWidth+2.0;
 }
 export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
- const {THREE,activePlan,fieldCenterAt,fourHorseInnerLane,cornerPacePenalty,cornerPathFactor,cornerDataAt,EIGHTEEN_PACE_PROFILES,balanceWeights,raceFlowAtStart,launchAssist=false,FOUR_INWARD_RATE,FOUR_MAX_LATERAL_PER_FORWARD,EIGHTEEN_SPACING_FROM,EIGHTEEN_MIN_ROLL_BASE}=context;
+ const {THREE,activePlan,fieldCenterAt,fourHorseInnerLane,cornerPacePenalty,cornerPathFactor,cornerDataAt,EIGHTEEN_PACE_PROFILES,balanceWeights,raceFlowAtStart,launchAssist=false,finalStraightLength=310,FOUR_INWARD_RATE,FOUR_MAX_LATERAL_PER_FORWARD,EIGHTEEN_SPACING_FROM,EIGHTEEN_MIN_ROLL_BASE}=context;
+ const finalStraight=activePlan.distance-h.distance<=finalStraightLength;
  const width=fieldCenterAt(activePlan,h.distance).width;
  const inner=fourHorseInnerLane(width);
  const lateralRate=FOUR_INWARD_RATE*(.68+.32*THREE.MathUtils.clamp(h.distance/15,0,1));
@@ -165,12 +166,12 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
   // Require sustained obstruction by a specific slower horse directly ahead.
   // Merely detecting congestion somewhere in the pack is insufficient.
   const blockingHorse=snapshot.filter(o=>o.idx!==h.idx&&!o.finished&&
-   o.distance-h.distance>2.2&&o.distance-h.distance<18&&
-   Math.abs(o.lane-h.lane)<2.15&&
+   o.distance-h.distance>2.2&&o.distance-h.distance<(finalStraight?24:18)&&
+   Math.abs(o.lane+(width-fieldCenterAt(activePlan,o.distance).width)*.5-h.lane)<2.15&&
    targetSpeed/cornerPathFactor(h.distance,h.lane)>o.speed+.22)
    .sort((a,b)=>a.distance-b.distance)[0];
-  const outsideAllowed=Boolean(blockingHorse)&&!(blockingHorse.idx===h.failedPassOpponentIdx&&h.distance<(h.failedPassRetryDistance||0))&&h.blockedFor>=THREE.MathUtils.clamp(
-    .55-((h.raceProfile?.trafficAbility??5)-5)*.085*balanceWeights.traffic,.40,1.12)&&
+  const outsideAllowed=Boolean(blockingHorse)&&(finalStraight||targetSpeed/cornerPathFactor(h.distance,h.lane)>blockingHorse.speed+.65)&&!(blockingHorse.idx===h.failedPassOpponentIdx&&h.distance<(h.failedPassRetryDistance||0))&&h.blockedFor>=THREE.MathUtils.clamp(
+    (finalStraight?.45:1.05)-((h.raceProfile?.trafficAbility??5)-5)*.085*balanceWeights.traffic,finalStraight?.30:.75,finalStraight?1.02:1.62)&&
    h.distance>125&&h.distance<activePlan.distance-25;
   const congestionAt=destination=>snapshot.reduce((total,o)=>{
    if(o.idx===h.idx||o.finished)return total;
@@ -212,7 +213,7 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
    // A passing manoeuvre, inside or outside, needs an identified slower horse.
    if(!blockingHorse||benefit<.16)return null;
    const isInside=destination>railHoldingLane;
-   if(!isInside&&(!outsideAllowed||benefit<.24))return null;
+   if(!isInside&&(!outsideAllowed||benefit<(finalStraight?.20:.50)))return null;
    const bendPreference=THREE.MathUtils.clamp(bend.kappa*105,0,1);
    const score=benefit+
     (isInside?.24:0)+(isInside?.70:-.12)*bendPreference-
@@ -221,7 +222,8 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
   }).filter(Boolean).sort((a,b)=>b.score-a.score);
   // Prefer the inside in the score, but do not commit to an inferior
   // inside route solely because it exists. Outside still requires a blocker.
-  const chosen=choices[0];
+  // Before the home straight, take a viable inside pass first.
+  const chosen=finalStraight?choices[0]:(choices.find(c=>c.isInside)||choices[0]);
   if(chosen){
    const {destination}=chosen;
    h.passGoal=destination;h.passSteerOpponentIdx=blockingHorse?.idx??null;h.passUntil=h.distance+42;
