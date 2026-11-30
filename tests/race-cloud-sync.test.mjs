@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {stable,validPayload,syncDecision,validRacePreset,validRaceArchive,makeRacePreset,saveRacePreset,restoreRacePreset,RACE_ARCHIVE_LIMIT} from '../race-cloud-sync.mjs';
+import {stable,validPayload,canAutoReceiveInitial,syncDecision,validRacePreset,validRaceArchive,makeRacePreset,saveRacePreset,restoreRacePreset,RACE_ARCHIVE_LIMIT} from '../race-cloud-sync.mjs';
 const sample=()=>({version:1,library:{version:1,nextId:18,lineup:Array.from({length:18},(_,i)=>i),horses:Array.from({length:18},(_,id)=>({id,name:'馬'+id,ability:{speed:5}}))},settings:{distance:2400,weather:'sunny'}});
 test('payload validates, and duplicate identities, bad lineup, bad names and oversize library are rejected',()=>{
  assert.ok(validPayload(sample()));let p=sample();p.library.horses[1].id=0;assert.ok(!validPayload(p));
@@ -114,4 +114,19 @@ test('start risk persists in race snapshots and cloud payload, with legacy compa
  assert.ok(!validPayload(p));p.library.horses[0].ability.startRisk=1;
  p.settings.raceArchive.races[0].horses[0].ability.startRisk=0;
  assert.ok(!validPayload(p));
+});
+
+import {defaultHorseAbility} from '../race-runner-profile.mjs';
+test('initial automatic receive only replaces pristine sample horses, never prior-account or edited data',()=>{
+ const p=sample();p.library.horses.forEach(h=>{h.name='試験馬'+(h.id+1);h.ability=defaultHorseAbility(h.id)});
+ const remote=structuredClone(p);remote.library.horses[0].name='登録馬';
+ assert.ok(canAutoReceiveInitial(null,p,remote,defaultHorseAbility));
+ assert.ok(!canAutoReceiveInitial({uid:'previous'},p,remote,defaultHorseAbility));
+ assert.ok(!canAutoReceiveInitial(null,p,p,defaultHorseAbility));
+ for(const edit of [x=>x.library.horses[0].name='編集馬',x=>x.library.horses[0].ability.speed=6,x=>x.library.lineup.reverse(),x=>x.library.horses[0].appearance={coat:'bay',size:'standard',gear:0},x=>{x.library.horses.push({id:18,name:'控え馬',ability:null});x.library.nextId=19}]){
+  const local=structuredClone(p);edit(local);assert.ok(!canAutoReceiveInitial(null,local,remote,defaultHorseAbility));
+ }
+ const saved=structuredClone(p);saved.settings={...saved.settings,going:'good',weather:'sunny',distance:2400,flowMode:'standard',flowSeed:1};saved.settings.raceArchive=saveRacePreset(emptyArchive(),makeRacePreset('saved','保存レース',saved));
+ assert.ok(!canAutoReceiveInitial(null,saved,remote,defaultHorseAbility));
+ assert.ok(!canAutoReceiveInitial(null,p,remote,()=>null));
 });

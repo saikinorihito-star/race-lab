@@ -85,6 +85,14 @@ export function validPayload(p){
   typeof h.name==='string'&&h.name.trim().length>0&&h.name.length<=24&&
   validAppearance(h.appearance)&&(h.ability===null||typeof h.ability==='object'&&!Array.isArray(h.ability)&&validStartRisk(h.ability)))&&l.lineup.every(i=>ids.includes(i));
 }
+// Only an untouched sample registry may opt into initial automatic receive.
+export function canAutoReceiveInitial(binding,local,remote,defaultAbility){
+ if(binding!==null||!validPayload(local)||!validPayload(remote)||typeof defaultAbility!=='function')return false;
+ const l=local.library;
+ if(l.nextId!==18||l.horses.length!==18||!l.lineup.every((id,i)=>id===i)||local.settings.raceArchive?.races.length)return false;
+ if(!l.horses.every(h=>h.name==='試験馬'+(h.id+1)&&!h.appearance&&h.ability&&stable(h.ability)===stable(defaultAbility(h.id))))return false;
+ return remote.library.horses.some(h=>h.name!=='試験馬'+(h.id+1));
+}
 export function syncDecision(binding,uid,local,remote){
  if(!binding||binding.uid!==uid||!Number.isSafeInteger(binding.revision)||typeof binding.base!=='string')return 'setup';
  const localChanged=stable(local)!==binding.base;
@@ -170,7 +178,7 @@ async function syncFetch(input,init={}){
  try{return await fetch(input,{...init,signal:controller.signal})}
  finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
 }
-export async function startPrivateSync({capture,restore,safe,status,ui,applyAppearance}){
+export async function startPrivateSync({capture,restore,safe,status,ui,applyAppearance,defaultAbility}){
  let client=null,busy=false,user=null,latest=null,queuedRefresh=false;
  const say=t=>status.textContent=t;
  const finish=()=>{
@@ -237,6 +245,7 @@ export async function startPrivateSync({capture,restore,safe,status,ui,applyAppe
    // Never replace or upload an unseen local edit while a request was in flight.
    if(stable(capture())!==stable(local)){say('編集中：次回の同期で反映します');return}
    let binding=readBinding();
+   const priorBinding=binding;
    if(binding?.uid!==user.id)binding=null;
    // Automatic targeted transfer works even if ordinary full-snapshot sync is
    // blocked by differing race settings. Explicit send/receive retain old semantics.
@@ -286,6 +295,12 @@ export async function startPrivateSync({capture,restore,safe,status,ui,applyAppe
      if(stable(merged)!==stable(local))receive(local,saved);
      return;
     }
+   }
+   if(decision==='setup'&&remote&&mode!=='send'&&mode!=='receive'&&
+      localStorage.getItem(BIND)===null&&canAutoReceiveInitial(priorBinding,local,remote.payload,defaultAbility)){
+    if(!safe()){say('初回受信を保留：発馬機に戻り、編集中の項目を保存してください。');return}
+    say('初回同期：クラウドの登録馬を受信しています…');
+    receive(local,remote);return;
    }
    if(decision==='setup'||decision==='conflict'){
     show(true,true);
@@ -337,5 +352,6 @@ export async function startPrivateSync({capture,restore,safe,status,ui,applyAppe
  // Do not make a network request on every animation frame.
  setInterval(()=>tick(),12000);
  window.addEventListener('focus',()=>tick());
+ window.addEventListener('pageshow',()=>tick());
  await tick();
 }
