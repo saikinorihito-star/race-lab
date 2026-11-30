@@ -9,3 +9,7 @@ export function setMixerTimeIfChanged(mixer,time){
 export function frameDeltaAfterVisibility(previous,current,limit,reset=false){
  return reset?0:Math.min(limit,Math.max(0,(current-previous)/1000));
 }
+
+// Stable drawing-buffer budget; never resize it dynamically during playback.
+export function raceDefaultDpr(venue,mobile){return venue==='tokyo'?(mobile?1.65:2.0):(mobile?1.4:1.7);}
+export function raceOverlayInterval(mobile){return mobile?33:16;}
