@@ -89,7 +89,7 @@ import {readTokyoSettings,readTokyoEntrants,nextRaceSeed,loadNakayamaLineup,save
 import {readRegistry,updateRegistry} from './race-horse-registry.mjs?v=1';
 import {normalizeHorseAbility,defaultHorseAbility,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS} from './race-runner-profile.mjs?v=1';
 import {passAuditText} from './race-pass-audit.mjs?v=1';
-import {createNakayamaRace,startCapacity,trialFieldCounts,officialFieldCapacity,TICK as RACE_TICK} from './nakayama-race-engine.mjs?v=15';
+import {createNakayamaRace,startCapacity,trialFieldCounts,officialFieldCapacity,TICK as RACE_TICK} from './nakayama-race-engine.mjs?v=16';
 import {createRaceVisionSystem} from './turf-vision-race.mjs?v=1';
 import {createNakayamaScenery,STAND} from './nakayama-scenery.mjs?v=2';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
@@ -204,7 +204,7 @@ function syncFieldCount(){
  else if(!allowed.includes(Number(requested)))select.value=String(allowed.filter(n=>n<=Number(requested)).at(-1)??1);
  const count=select.value==='full'?official:Number(select.value);$('lane').disabled=count>1;$('risk').disabled=count>1;
  $('raceOrder').hidden=count===1;
- $('fieldStatus').textContent=(count===1?'1頭コース確認':count+'頭レース')+'｜JRA2026上限 '+official+'頭｜試走上限 '+capacity+'頭'+(allowed.includes(official)?'｜公式頭数を選択可':'｜公式頭数は未検証')+(count>official?'｜負荷試験（実際の上限超過）':'')+'｜東京共通観戦画面 v1';
+ $('fieldStatus').textContent=(count===1?'1頭コース確認':count+'頭レース')+'｜JRA2026上限 '+official+'頭｜試走上限 '+capacity+'頭'+(allowed.includes(official)?'｜公式頭数を選択可':'｜公式頭数は未検証')+(count>official?'｜負荷試験（実際の上限超過）':'')+'｜東京共通観戦画面・進路維持 v2';
 }
 const EDIT_LABELS={speed:'スピード',stamina:'スタミナ',acceleration:'瞬発力',course:'コース適性',distance:'距離適性',composure:'折り合い',traffic:'馬群対応力',going:'馬場状態適性',hill:'坂適性',start:'スタート能力',startRisk:'出遅れやすさ'};
 const editKeys=[...HORSE_ABILITY_KEYS,'startRisk'];let editorSnapshot=null,editorDirty=false,editorChoice='';
@@ -646,7 +646,7 @@ $('relief').onchange=()=>{relief=Number($('relief').value);rebuild();positionGat
 $('lane').onchange=()=>{lane=$('lane').value==='center'?'center':Number($('lane').value);rebuildRun()};
 $('risk').onchange=rebuildRun;$('seed').onchange=rebuildRun;$('fieldCount').onchange=reset;
 for(const id of ['raceFlowMode','racePaceMode','raceGoing'])$(id).onchange=reset;
-$('venueTokyo').onclick=()=>{if(editorDirty){alert('編集中の馬を保存するか、再読み込みして変更を破棄してください。');return;}if(elapsed>0&&!confirm('現在のレースを終了して東京競馬場に切り替えますか？'))return;location.href='./tokyo-turf-a-elevation-rebuild.html?relief=3&model=design01&group=18&v=pass1';};
+$('venueTokyo').onclick=()=>{if(editorDirty){alert('編集中の馬を保存するか、再読み込みして変更を破棄してください。');return;}if(elapsed>0&&!confirm('現在のレースを終了して東京競馬場に切り替えますか？'))return;location.href='./tokyo-turf-a-elevation-rebuild.html?relief=3&model=design01&group=18&v=pass2';};
 for(const name of ['broadcast','overhead','angle','stand','follow','front','rear'])$(name).onclick=()=>{setView(name);updateHorse()};
 $('play').onclick=()=>{if(!modelReady||!run)return;if(multiRace?multiRace.finished:elapsed>=run.duration)reset();if(!playing&&elapsed===0&&multiRace&&['real','chaos'].includes($('raceFlowMode').value)){$('seed').value=String(nextRaceSeed($('seed').value));newMultiRace();positionGate();}playing=!playing;$('play').textContent=playing?'一時停止':'再開'};
 $('reset').onclick=reset;
