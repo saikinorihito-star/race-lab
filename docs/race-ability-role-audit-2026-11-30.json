@@ -1,0 +1,310 @@
+{
+  "baseline": "20c0ce046ca918e918bf88df118ef1957100bc25",
+  "method": "same gate, seed, identity, paired complementary ability assignment, all other inputs fixed; opponents' tested ability also changes",
+  "ability": [
+    {
+      "key": "speed",
+      "distance": 1600,
+      "going": "good",
+      "pace": "auto",
+      "seed": 47,
+      "count": 8,
+      "races": 2,
+      "meanRankGain": 0.25,
+      "meanTimeGain": 0.07451845834035353,
+      "meanTrafficGain": -3.2187499999997287,
+      "meanStartDelayGain": 0,
+      "improved": 4,
+      "worse": 3,
+      "highWins": 2,
+      "lowWins": 0
+    },
+    {
+      "key": "stamina",
+      "distance": 2500,
+      "going": "good",
+      "pace": "auto",
+      "seed": 47,
+      "count": 8,
+      "races": 2,
+      "meanRankGain": 4,
+      "meanTimeGain": 11.432928699668889,
+      "meanTrafficGain": -20.84374999999877,
+      "meanStartDelayGain": 0,
+      "improved": 8,
+      "worse": 0,
+      "highWins": 2,
+      "lowWins": 0
+    },
+    {
+      "key": "acceleration",
+      "distance": 1600,
+      "going": "good",
+      "pace": "auto",
+      "seed": 47,
+      "count": 8,
+      "races": 2,
+      "meanRankGain": 0.5,
+      "meanTimeGain": 0.23729545105793193,
+      "meanTrafficGain": -3.1270833333332226,
+      "meanStartDelayGain": 0,
+      "improved": 4,
+      "worse": 4,
+      "highWins": 1,
+      "lowWins": 1
+    },
+    {
+      "key": "course",
+      "distance": 2000,
+      "going": "good",
+      "pace": "auto",
+      "seed": 47,
+      "count": 8,
+      "races": 2,
+      "meanRankGain": 0.5,
+      "meanTimeGain": -0.2279526358527697,
+      "meanTrafficGain": 8.533333333333195,
+      "meanStartDelayGain": 0,
+      "improved": 2,
+      "worse": 1,
+      "highWins": 1,
+      "lowWins": 1
+    },
+    {
+      "key": "distance",
+      "distance": 2500,
+      "going": "good",
+      "pace": "auto",
+      "seed": 47,
+      "count": 8,
+      "races": 2,
+      "meanRankGain": 2.75,
+      "meanTimeGain": 0.5947964354308262,
+      "meanTrafficGain": 15.608333333332748,
+      "meanStartDelayGain": 0,
+      "improved": 7,
+      "worse": 1,
+      "highWins": 2,
+      "lowWins": 0
+    },
+    {
+      "key": "composure",
+      "distance": 2000,
+      "going": "good",
+      "pace": "high",
+      "seed": 47,
+      "count": 8,
+      "races": 2,
+      "meanRankGain": 1.25,
+      "meanTimeGain": 1.1144702194564928,
+      "meanTrafficGain": 4.229166666666586,
+      "meanStartDelayGain": 0,
+      "improved": 5,
+      "worse": 0,
+      "highWins": 2,
+      "lowWins": 0
+    },
+    {
+      "key": "traffic",
+      "distance": 2000,
+      "going": "good",
+      "pace": "auto",
+      "seed": 47,
+      "count": 8,
+      "races": 2,
+      "meanRankGain": 1.25,
+      "meanTimeGain": 0.33567005507774894,
+      "meanTrafficGain": 15.243749999999313,
+      "meanStartDelayGain": 0,
+      "improved": 5,
+      "worse": 2,
+      "highWins": 1,
+      "lowWins": 1
+    },
+    {
+      "key": "going",
+      "distance": 2000,
+      "going": "heavy",
+      "pace": "auto",
+      "seed": 47,
+      "count": 8,
+      "races": 2,
+      "meanRankGain": -0.5,
+      "meanTimeGain": -0.20852267780560219,
+      "meanTrafficGain": -4.9208333333328635,
+      "meanStartDelayGain": 0,
+      "improved": 2,
+      "worse": 4,
+      "highWins": 1,
+      "lowWins": 1
+    },
+    {
+      "key": "hill",
+      "distance": 2000,
+      "going": "good",
+      "pace": "auto",
+      "seed": 47,
+      "count": 8,
+      "races": 2,
+      "meanRankGain": 1.25,
+      "meanTimeGain": 0.31591733378604303,
+      "meanTrafficGain": 23.91458333333228,
+      "meanStartDelayGain": 0,
+      "improved": 5,
+      "worse": 0,
+      "highWins": 1,
+      "lowWins": 1
+    },
+    {
+      "key": "start",
+      "distance": 1600,
+      "going": "good",
+      "pace": "auto",
+      "seed": 47,
+      "count": 8,
+      "races": 2,
+      "meanRankGain": -1.75,
+      "meanTimeGain": -0.18654907709702506,
+      "meanTrafficGain": 12.320833333332907,
+      "meanStartDelayGain": 0.13541666666666666,
+      "improved": 0,
+      "worse": 7,
+      "highWins": 0,
+      "lowWins": 2
+    }
+  ],
+  "rolePace": [
+    {
+      "pace": "slow",
+      "seed": 83,
+      "distance": 2000,
+      "count": 10,
+      "races": 2,
+      "roles": {
+        "逃げ": {
+          "n": 4,
+          "rankSum": 25,
+          "wins": 0,
+          "top3": 0,
+          "meanRank": 6.25
+        },
+        "先行": {
+          "n": 4,
+          "rankSum": 19,
+          "wins": 0,
+          "top3": 2,
+          "meanRank": 4.75
+        },
+        "中団": {
+          "n": 4,
+          "rankSum": 15,
+          "wins": 1,
+          "top3": 2,
+          "meanRank": 3.75
+        },
+        "差し": {
+          "n": 4,
+          "rankSum": 29,
+          "wins": 0,
+          "top3": 0,
+          "meanRank": 7.25
+        },
+        "追込": {
+          "n": 4,
+          "rankSum": 22,
+          "wins": 1,
+          "top3": 2,
+          "meanRank": 5.5
+        }
+      }
+    },
+    {
+      "pace": "middle",
+      "seed": 83,
+      "distance": 2000,
+      "count": 10,
+      "races": 2,
+      "roles": {
+        "逃げ": {
+          "n": 4,
+          "rankSum": 29,
+          "wins": 0,
+          "top3": 0,
+          "meanRank": 7.25
+        },
+        "先行": {
+          "n": 4,
+          "rankSum": 25,
+          "wins": 0,
+          "top3": 0,
+          "meanRank": 6.25
+        },
+        "中団": {
+          "n": 4,
+          "rankSum": 18,
+          "wins": 0,
+          "top3": 2,
+          "meanRank": 4.5
+        },
+        "差し": {
+          "n": 4,
+          "rankSum": 22,
+          "wins": 1,
+          "top3": 2,
+          "meanRank": 5.5
+        },
+        "追込": {
+          "n": 4,
+          "rankSum": 16,
+          "wins": 1,
+          "top3": 2,
+          "meanRank": 4
+        }
+      }
+    },
+    {
+      "pace": "high",
+      "seed": 83,
+      "distance": 2000,
+      "count": 10,
+      "races": 2,
+      "roles": {
+        "逃げ": {
+          "n": 4,
+          "rankSum": 36,
+          "wins": 0,
+          "top3": 0,
+          "meanRank": 9
+        },
+        "先行": {
+          "n": 4,
+          "rankSum": 25,
+          "wins": 0,
+          "top3": 1,
+          "meanRank": 6.25
+        },
+        "中団": {
+          "n": 4,
+          "rankSum": 22,
+          "wins": 0,
+          "top3": 0,
+          "meanRank": 5.5
+        },
+        "差し": {
+          "n": 4,
+          "rankSum": 15,
+          "wins": 1,
+          "top3": 2,
+          "meanRank": 3.75
+        },
+        "追込": {
+          "n": 4,
+          "rankSum": 12,
+          "wins": 1,
+          "top3": 3,
+          "meanRank": 3
+        }
+      }
+    }
+  ]
+}
