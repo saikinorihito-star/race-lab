@@ -10,15 +10,9 @@ function officialBroadcastStage(remaining,progress,straight=525.9){
  return {id:'finish',label:'ゴール・決勝線',fov:32};
 }
 export function officialOpeningFormationWide(progress,horses){
- // Start closeups approximately one second earlier: current leader speed
- // converted to metres, clamped for realistic opening acceleration.
- const speed=horses?.[0]?.speed;
- const oneSecondDistance=Number.isFinite(speed)&&speed>10?
-  Math.max(12,Math.min(20,speed)):16;
- if(progress<70-oneSecondDistance)return true;
- if(progress>=145-oneSecondDistance||!horses||horses.length<4)return false;
- const lanes=horses.map(h=>h.lane).filter(Number.isFinite);
- return lanes.length>=4&&Math.max(...lanes)-Math.min(...lanes)>11;
+ // Preserve the gate and initial break, then let the leaders take over
+ // even while the field is still spread across the starting lanes.
+ return progress<36;
 }
 export function planRaceBroadcast({distance,straight=525.9,leadDistance,lead,horses}){
  const context={horses};const remaining=distance-leadDistance;
@@ -35,9 +29,10 @@ export function planRaceBroadcast({distance,straight=525.9,leadDistance,lead,hor
  const cycle=Math.floor(Math.max(0,leadDistance-69)/100)%12;
  const finalLeader=remaining<=400;
  const forming=!finalLeader&&officialOpeningFormationWide(leadDistance,ranked);
- const focusType=finalLeader?'lead':forming?'opening':stageShot.id==='gate'?'gate':
+ const openingLead=!finalLeader&&!forming&&leadDistance<230;
+ const focusType=finalLeader?'lead':forming?'opening':openingLead?'lead':stageShot.id==='gate'?'gate':
   ['lead','midPack','tailPack','wide','third','frontPack','side','sidePack','horseEye','midPack','frontPack','tailPack'][cycle];
- // Only two of the twelve normal slots prioritize the leaders.
+ // After the dedicated opening leader shot, retain the normal editorial slots.
  // Preserve all requested angles while assigning different groups to them.
  const selected=forming||focusType==='wide'?ranked:
   focusType==='lead'?(finalLeader?[leader]:ranked.slice(0,Math.min(3,ranked.length))):
@@ -87,7 +82,7 @@ export function planRaceBroadcast({distance,straight=525.9,leadDistance,lead,hor
   focusType==='sidePack'?47:focusType==='frontPack'?38:
   focusType==='side'?31:focusType==='horseEye'?27:
   focusType==='third'?32:30;
- const caption=finalLeader?'残り400m〜ゴール・先頭馬追走':forming?'スタート〜隊列形成・全'+ranked.length+'頭':
+ const caption=finalLeader?'残り400m〜ゴール・先頭馬追走':forming?'スタート・全'+ranked.length+'頭':openingLead?'序盤・先頭3頭を追走':
   focusType==='gate'?'ゲート・発走':
   focusType==='lead'?'先頭集団・低い斜め前':
   focusType==='midPack'?'中団馬群・5〜9番手を追走':
@@ -97,5 +92,5 @@ export function planRaceBroadcast({distance,straight=525.9,leadDistance,lead,hor
   focusType==='frontPack'?'中団馬群・斜め前から隊列を映す':
   focusType==='sidePack'?'後方馬群・低い真横の追走映像':
   focusType==='horseEye'?'中団・馬の目線':'馬群全景';
- return {ranked,leader,third,selected,focusType,forming,finalLeader,outside,height,ahead,fov,frontOblique,maxDistance,shotId:finalLeader?'final-lead':forming?'opening-wide':stageShot.id+'-'+focusType,label:caption+'｜先頭 '+leader.number+'番 ／ 3番手 '+third.number+'番'};
+ return {ranked,leader,third,selected,focusType,forming,finalLeader,outside,height,ahead,fov,frontOblique,maxDistance,shotId:finalLeader?'final-lead':forming?'opening-wide':openingLead?'opening-lead':stageShot.id+'-'+focusType,label:caption+'｜先頭 '+leader.number+'番 ／ 3番手 '+third.number+'番'};
 }
