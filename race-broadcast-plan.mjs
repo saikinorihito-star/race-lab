@@ -110,10 +110,9 @@ export function planRaceBroadcast({distance,straight=525.9,leadDistance,lead,hor
  return {ranked,leader,third,selected,focusType,groupShot,forming,finalLeader,outside,height,ahead,fov,frontOblique,maxDistance,shotId:finalLeader?'final-lead':forming?'opening-wide':openingLead||(!auxiliary&&slot===0)?'opening-lead':'field-'+slot+'-'+focusType,label:caption+'｜先頭 '+leader.number+'番 ／ 3番手 '+third.number+'番'};
 }
 
-// The finish camera is fixed on the OUTER extension of the goal line.
-// Pan toward the leading pack on approach; lock to the goal plane for the
-// crossing, and keep the same view for the remaining finishers.
-export const FINISH_CAMERA_START=45;
+// Finish coverage: blend the moving close-up into the fixed exterior goal-plane
+// camera over the approach, then pan without translating the camera at the line.
+export const FINISH_CAMERA_START=45, FINISH_CAMERA_LOCK=8;
 export function finishCameraActive(distance,leadDistance){
  return Number.isFinite(distance)&&Number.isFinite(leadDistance)&&distance-leadDistance<=FINISH_CAMERA_START;
 }
@@ -121,15 +120,44 @@ export function finishCameraPose({goal,tangent,width,aspect=1,remaining,outerSig
  const len=Math.hypot(tangent.x,tangent.z);
  if(!len||!(width>0)||![goal.x,goal.y,goal.z,remaining,aspect].every(Number.isFinite))throw Error('invalid finish geometry');
  const tx=tangent.x/len,tz=tangent.z/len,ox=-tz*outerSign,oz=tx*outerSign;
- // Keep the nearest lane in view on portrait as well as desktop screens.
- const a=Math.max(.3,aspect),margin=Math.max(18,9/(a*Math.tan(50*Math.PI/180)));
- const radius=width/2+margin;
- // Inherit the actual preceding broadcast height; keep the fixed goal-plane position.
- const eye={x:goal.x+ox*radius,y:Number.isFinite(eyeY)?eyeY:goal.y+5.5,z:goal.z+oz*radius};
- const pan=Math.max(-FINISH_CAMERA_START,Math.min(0,6-remaining));
- const target={x:goal.x+tx*pan,y:goal.y+1.6,z:goal.z+tz*pan};
- const fov=Math.max(42,Math.min(100,2*Math.atan(9/(margin*a))*180/Math.PI));
+ const a=Math.max(.3,aspect),radius=width/2+8.5;
+ const eye={x:goal.x+ox*radius,y:Number.isFinite(eyeY)?eyeY:goal.y+3.15,z:goal.z+oz*radius};
+ const r=Math.max(0,Math.min(FINISH_CAMERA_START,remaining));
+ const pan=-(r>=6?r:r*r*(12-r)/36)||0;
+ const target={x:goal.x+tx*pan,y:goal.y+1.55,z:goal.z+tz*pan};
+ // Match the preceding 8.5m/15.5m/40-degree close shot at a typical
+ // inner-side leader; retain at least 7.6m horizontal span on narrow screens.
+ const halfSpan=Math.max(Math.hypot(8.5,15.5)*Math.tan(20*Math.PI/180),3.8/a);
+ const fov=Math.max(18,Math.min(85,2*Math.atan(halfSpan/(radius+width*.22))*180/Math.PI));
  return {eye,target,fov,pan};
+}
+const finishSmooth=u=>u*u*u*(u*(u*6-15)+10);
+export function finishCameraEntry(tracking,previous,remaining){
+ if(!previous||remaining<=FINISH_CAMERA_LOCK+4||remaining>FINISH_CAMERA_START)return null;
+ const diff=(a,b)=>({x:a.x-b.x,y:a.y-b.y,z:a.z-b.z});
+ // Ignore an unrelated camera after a seek or a manual view change.
+ if(Math.hypot(previous.eye.x-tracking.eye.x,previous.eye.z-tracking.eye.z)>12)return null;
+ return {remaining,eyeOffset:diff(previous.eye,tracking.eye),targetOffset:diff(previous.target,tracking.target),fovOffset:previous.fov-tracking.fov};
+}
+export function blendFinishCameraPose({tracking,fixed,remaining,entry=null}){
+ const start=entry?.remaining??FINISH_CAMERA_START;
+ const u=Math.max(0,Math.min(1,(start-remaining)/(start-FINISH_CAMERA_LOCK)));
+ const w=finishSmooth(u);
+ if(u>=1)return {...fixed,blend:1};
+ const mix=(a,b,offset)=>({x:a.x+(offset?.x||0)*(1-w),y:a.y+(offset?.y||0)*(1-w),z:a.z+(offset?.z||0)*(1-w)});
+ const lerp=(a,b)=>({x:a.x+(b.x-a.x)*w,y:a.y+(b.y-a.y)*w,z:a.z+(b.z-a.z)*w});
+ const eye=lerp(mix(tracking.eye,fixed.eye,entry?.eyeOffset),fixed.eye);
+ const target=lerp(mix(tracking.target,fixed.target,entry?.targetOffset),fixed.target);
+ eye.y=fixed.eye.y;
+ // Blend focal length in tangent space; compensate for the changing distance
+ // so the leader does not abruptly become smaller at the handoff.
+ const trackFov=tracking.fov+(entry?.fovOffset||0)*(1-w);
+ const depth=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+ const trackSpan=depth(tracking.eye,tracking.target)*Math.tan(trackFov*Math.PI/360);
+ const fixedSpan=depth(fixed.eye,fixed.target)*Math.tan(fixed.fov*Math.PI/360);
+ const span=trackSpan+(fixedSpan-trackSpan)*w;
+ const fov=u===0&&entry?trackFov:Math.max(18,Math.min(85,2*Math.atan(span/Math.max(.1,depth(eye,target)))*180/Math.PI));
+ return {eye,target,fov,pan:fixed.pan,blend:w};
 }
 export function finishCameraWinner(horses){
  const finishers=horses.filter(h=>h.finished&&Number.isFinite(h.finishTime)).sort((a,b)=>a.finishTime-b.finishTime||a.number-b.number);
