@@ -2,6 +2,7 @@
 // Extracted from the approved implementations without retuning.
 // Geometry, race session, and legacy small-field adapters are supplied by callers.
 import {raceTacticalContext,tacticalRaceTarget,tacticalEnergyCost} from './race-tactics-balance-v6.mjs?v=3';
+import {recordPassDecision,updatePassAudit} from './race-pass-audit.mjs?v=1';
 export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
  const {THREE,activePlan,fieldCenterAt,fourHorseInnerLane,cornerPacePenalty,cornerPathFactor,cornerDataAt,EIGHTEEN_PACE_PROFILES,balanceWeights,raceFlowAtStart,launchAssist=false,FOUR_INWARD_RATE,FOUR_MAX_LATERAL_PER_FORWARD,EIGHTEEN_SPACING_FROM,EIGHTEEN_MIN_ROLL_BASE}=context;
  const width=fieldCenterAt(activePlan,h.distance).width;
@@ -211,6 +212,7 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
    const {destination}=chosen;
    h.passGoal=destination;h.passUntil=h.distance+42;
    h.passCooldown=h.distance+THREE.MathUtils.clamp((activePlan.distance>=2600?52:32)-skill*3,18,70);
+   recordPassDecision(h,blockingHorse,destination>railHoldingLane);
    h.blockedFor=0;h.passAttempts++;
    if(destination>railHoldingLane){
     h.insidePassAttempts++;
@@ -487,5 +489,5 @@ export function sharedRaceTick(tick,context){
    raceFinished.push(h.number);
   }
  }
- if(isOfficialEighteenTest)captureRaceAnalysis();
+ if(isOfficialEighteenTest){for(const h of raceHorses)updatePassAudit(h,raceHorses);captureRaceAnalysis();}
 }
