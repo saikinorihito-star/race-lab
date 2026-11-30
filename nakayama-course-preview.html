@@ -234,7 +234,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 import {frameIndex,FRAME_COLORS,applyHorseNumber} from './nakayama-horse-number.mjs?v=2';
-import {planRaceBroadcast,leaderCameraAnchor,finishCameraActive,finishCameraPose,finishCameraText} from './race-broadcast-plan.mjs?v=7';
+import {planRaceBroadcast,leaderCameraAnchor,finishCameraActive,finishCameraPose,finishCameraEntry,blendFinishCameraPose,finishCameraText} from './race-broadcast-plan.mjs?v=8';
 import {packMapCoordinates,packMapFrameKey} from './race-watch-pack-map.mjs?v=2';
 import {fetchChampionRun,CHAMPION_NAME} from './race-champion-audio.mjs?v=1';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=5';
@@ -696,9 +696,10 @@ function rebuild(){
 
 }
 let broadcastTarget=null,broadcastShotId='',broadcastCaption='',returnToBroadcastAt=null;
+let finishApproachEntry=null,finishApproachEyeY=null;
 function setView(which){
  const old=mode;mode=which;returnToBroadcastAt=playing&&old==='broadcast'&&['overhead','angle','stand'].includes(which)?elapsed+6:null;
- broadcastTarget=null;broadcastShotId='';broadcastCaption='';camera.fov=48;camera.updateProjectionMatrix();
+ broadcastTarget=null;broadcastShotId='';broadcastCaption='';finishApproachEntry=null;finishApproachEyeY=null;camera.fov=48;camera.updateProjectionMatrix();
  for(const id of ['broadcast','overhead','angle','stand','follow','front','rear'])$(id).classList.toggle('primary',id===which);camera.up.set(0,1,0);orbit.enabled=['overhead','angle','stand'].includes(which);cameraSnap=true;
  if(!orbit.enabled){update();return}
  if(which==='stand'){
@@ -729,17 +730,6 @@ function profile(){
 }
 function broadcastView(dt){
  const horses=multiRace.horses,leadDistance=multiLeadDistance(),lead=multiFocus();
- if(finishCameraActive(route.distance,leadDistance)){
-  const p=routeAt(route,route.distance),outward=p.width/2-1;
-  const goal={x:p.x+p.tz*outward,y:p.y*relief,z:p.z-p.tx*outward};
-  // Nakayama is clockwise: exterior normal is +tz,-tx.
-  const pose=finishCameraPose({goal,tangent:{x:p.tx,z:p.tz},width:p.width,aspect:camera.aspect,remaining:route.distance-leadDistance,outerSign:-1,eyeY:broadcastShotId?camera.position.y:null});
-  camera.position.set(pose.eye.x,pose.eye.y,pose.eye.z);
-  broadcastTarget=new THREE.Vector3(pose.target.x,pose.target.y,pose.target.z);
-  cameraSnap=false;broadcastShotId='finish-line';broadcastCaption='決勝線・固定横カメラ';
-  if(camera.fov!==pose.fov){camera.fov=pose.fov;camera.updateProjectionMatrix()}
-  camera.lookAt(broadcastTarget);return broadcastCaption;
- }
  const plan=planRaceBroadcast({distance:route.distance,straight:SPEC.straight,leadDistance,lead,horses});
  const pool=plan.selected.length?plan.selected:[lead],points=pool.map(h=>multiRace.position(h));
  const target=new THREE.Vector3();
@@ -776,6 +766,24 @@ function broadcastView(dt){
  }else{
   const offset=eye.clone().sub(target);if(offset.length()>plan.maxDistance)eye.copy(target).add(offset.setLength(plan.maxDistance));
  }
+ if(finishCameraActive(route.distance,leadDistance)){
+  const remaining=route.distance-leadDistance,tracking={eye,target,fov:plan.fov};
+  if(broadcastShotId!=='finish-line'||finishApproachEyeY===null){
+   const previous=broadcastShotId==='final-lead'&&!cameraSnap&&broadcastTarget?{eye:camera.position,target:broadcastTarget,fov:camera.fov}:null;
+   finishApproachEntry=finishCameraEntry(tracking,previous,remaining);
+   finishApproachEyeY=finishApproachEntry?camera.position.y:eye.y;
+  }
+  const p=routeAt(route,route.distance),outward=p.width/2-1;
+  const goal={x:p.x+p.tz*outward,y:p.y*relief,z:p.z-p.tx*outward};
+  const fixed=finishCameraPose({goal,tangent:{x:p.tx,z:p.tz},width:p.width,aspect:camera.aspect,remaining,outerSign:-1,eyeY:finishApproachEyeY});
+  const pose=blendFinishCameraPose({tracking,fixed,remaining,entry:finishApproachEntry});
+  camera.position.set(pose.eye.x,pose.eye.y,pose.eye.z);
+  broadcastTarget=new THREE.Vector3(pose.target.x,pose.target.y,pose.target.z);
+  cameraSnap=false;broadcastShotId='finish-line';broadcastCaption=pose.blend<1?'ゴール前・横カメラへ移行 [finish3]':'決勝線・固定横カメラ [finish3]';
+  if(camera.fov!==pose.fov){camera.fov=pose.fov;camera.updateProjectionMatrix()}
+  camera.lookAt(broadcastTarget);return broadcastCaption;
+ }
+ finishApproachEntry=null;finishApproachEyeY=null;
  const cut=broadcastShotId!==plan.shotId;
  if(cameraSnap||cut||!broadcastTarget||dt===0){
   camera.position.copy(eye);broadcastTarget=target.clone();cameraSnap=false;
@@ -837,7 +845,7 @@ function update(){
  if(document.body.classList.contains('n-watch-editing')&&$('profile').clientWidth)profile();
  renderWatch();
 }
-function reset(){playing=false;elapsed=0;travel=0;cameraSnap=true;broadcastTarget=null;broadcastShotId='';returnToBroadcastAt=null;newMultiRace();positionGate();$('play').textContent=modelReady?'スタート':'モデル読込待ち';update()}
+function reset(){playing=false;elapsed=0;travel=0;cameraSnap=true;broadcastTarget=null;broadcastShotId='';finishApproachEntry=null;finishApproachEyeY=null;returnToBroadcastAt=null;newMultiRace();positionGate();$('play').textContent=modelReady?'スタート':'モデル読込待ち';update()}
 function rebuildRun(){
  const seed=Math.max(1,Math.min(999999,Math.floor(Number($('seed').value)||1)));$('seed').value=seed;
  run=buildRun(buildPath(route,lane),{risk:Number($('risk').value),seed});
