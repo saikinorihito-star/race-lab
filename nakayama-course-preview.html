@@ -1172,7 +1172,7 @@ $('watchCameraToggle').onclick=()=>{const p=$('watchCameraPanel');p.hidden=!p.hi
 for(const [id,label] of [['broadcast','自動中継'],['follow','真横'],['front','斜め前'],['rear','後方'],['overhead','上空'],['angle','全景'],['stand','スタンド']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{$(id).click();$('watchCameraPanel').hidden=true;$('raceWatchSlope').hidden=false;$('watchCameraToggle').setAttribute('aria-expanded','false')};$('watchCameraChoices').append(b)}
 $('watchQuality').onchange=()=>{renderer.setPixelRatio(Math.min(devicePixelRatio||1,Number($('watchQuality').value)));resize()};
 
-const savedSettings=readTokyoSettings(localStorage);$('raceFlowMode').value=savedSettings.mode;$('racePaceMode').value=savedSettings.pace;$('raceGoing').value=savedSettings.going;$('seed').value=String(savedSettings.seed);$('speed').value=String(savedSettings.playback);
+const savedSettings=readTokyoSettings(localStorage);$('raceFlowMode').value='real';$('racePaceMode').value=savedSettings.pace;$('raceGoing').value=savedSettings.going;$('seed').value=String(savedSettings.seed);$('speed').value=String(savedSettings.playback);
 const requestedCount=new URLSearchParams(location.search).get('group');if(['full','1','8','10','12','13','14','15','16','18'].includes(requestedCount)){$('fieldCount').value=requestedCount}
 rebuildRun();setView('broadcast');requestAnimationFrame(animate);loadCached();
 mountRaceBatch($('raceBatchPanel'),()=>{

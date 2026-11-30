@@ -6720,7 +6720,8 @@ if(isOfficialEighteenTest){
   if([1400,1600,1800,2000,2300,2400,2500,2600,3400].includes(s.distance))raceSelector.value=String(s.distance);
   if(['sunny','cloudy','rain'].includes(s.weather))setRaceCondition('weather',s.weather);
   if(['good','slightlyHeavy','heavy','bad'].includes(s.going))setRaceCondition('going',s.going);
-  if(['standard','varied','real','chaos'].includes(s.flowMode))raceFlowModeInput.value=s.flowMode;
+  // Every fresh launch starts in Real mode, irrespective of the previously saved mode.
+  raceFlowModeInput.value='real';
   if(['auto','high','middle','slow'].includes(s.paceMode))racePaceModeInput.value=s.paceMode;
   if(Number.isFinite(s.flowSeed))raceFlowSeedInput.value=String(validFlowSeed(s.flowSeed));
   if([1,1.5,2,3].includes(s.playback))setRacePlaybackSpeed(s.playback);
