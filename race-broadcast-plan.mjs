@@ -22,15 +22,18 @@ export function planRaceBroadcast({distance,straight=525.9,leadDistance,lead,hor
   .sort((a,b)=>(b.distance+(b.postDistance||0))-(a.distance+(a.postDistance||0))||a.number-b.number);
  const leader=ranked[0]||lead;
  const third=ranked[Math.min(2,ranked.length-1)]||leader;
- // Longer, stable editorial shots. The rank membership can change but
- // never changes the shot identity, lens or group-camera radius.
- const slot=Math.floor(Math.max(0,leadDistance-230)/180);
- const cycle=slot%4;
+ // Leader-first coverage: 300m following the leaders, then at most 120m
+ // of stable auxiliary coverage. Always return to the leaders between
+ // midfield, rear and whole-field shots. Rank changes never trigger cuts.
+ const offset=Math.max(0,leadDistance-230);
+ const slot=Math.floor(offset/420);
+ const auxiliary=offset%420>=300;
+ const auxiliaryType=['midPack','tailPack','wide'][slot%3];
  const finalLeader=remaining<=400;
  const forming=!finalLeader&&officialOpeningFormationWide(leadDistance,ranked);
  const openingLead=!finalLeader&&!forming&&leadDistance<230;
  const focusType=finalLeader?'lead':forming?'opening':openingLead?'lead':stageShot.id==='gate'?'gate':
-  ['midPack','tailPack','wide','lead'][cycle];
+  auxiliary?auxiliaryType:'lead';
  const groupShot=focusType==='midPack'||focusType==='tailPack';
  // Track a region of the field, not individual runners.
  const selected=forming||focusType==='wide'?ranked:
@@ -87,5 +90,5 @@ export function planRaceBroadcast({distance,straight=525.9,leadDistance,lead,hor
   focusType==='frontPack'?'中団馬群・斜め前から隊列を映す':
   focusType==='sidePack'?'後方馬群・低い真横の追走映像':
   focusType==='horseEye'?'中団・馬の目線':'馬群全景';
- return {ranked,leader,third,selected,focusType,groupShot,forming,finalLeader,outside,height,ahead,fov,frontOblique,maxDistance,shotId:finalLeader?'final-lead':forming?'opening-wide':openingLead?'opening-lead':'field-'+slot+'-'+focusType,label:caption+'｜先頭 '+leader.number+'番 ／ 3番手 '+third.number+'番'};
+ return {ranked,leader,third,selected,focusType,groupShot,forming,finalLeader,outside,height,ahead,fov,frontOblique,maxDistance,shotId:finalLeader?'final-lead':forming?'opening-wide':openingLead||(!auxiliary&&slot===0)?'opening-lead':'field-'+slot+'-'+focusType,label:caption+'｜先頭 '+leader.number+'番 ／ 3番手 '+third.number+'番'};
 }
