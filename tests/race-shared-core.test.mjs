@@ -14,7 +14,7 @@ test('both viewers call the same movement and broadcast modules',()=>{
   assert.match(html,/race-broadcast-plan\.mjs\?v=1/);
  }
  for(const path of ['../tokyo-turf-a-elevation-rebuild.html','../nakayama-race-engine.mjs']){
-  const s=readFileSync(new URL(path,import.meta.url),'utf8');assert.match(s,/race-motion-core\.mjs\?v=2/);assert.match(s,/return sharedSafeStep\(/);assert.match(s,/return sharedRaceTick\(/);
+  const s=readFileSync(new URL(path,import.meta.url),'utf8');assert.match(s,/race-motion-core\.mjs\?v=3/);assert.match(s,/return sharedSafeStep\(/);assert.match(s,/return sharedRaceTick\(/);
  }
 });
 for(const [rail,distance,ticks] of [['A',1200,4801],['A',2500,10643],['B',2600,11106],['C',4000,15885],['C',3200,14007]])test('rail-relative passing deterministic finish tick '+rail+' '+distance,()=>{
