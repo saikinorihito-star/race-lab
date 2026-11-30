@@ -77,15 +77,17 @@ export function createRaceVisionSystem(THREE,{scene,renderer,venue,mobile=false,
   mesh.position.set(-d.width/2+v.x+v.w/2,d.screenBottom+v.y+v.h/2,d.screenZ+.016);mesh.visible=false;group.add(mesh);
   boards.push({p,d,layout,c,background,art,model,mesh});
  }
- let lastPaint=-Infinity,lastKey='',lastVisible=false,feedFailed=false;
+ let lastPaint=-Infinity,lastKey='',lastVisible=false,feedFailed=false,lastFrame=null;
+ const paintedFrames=new Map();
  const frustum=new THREE.Frustum(),matrix=new THREE.Matrix4(),center=new THREE.Vector3(),sphere=new THREE.Sphere();
  function visible(camera){
   camera.updateMatrixWorld();frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-  return boards.some(b=>{if(!b.model.root.visible)return false;
+  return boards.filter(b=>{if(!b.model.root.visible)return false;
    const g=b.model.root,dx=camera.position.x-g.position.x,dz=camera.position.z-g.position.z;
    if(dx*Math.sin(g.rotation.y)+dz*Math.cos(g.rotation.y)<=b.d.screenZ)return false;
    center.copy(g.position);center.y+=b.d.screenY;
-   sphere.center.copy(center);sphere.radius=Math.hypot(b.d.outerWidth/2,b.d.outerHeight/2,b.d.depth/2);return frustum.intersectsSphere(sphere)});
+   center.x+=Math.sin(g.rotation.y)*b.d.screenZ;center.z+=Math.cos(g.rotation.y)*b.d.screenZ;
+   sphere.center.copy(center);sphere.radius=Math.hypot(b.d.width/2,b.d.height/2)+.1;return frustum.intersectsSphere(sphere)});
  }
  function paint(b,state,rank,hasFeed){
   const {c,d,layout}=b,x=c.getContext('2d'),W=c.width,H=c.height,S=W/d.width,T=H/d.height;
@@ -108,28 +110,39 @@ export function createRaceVisionSystem(THREE,{scene,renderer,venue,mobile=false,
   x.fillText(state.phase==='finish'?'FINISH':state.phase==='before'?'START':'残り '+Math.max(0,Math.round(state.remaining||0))+'m',W*.025,H-fh*.5,W*.49);
   x.textAlign='right';x.fillText(monitorTime(state.elapsed),W*.975,H-fh*.5,W*.46);b.background.needsUpdate=true;
  }
+ function paintVisible(inView,frame){
+  let didPaint=false;
+  for(const board of inView)if(paintedFrames.get(board)!==frame){
+   board.mesh.visible=frame.hasFeed;
+   paint(board,frame.state,frame.rank,frame.hasFeed);
+   paintedFrames.set(board,frame);didPaint=true;
+  }
+  return didPaint;
+ }
  function update(time,camera,state,aim){
   const inView=visible(camera);
-  if(!inView){lastVisible=false;return false}
-  const rank=monitorRank(state.horses||[]),key=[state.distance,state.phase,monitorTime(state.elapsed),state.ready,state.remaining,rank.map(h=>h.number+':'+(h.name||'')).join(',')].join('|');
-  const changed=key!==lastKey;
-  if(lastVisible&&(!changed&&!state.playing||time-lastPaint<monitorInterval(state.fps,mobile)&&state.playing))return false;
+  if(!inView.length){lastVisible=false;return false}
+  // Reuse the same frame for a newly visible board without an extra render.
+  if(lastVisible&&state.playing&&time-lastPaint<monitorInterval(state.fps,mobile)&&lastFrame&&state.ready===lastFrame.state.ready&&state.phase===lastFrame.state.phase)return paintVisible(inView,lastFrame);
+  const rank=monitorRank(state.horses||[]),key=JSON.stringify([state.distance,state.phase,monitorTime(state.elapsed),state.ready,state.remaining,state.single,rank.map(h=>[h.number,h.name||''])]);
+  if(lastVisible&&key===lastKey&&!state.playing&&lastFrame)return paintVisible(inView,lastFrame);
   const canFeed=!!target&&!feedFailed&&state.ready&&typeof aim==='function';
   let hasFeed=false;
   if(canFeed){
-   // Only the live render-target planes must be hidden to avoid recursive sampling.
-   // Static housings, rear murals and foundations remain present in both camera passes.
    const oldTarget=renderer.getRenderTarget(),oldVisible=boards.map(b=>b.mesh.visible);
    try{aim(feedCamera);boards.forEach(b=>b.mesh.visible=false);renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,feedCamera);hasFeed=true}
    catch(e){feedFailed=true;console.warn('ターフビジョン映像の描画失敗：順位・時刻表示へ切替',e)}
    finally{renderer.setRenderTarget(oldTarget);boards.forEach((b,i)=>b.mesh.visible=oldVisible[i])}
   }
-  for(const b of boards){b.mesh.visible=hasFeed;paint(b,state,rank,hasFeed)}
+  // Copy displayed fields, not mutable horse objects.
+  lastFrame={state:{distance:state.distance,phase:state.phase,ready:state.ready,remaining:state.remaining,elapsed:state.elapsed,single:state.single},rank:rank.slice(0,5).map(h=>({number:h.number,name:h.name})),hasFeed};
+  paintVisible(inView,lastFrame);
+  if(!hasFeed)for(const board of boards)board.mesh.visible=false;
   lastPaint=time;lastKey=key;lastVisible=true;return true;
  }
  // Initialize boards without a stale/black render target.
  for(const b of boards)paint(b,{phase:'before',elapsed:0,ready:false},[],false);
- function invalidate(){lastPaint=-Infinity;lastKey='';lastVisible=false;feedFailed=false}
+ function invalidate(){lastPaint=-Infinity;lastKey='';lastVisible=false;feedFailed=false;lastFrame=null;paintedFrames.clear();for(const b of boards)b.mesh.visible=false}
  renderer.domElement?.addEventListener('webglcontextrestored',invalidate);
  return {boards,groups,update,invalidate};
 }
