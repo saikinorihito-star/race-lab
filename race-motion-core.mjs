@@ -139,7 +139,9 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
  const clearStep=Math.min(lateralRate*1.22*dt,Math.max(0,distance-h.distance)*.36);
  // Once the opening formation is established, do not chase tiny gaps.
  const inwardRoom=inwardLimit-railHoldingLane;
- const merging=h.distance<310||inwardRoom>=2.35||(openCorridor&&inwardRoom>=1.0)||((h.smoothedSideSpeed??0)>.15&&inwardRoom>=.25);
+ // After formation, ordinary merging is permitted only toward a clear inner rail.
+ // Deliberate passing still has its own target and safety checks below.
+ const merging=h.distance<310||(openCorridor&&(inwardRoom>=1.5||((h.smoothedSideSpeed??0)>.15&&inwardRoom>=.25)));
  let lane=holdingOutside||!merging?railHoldingLane:
   Math.max(railHoldingLane,Math.min(inwardLimit,railHoldingLane+(openCorridor?clearStep:normalStep)));
  // On a bend, a trapped runner checks an inside gap first. If it is not
