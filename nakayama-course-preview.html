@@ -54,8 +54,23 @@ body.n-watch-editing #raceWatchRoster,body.n-watch-editing #raceWatchSlope{displ
 @media(max-height:680px){#watchOverviewFrame{height:48px}.watchHorseRow{height:18px;font-size:10px}}
 
 #watchModelRecovery{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;width:min(360px,calc(100% - 28px));padding:12px;background:#142a32f5;color:white;border:1px solid #73969d;border-radius:10px;box-shadow:0 3px 16px #0009;font-size:13px;line-height:1.5}#watchModelRecovery[hidden]{display:none!important}#watchModelRecovery p{margin:6px 0}#watchModelRecovery .controls{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 0}#watchModelRecovery button{min-height:40px;font-size:12px}#watchModelRecovery button:disabled{opacity:.55}#watchModelDetail{overflow-wrap:anywhere;color:#c3d8db;font-size:11px}
+
+/* Keep the watch controls on an opaque, untransformed CSS surface.
+   iOS standalone status-bar compositing can soften the first row. */
+html:has(body.n-watch),body.n-watch{background:#070b0c}
+body.n-watch #raceWatchHeader{background-color:#070b0c;opacity:1;filter:none;-webkit-backdrop-filter:none;backdrop-filter:none;transform:none;isolation:isolate;text-shadow:none}
+#raceWatchHeader .watchHeadLine,#raceWatchHeader .watchHeadLine>*{opacity:1;filter:none;-webkit-backdrop-filter:none;backdrop-filter:none;transform:none;text-shadow:none;box-shadow:none}
+#raceWatchHeader .watchHeadLine button{background-color:#274653;color:#f2ffff;border:1px solid #71959b;-webkit-appearance:none;appearance:none}
+#raceWatchHeader #watchEditToggle{background-color:#1d2930;border-color:#65777e}
+#watchCourse{font-weight:800;color:#fff}
+#watchRemain{font-weight:750;color:#f5e4ac}
+@media (display-mode:standalone),(display-mode:fullscreen){
+ body.n-watch #raceWatchHeader{padding-top:calc(env(safe-area-inset-top,0px) + 25px)}
+}
+html.ios-standalone body.n-watch #raceWatchHeader{padding-top:calc(env(safe-area-inset-top,0px) + 25px)}
+
 </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.173.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.173.0/examples/jsm/"}}</script></head>
-<body class="n-watch"><main><section id="raceWatchHeader" aria-label="レース観戦操作">
+<body class="n-watch"><script>if(navigator.standalone===true)document.documentElement.classList.add("ios-standalone");</script><main><section id="raceWatchHeader" aria-label="レース観戦操作">
 <div class="watchHeadLine"><strong id="watchCourse">中山 芝A 2500m</strong><button id="watchVenueTokyo" type="button">東京へ</button><span id="watchRemain">残り 2500m</span><button id="watchEditToggle" type="button" aria-expanded="false">⚙ 設定・編集</button></div>
 <div id="watchDockSlot"><button id="watchCameraToggle" type="button" aria-expanded="false">📷 視点・画質</button><div id="watchPlaybackGroup"><button id="watchSpeed" type="button">1倍</button><button id="watchBack" type="button">↶10秒</button><button id="watchPlay" class="primary" type="button" disabled>読込中</button><button id="watchForward" type="button">10秒↷</button></div></div>
 <div id="watchMapLegend"><button id="hoofSoundToggle" type="button" aria-pressed="true">🔊 足音</button><button id="watchBgm" type="button" aria-pressed="false">♫ BGM未設定</button><span id="raceConditionWatchLabel">芝／良</span><span id="watchPackGap">先頭～最後尾 0m</span></div>
