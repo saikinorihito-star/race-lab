@@ -1,0 +1,13 @@
+{
+  "baseline": "dcd992346f91cb696a5c56684007082f5c3be985",
+  "treeCount": 664,
+  "treeBatchesBefore": 4,
+  "treeBatchesAfter": 113,
+  "checks": 4510,
+  "bucketMeters": 180,
+  "notes": [
+    "Preserves original tree plan and original type-specific appearance indices.",
+    "Original bounds allow frustum culling; camera occlusion updates retain references to local slots.",
+    "More batches may increase draw calls in wide views. Actual FPS/GPU performance and Tokyo visual parity require browser verification."
+  ]
+}

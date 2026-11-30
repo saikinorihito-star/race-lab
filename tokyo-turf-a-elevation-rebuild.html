@@ -888,6 +888,7 @@ import {packMapCoordinates,clampTokyoVisualLane,packMapFrameKey} from './race-wa
 import {fetchChampionRun} from './race-champion-audio.mjs?v=1';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=5';
 import {setMixerTimeIfChanged} from './race-render-efficiency.mjs?v=1';
+import {sceneryBuckets,finalizeSceneryBatch} from './race-scenery-batches.mjs?v=1';
 import {normalizeHorseAppearance,SIZE_FACTORS,prepareHeadZone,createAppearanceUniforms,applyAppearanceUniforms,APPEARANCE_FRAGMENT} from './horse-appearance.mjs?v=1';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
 import {createRaceGate,measureGateHorseBounds} from './jss50-race-gate.mjs?v=3';
@@ -2027,6 +2028,8 @@ function updateRaceTreeOcclusion(time){
  if(!isOfficialEighteenTest||!raceTreeOcclusionRecords.length)return;
  const filming=pairTrackingView(view)&&installedDesign01&&activePlan;
  const restoring=!filming;
+ // Overview has nothing to restore once every original matrix is present.
+ if(restoring&&lastTreeOcclusionView===view&&lastTreeOcclusionShot===null&&!raceTreeOcclusionRecords.some(tree=>tree.hidden))return;
  // Always recompute on camera/view cuts, even if less than 125ms elapsed.
  const changedView=view!==lastTreeOcclusionView;
  const shot=view==='broadcast'?lastBroadcastShotId:null;
@@ -2178,27 +2181,28 @@ if(isOfficialEighteenTest){
  }
  raceForest.userData.treeCount=used.length;
  for(let type=0;type<RACE_TREE_TYPES.length;type++){
-  const perType=sites[type].length;
   const spec=RACE_TREE_TYPES[type];
   const lowerGeo=type===1?new THREE.ConeGeometry(4.0,7.4,8):
    new THREE.IcosahedronGeometry(1,1);
   const upperGeo=type===1?new THREE.ConeGeometry(3.1,6.5,8):
    new THREE.IcosahedronGeometry(1,1);
   const leafMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true});
+  for(const bucket of sceneryBuckets(sites[type])){
+  const perType=bucket.entries.length;
   const trunkMesh=new THREE.InstancedMesh(trunkGeoRace,trunkMatRace,perType);
   const lower=new THREE.InstancedMesh(lowerGeo,leafMat,perType);
   const upper=new THREE.InstancedMesh(upperGeo,leafMat,perType);
   trunkMesh.name=spec.name+'_trunks';
   lower.name=spec.name+'_canopy';
   upper.name=spec.name+'_top';
-  for(let i=0;i<perType;i++){
-   const p=sites[type][i];
+  for(let slot=0;slot<perType;slot++){
+   const {item:p,index:i}=bucket.entries[slot];
    const sceneryGroundY=0;
    const scale=p.scale;
    forestDummy.rotation.set(0,(i*2.2+type*.9)%6.28,0);
    forestDummy.position.set(p.x,sceneryGroundY+spec.trunk*scale/2,p.z);
    forestDummy.scale.set(scale,spec.trunk*scale,scale);
-   forestDummy.updateMatrix();trunkMesh.setMatrixAt(i,forestDummy.matrix);
+   forestDummy.updateMatrix();trunkMesh.setMatrixAt(slot,forestDummy.matrix);
    if(type===0){
     forestDummy.position.set(p.x,sceneryGroundY+(spec.trunk+1.7)*scale,p.z);
     forestDummy.scale.set(5.8*scale,4.2*scale,5.3*scale);
@@ -2209,7 +2213,7 @@ if(isOfficialEighteenTest){
     forestDummy.position.set(p.x,sceneryGroundY+(spec.trunk+2.15)*scale,p.z);
     forestDummy.scale.set(4.25*scale,6.2*scale,3.8*scale);
    }
-   forestDummy.updateMatrix();lower.setMatrixAt(i,forestDummy.matrix);
+   forestDummy.updateMatrix();lower.setMatrixAt(slot,forestDummy.matrix);
    if(type===0){
     forestDummy.position.set(p.x+1.1*scale,sceneryGroundY+(spec.trunk+4.6)*scale,p.z-.5*scale);
     forestDummy.scale.set(4.3*scale,3.5*scale,4.3*scale);
@@ -2220,15 +2224,15 @@ if(isOfficialEighteenTest){
     forestDummy.position.set(p.x-.8*scale,sceneryGroundY+(spec.trunk+5.9)*scale,p.z+.4*scale);
     forestDummy.scale.set(3.5*scale,4.7*scale,3.45*scale);
    }
-   forestDummy.updateMatrix();upper.setMatrixAt(i,forestDummy.matrix);
+   forestDummy.updateMatrix();upper.setMatrixAt(slot,forestDummy.matrix);
    const meshes=[trunkMesh,lower,upper];
    const originalMatrices=meshes.map(mesh=>{
     const original=new THREE.Matrix4();
-    mesh.getMatrixAt(i,original);
+    mesh.getMatrixAt(slot,original);
     return original;
    });
    raceTreeOcclusionRecords.push({
-    meshes,index:i,originalMatrices,hidden:false,holdUntil:0,
+    meshes,index:slot,originalMatrices,hidden:false,holdUntil:0,
     center:new THREE.Vector3(p.x,sceneryGroundY+(spec.trunk+4.2)*scale,p.z),
     radius:(type===1?8.5:11)*scale
    });
@@ -2237,14 +2241,13 @@ if(isOfficialEighteenTest){
     [0x5b8746,0x66914c,0x51814c];
    const distant=Math.abs(p.z)>330;
    const tint=hex=>{const c=new THREE.Color(hex);return distant?c.lerp(new THREE.Color(0x76917d),.27):c;};
-   lower.setColorAt(i,tint(palette[i%palette.length]));
-   upper.setColorAt(i,tint(palette[(i+1)%palette.length]));
+   lower.setColorAt(slot,tint(palette[i%palette.length]));
+   upper.setColorAt(slot,tint(palette[(i+1)%palette.length]));
   }
   for(const mesh of [trunkMesh,lower,upper]){
-   mesh.instanceMatrix.needsUpdate=true;
-   if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
-   mesh.frustumCulled=false;
+   finalizeSceneryBatch(mesh);
    raceForest.add(mesh);
+  }
   }
  }
  scene.add(raceForest);

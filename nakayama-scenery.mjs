@@ -1,6 +1,7 @@
 // Nakayama visual scenery. Approximate model dimensions, not a surveyed site.
 // Plan geometry is pure JS so placement can be audited without WebGL.
 import {courseStrips,stripEdge,DIRT_SPEC,dirtAt} from './nakayama-course.mjs?v=6';
+import {sceneryBuckets,finalizeSceneryBatch} from './race-scenery-batches.mjs?v=1';
 export const STAND=Object.freeze({x:82,z:89,width:354,depth:66});
 export function sceneryPlan(){
  const samples=courseStrips('A',2).flatMap(s=>s.points);
@@ -116,16 +117,21 @@ export function createNakayamaScenery(THREE,{scene,groundAt,relief=1}){
  const trunk=mat(0x665440),foliage=[mat(0x416e3c),mat(0x305e40),mat(0x78934c)];
  materials.push(trunk,...foliage);
  const geometries=[boxGeo,new THREE.CylinderGeometry(.13,.23,1,6),new THREE.IcosahedronGeometry(1,1),new THREE.ConeGeometry(1,1,7),new THREE.IcosahedronGeometry(1,0)];
- const trunks=new THREE.InstancedMesh(geometries[1],trunk,plan.trees.length);
- for(let i=0;i<plan.trees.length;i++){
-  const t=plan.trees[i],y=groundAt(t.x,t.z)*relief;
-  dummy.position.set(t.x,y+t.height*.24,t.z);dummy.scale.set(1,t.height*.48,1);dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);
+ for(const bucket of sceneryBuckets(plan.trees)){
+  const trunks=new THREE.InstancedMesh(geometries[1],trunk,bucket.entries.length);
+  bucket.entries.forEach(({item:t},slot)=>{
+   const y=groundAt(t.x,t.z)*relief;
+   dummy.position.set(t.x,y+t.height*.24,t.z);dummy.scale.set(1,t.height*.48,1);dummy.updateMatrix();trunks.setMatrixAt(slot,dummy.matrix);
+  });
+  finalizeSceneryBatch(trunks);root.add(trunks);
  }
- trunks.instanceMatrix.needsUpdate=true;root.add(trunks);
  for(let type=0;type<3;type++){
-  const items=plan.trees.filter(t=>t.type===type),mesh=new THREE.InstancedMesh(geometries[2+type],foliage[type],items.length);
-  items.forEach((t,i)=>{const y=groundAt(t.x,t.z)*relief;dummy.position.set(t.x,y+t.height*.68,t.z);dummy.scale.set(t.radius,type===1?t.height*.78:t.height*.35,t.radius);dummy.rotation.y=(i*.71)%6.28;dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)});
-  mesh.instanceMatrix.needsUpdate=true;root.add(mesh);
+  const items=plan.trees.filter(t=>t.type===type);
+  for(const bucket of sceneryBuckets(items)){
+   const mesh=new THREE.InstancedMesh(geometries[2+type],foliage[type],bucket.entries.length);
+   bucket.entries.forEach(({item:t,index:i},slot)=>{const y=groundAt(t.x,t.z)*relief;dummy.position.set(t.x,y+t.height*.68,t.z);dummy.scale.set(t.radius,type===1?t.height*.78:t.height*.35,t.radius);dummy.rotation.y=(i*.71)%6.28;dummy.updateMatrix();mesh.setMatrixAt(slot,dummy.matrix)});
+   finalizeSceneryBatch(mesh);root.add(mesh);
+  }
  }
  return {root,plan,dispose(){scene.remove(root);for(const o of root.children)o.dispose?.();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();}};
 }
