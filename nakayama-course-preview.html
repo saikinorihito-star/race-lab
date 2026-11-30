@@ -53,6 +53,7 @@ body.n-watch-editing #raceWatchRoster,body.n-watch-editing #raceWatchSlope{displ
 @media(max-width:400px){#watchCourse{font-size:12px}#watchRemain{font-size:11px}#raceWatchHeader button{padding:3px 5px;font-size:10px}#watchDockSlot{gap:3px}#watchPlaybackGroup{gap:3px}#watchPlay{min-width:64px}}
 @media(max-height:680px){#watchOverviewFrame{height:48px}.watchHorseRow{height:18px;font-size:10px}}
 
+#watchModelRecovery{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;width:min(360px,calc(100% - 28px));padding:12px;background:#142a32f5;color:white;border:1px solid #73969d;border-radius:10px;box-shadow:0 3px 16px #0009;font-size:13px;line-height:1.5}#watchModelRecovery[hidden]{display:none!important}#watchModelRecovery p{margin:6px 0}#watchModelRecovery .controls{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 0}#watchModelRecovery button{min-height:40px;font-size:12px}#watchModelRecovery button:disabled{opacity:.55}#watchModelDetail{overflow-wrap:anywhere;color:#c3d8db;font-size:11px}
 </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.173.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.173.0/examples/jsm/"}}</script></head>
 <body class="n-watch"><main><section id="raceWatchHeader" aria-label="レース観戦操作">
 <div class="watchHeadLine"><strong id="watchCourse">中山 芝A 2500m</strong><button id="watchVenueTokyo" type="button">東京へ</button><span id="watchRemain">残り 2500m</span><button id="watchEditToggle" type="button" aria-expanded="false">⚙ 設定・編集</button></div>
@@ -60,7 +61,7 @@ body.n-watch-editing #raceWatchRoster,body.n-watch-editing #raceWatchSlope{displ
 <div id="watchMapLegend"><button id="hoofSoundToggle" type="button" aria-pressed="true">🔊 足音</button><button id="watchBgm" type="button" aria-pressed="false">♫ BGM未設定</button><span id="raceConditionWatchLabel">芝／良</span><span id="watchPackGap">先頭～最後尾 0m</span></div>
 <div id="watchOverviewFrame"><canvas id="watchOverviewCanvas" aria-label="馬群の位置"></canvas></div>
 <div id="watchCameraPanel" hidden><strong>視点・画質</strong><div class="controls" id="watchCameraChoices"></div><label>画質 <select id="watchQuality"><option value="1">軽量</option><option value="1.7" selected>標準</option><option value="2">高画質</option></select></label></div></section>
-<div id="stage" class="stage"><div class="hud" id="hud">読み込み中</div><div id="raceWatchSlope"><div id="watchSlopeTitle">中山芝A 全周</div><canvas id="watchSlopeCanvas"></canvas><div id="watchSlopeAxis"><span id="watchLap"></span><span>ゴール</span></div><div id="watchSlopeCaption">黄色点：先頭馬｜標高は推定</div></div><div id="watchHorseBubble" hidden></div></div>
+<div id="stage" class="stage"><div class="hud" id="hud">読み込み中</div><div id="raceWatchSlope"><div id="watchSlopeTitle">中山芝A 全周</div><canvas id="watchSlopeCanvas"></canvas><div id="watchSlopeAxis"><span id="watchLap"></span><span>ゴール</span></div><div id="watchSlopeCaption">黄色点：先頭馬｜標高は推定</div></div><div id="watchHorseBubble" hidden></div><div id="watchModelRecovery" role="status"><strong id="watchModelHeading">正式馬モデルを確認中</strong><p id="watchModelMessage">このアプリ内の保存データを確認しています。</p><p id="watchModelDetail"></p><div class="controls"><button type="button" class="primary" id="watchModelPick">正式GLBを選択</button><button type="button" id="watchModelRetry">再読込</button><button type="button" id="watchModelTokyo">東京で確認</button></div></div></div>
 <section id="raceWatchRoster"><div class="watchRosterTitle"><span id="watchRosterTitle">現在順位｜出走馬</span><span id="watchRosterStatus">馬番をタップして強調</span></div><div id="watchRosterGrid"></div></section><section id="settingsPanel"><header><h1 id="venueTitle">中山競馬場｜芝Aコース</h1><a href="./jss50-gate-preview.html?venue=nakayama">発馬機を確認</a> <a href="./turf-vision-preview.html?venue=nakayama&amp;v=2" target="_blank" rel="noopener">ターフビジョンを確認</a></header>
 <p>東京版と共通のレースAI・登録馬設定で中山芝を走行します。出走頭数はフルゲートが初期設定です。</p>
 <div class="controls" id="venueDistanceControls"><span>競馬場</span><button type="button" id="venueTokyo">東京</button><button type="button" id="venueNakayama" class="primary" aria-pressed="true" disabled>中山</button><label>距離 <select id="distance"></select></label><label>仮柵 <select id="rail"><option value="A">A（基準）</option><option value="B">B（3m外）</option><option value="C">C（6m外）</option></select></label></div><div class="controls"><button id="broadcast" class="primary">自動中継</button><button id="overhead">全体・上空</button><button id="angle">斜め全景</button><button id="stand">スタンド</button><button id="follow">真横（外側）</button><button id="front">斜め前（外側）</button><button id="rear">後方追尾</button><label>坂の表示 <select id="relief"><option value="1" selected>実寸</option><option value="3">3倍（確認用）</option></select></label></div>
@@ -339,7 +340,7 @@ const CACHE_DB='race-lab-3d-model-local-cache';
 function openHorseCache(){
  return new Promise((resolve,reject)=>{
   const req=indexedDB.open(CACHE_DB,1);
-  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+  let settled=false;const timer=setTimeout(()=>{settled=true;reject(Error('端末の保存領域に接続できません（時間超過）'))},12000);req.onsuccess=()=>{clearTimeout(timer);if(settled){req.result.close();return}settled=true;resolve(req.result)};req.onerror=()=>{clearTimeout(timer);if(!settled){settled=true;reject(req.error)}};req.onblocked=()=>{clearTimeout(timer);if(!settled){settled=true;reject(Error('別画面が保存領域を使用しています'))}};
   req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('glb'))req.result.createObjectStore('glb')};
  });
 }
@@ -366,21 +367,49 @@ async function loadApprovedHorse(buffer){
  const rest={minZ:bounds.min.z*scale+model.position.z,maxZ:bounds.max.z*scale+model.position.z};approvedHorseBounds=rest;
  try{approvedHorseBounds=measureGateHorseBounds(THREE,model,mixer,rest)}catch(e){console.warn('発馬機の前後余裕計測失敗、静止形状を使用',e)}
  horseRoot.add(model);
- modelReady=true;$('play').disabled=false;$('modelFileLabel').hidden=true;
- $('modelStatus').textContent='正式Design01の読み込み完了。選択した頭数で試走できます。';
- reset();
+ modelReady=true;
+ try{reset()}catch(e){modelReady=false;clearMultiModels();throw e}
+ $('play').disabled=false;$('modelFileLabel').hidden=true;
+}
+let modelLoadState='loading',modelLoadBusy=false;
+function setModelLoadState(state,message,detail=''){
+ modelLoadState=state;
+ $('watchModelRecovery').hidden=state==='ready';
+ $('watchModelHeading').textContent=state==='loading'?'正式馬モデルを読み込み中':state==='missing'?'正式馬モデルが未保存です':'正式馬モデルを読み込めません';
+ $('watchModelMessage').textContent=message;$('watchModelDetail').textContent=detail;
+ $('watchModelRetry').disabled=modelLoadBusy;$('watchModelPick').disabled=modelLoadBusy;
+ $('modelStatus').textContent=message+(detail?'（'+detail+'）':'');
+ $('modelFileLabel').hidden=state==='ready';
+ $('play').disabled=state!=='ready';
+ $('watchPlay').disabled=state!=='ready';
+ $('watchPlay').textContent=state==='ready'?'▶ スタート':state==='loading'?'読込中':'モデル未読込';
 }
 async function loadCached(){
- try{const blob=await readCachedHorse();if(!blob)throw Error('未保存');await loadApprovedHorse(await blob.arrayBuffer())}
- catch(e){$('modelStatus').textContent='この端末で正式モデルを読み込めません。東京版で読み込んだGLBを選択してください。';$('modelFileLabel').hidden=false;$('play').textContent='正式モデルが必要';}
+ if(modelLoadBusy||modelReady)return;
+ modelLoadBusy=true;setModelLoadState('loading','このアプリ内の保存モデルを確認しています。');
+ try{
+  const blob=await readCachedHorse();
+  if(!blob){setModelLoadState('missing','正式GLBを一度選択してください。Safariとホーム画面のアプリでは保存領域が異なる場合があります。','RaceLab_OfficialDesign01_OriginalLook_GallopV2.glb');return}
+  setModelLoadState('loading','保存済みの正式馬モデルを展開しています。');
+  await loadApprovedHorse(await blob.arrayBuffer());
+  setModelLoadState('ready','正式Design01の読み込み完了。');
+ }catch(e){modelReady=false;playing=false;console.warn('正式モデルの読込失敗',e);setModelLoadState('error','再読込するか、正式GLBを選択してください。',e?.message||String(e))}
+ finally{modelLoadBusy=false;$('watchModelRetry').disabled=false;$('watchModelPick').disabled=false;renderWatch()}
 }
 $('modelFile').onchange=async()=>{
- const file=$('modelFile').files?.[0];if(!file)return;
- $('play').disabled=true;$('modelStatus').textContent='正式モデル読込中…';
- try{const buffer=await file.arrayBuffer();await loadApprovedHorse(buffer);
-  try{const db=await openHorseCache();try{await new Promise((resolve,reject)=>{const tx=db.transaction('glb','readwrite');tx.objectStore('glb').put({blob:new Blob([buffer],{type:'model/gltf-binary'})},DESIGN01_CACHE_KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}finally{db.close()}}catch(e){$('modelStatus').textContent='読込完了（端末への保存はできませんでした）'}
- }catch(e){$('modelStatus').textContent='読込失敗：'+e.message;$('play').disabled=!modelReady}
+ const file=$('modelFile').files?.[0];if(!file||modelLoadBusy)return;
+ modelLoadBusy=true;setModelLoadState('loading','選択した正式モデルを読み込んでいます。');
+ try{
+  const buffer=await file.arrayBuffer();await loadApprovedHorse(buffer);
+  let saved=true;
+  try{const db=await openHorseCache();try{await new Promise((resolve,reject)=>{const tx=db.transaction('glb','readwrite');tx.objectStore('glb').put({blob:new Blob([buffer],{type:'model/gltf-binary'})},DESIGN01_CACHE_KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}finally{db.close()}}catch(e){saved=false;console.warn('保存失敗',e)}
+  setModelLoadState('ready',saved?'正式モデルを読み込み、端末に保存しました。':'読み込み完了（端末への保存はできませんでした）');
+ }catch(e){console.warn('選択モデルの読込失敗',e);if(modelReady){setModelLoadState('ready','以前の正式モデルを保持しています。',e?.message||String(e))}else setModelLoadState('error','正式版のGLBを選択し直してください。',e?.message||String(e))}
+ finally{modelLoadBusy=false;$('watchModelRetry').disabled=false;$('watchModelPick').disabled=false;$('modelFile').value='';renderWatch()}
 };
+$('watchModelPick').onclick=()=>$('modelFile').click();
+$('watchModelRetry').onclick=loadCached;
+$('watchModelTokyo').onclick=()=>$('venueTokyo').click();
 function xyz(p,lateral=0,lift=0){return new THREE.Vector3(p.x-p.tz*lateral,p.y*relief+lift,p.z+p.tx*lateral)}
 const permanentRailRuns=courseRailRuns('A');
 const fenceWhite=new THREE.MeshStandardMaterial({color:0xf5f5eb,roughness:.64});
@@ -646,7 +675,7 @@ $('relief').onchange=()=>{relief=Number($('relief').value);rebuild();positionGat
 $('lane').onchange=()=>{lane=$('lane').value==='center'?'center':Number($('lane').value);rebuildRun()};
 $('risk').onchange=rebuildRun;$('seed').onchange=rebuildRun;$('fieldCount').onchange=reset;
 for(const id of ['raceFlowMode','racePaceMode','raceGoing'])$(id).onchange=reset;
-$('venueTokyo').onclick=()=>{if(editorDirty){alert('編集中の馬を保存するか、再読み込みして変更を破棄してください。');return;}if(elapsed>0&&!confirm('現在のレースを終了して東京競馬場に切り替えますか？'))return;location.href='./tokyo-turf-a-elevation-rebuild.html?relief=3&model=design01&group=18&v=pass4';};
+$('venueTokyo').onclick=()=>{if(editorDirty){alert('編集中の馬を保存するか、再読み込みして変更を破棄してください。');return;}if(elapsed>0&&!confirm('現在のレースを終了して東京競馬場に切り替えますか？'))return;location.href='./tokyo-turf-a-elevation-rebuild.html?relief=3&model=design01&group=18&v=loadfix1';};
 for(const name of ['broadcast','overhead','angle','stand','follow','front','rear'])$(name).onclick=()=>{setView(name);updateHorse()};
 $('play').onclick=()=>{if(!modelReady||!run)return;if(multiRace?multiRace.finished:elapsed>=run.duration)reset();if(!playing&&elapsed===0&&multiRace&&['real','chaos'].includes($('raceFlowMode').value)){$('seed').value=String(nextRaceSeed($('seed').value));newMultiRace();positionGate();}playing=!playing;$('play').textContent=playing?'一時停止':'再開'};
 $('reset').onclick=reset;
@@ -916,7 +945,7 @@ function renderWatch(){
  horses.forEach((horse,i)=>{const r=watchRows[i],rank=places.get(horse.number),f=FRAME_COLORS[frameIndex(horse.number,count)];r.rank.textContent=rank+'位';r.frame.textContent=horse.number;r.frame.style.background=f.hex;r.frame.style.color=f.ink;r.name.textContent=horse.name;r.item.title=horse.number+'番 '+horse.name;r.item.style.order=String(rank);r.item.classList.toggle('leading',rank===1);r.item.classList.toggle('selected',horse.number===watchSelected)});
  const lead=Math.max(...horses.map(h=>h.distance)),remain=Math.max(0,Math.ceil(route.distance-lead));
  $('watchCourse').textContent='中山 芝'+railChoice+' '+route.distance+'m';$('watchRemain').textContent=horses.every(h=>h.finished)?'全頭ゴール':remain===0?'先頭ゴール':'残り '+remain+'m';$('watchRosterTitle').textContent=(horses.every(h=>h.finished)?'確定着順':'現在順位')+'｜出走馬'+count+'頭';$('watchRosterStatus').textContent=watchSelected===null?'馬番をタップして強調':watchSelected+'番を強調';
- $('watchPlay').disabled=$('play').disabled;$('watchPlay').textContent=!modelReady?'読込中':playing?'Ⅱ 一時停止':horses.every(h=>h.finished)?'▶ 再スタート':elapsed>0?'▶ 再開':'▶ スタート';$('watchSpeed').textContent=$('speed').value+'倍';
+ $('watchPlay').disabled=$('play').disabled;$('watchPlay').textContent=!modelReady?(modelLoadState==='loading'?'読込中':'モデル未読込'):playing?'Ⅱ 一時停止':horses.every(h=>h.finished)?'▶ 再スタート':elapsed>0?'▶ 再開':'▶ スタート';$('watchSpeed').textContent=$('speed').value+'倍';
  $('raceConditionWatchLabel').textContent='芝／'+({good:'良',slightlyHeavy:'稍重',heavy:'重',bad:'不良'}[$('raceGoing').value]||'良');
  watchOverview(horses);watchSlope(lead);
 }
