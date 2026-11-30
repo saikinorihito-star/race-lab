@@ -210,7 +210,7 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
   const chosen=choices[0];
   if(chosen){
    const {destination}=chosen;
-   h.passGoal=destination;h.passUntil=h.distance+42;
+   h.passGoal=destination;h.passSteerOpponentIdx=blockingHorse?.idx??null;h.passUntil=h.distance+42;
    h.passCooldown=h.distance+THREE.MathUtils.clamp((activePlan.distance>=2600?52:32)-skill*3,18,70);
    recordPassDecision(h,blockingHorse,destination>railHoldingLane);
    h.blockedFor=0;h.passAttempts++;
@@ -242,8 +242,9 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
    const longitudinal=o.distance+o.speed*dt-distance;
    // The horse directly ahead is the reason to leave this lane. It must
    // not veto moving AWAY from itself while a safe longitudinal gap exists.
-   if(o.idx===h.passOpponentIdx&&longitudinal>3.25&&Math.abs(h.passGoal-o.lane)>Math.abs(railHoldingLane-o.lane)+1.0)return true;
-   return Math.abs(longitudinal)>4.7||o.lane<low-1.45||o.lane>high+1.45;
+   const ol=o.lane+(widthAtNext-fieldCenterAt(activePlan,o.distance).width)*.5;
+   if(o.idx===h.passSteerOpponentIdx&&longitudinal>3.25&&Math.abs(h.passGoal-ol)>Math.abs(railHoldingLane-ol)+1.0)return true;
+   return Math.abs(longitudinal)>4.7||ol<low-1.45||ol>high+1.45;
   });
   if(clear){
    const sign=Math.sign(h.passGoal-railHoldingLane);
@@ -289,7 +290,8 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
   const originalSide=railHoldingLane-otherLane;
   if(Math.abs(originalSide)>Math.abs(side)+.001){
    lane=railHoldingLane;
-   if(h.passGoal!==null)h.passGoal=null;
+   // Wait in the current safe lane and re-evaluate next tick instead of discarding a still valid target.
+   if(h.passGoal!==null&&(!passing||h.passSteerOpponentIdx==null))h.passGoal=null;
    side=lane-otherLane;
   }
   // The runner behind yields. If a side route is already clear no braking
