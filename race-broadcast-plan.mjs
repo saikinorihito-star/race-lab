@@ -159,6 +159,38 @@ export function blendFinishCameraPose({tracking,fixed,remaining,entry=null}){
  const fov=u===0&&entry?trackFov:Math.max(18,Math.min(85,2*Math.atan(span/Math.max(.1,depth(eye,target)))*180/Math.PI));
  return {eye,target,fov,pan:fixed.pan,blend:w};
 }
+// Conservative animated horse+rider envelope fitted in camera coordinates.
+export function finishLeaderEnvelope(center,tangent){
+ const len=Math.hypot(tangent.x,tangent.z),tx=tangent.x/len,tz=tangent.z/len,points=[];
+ for(const along of [-2.65,2.65])for(const side of [-1.05,1.05])for(const y of [-.15,3.5])
+  points.push({x:center.x+tx*along-tz*side,y:center.y+y,z:center.z+tz*along+tx*side});
+ return points;
+}
+const finishVec=(a,b)=>({x:a.x-b.x,y:a.y-b.y,z:a.z-b.z});
+const finishDot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
+const finishUnit=a=>{const n=Math.hypot(a.x,a.y,a.z)||1;return {x:a.x/n,y:a.y/n,z:a.z/n}};
+export function finishProjection(pose,points,aspect){
+ const f=finishUnit(finishVec(pose.target,pose.eye)),right=finishUnit({x:-f.z,y:0,z:f.x});
+ const up={x:right.y*f.z-right.z*f.y,y:right.z*f.x-right.x*f.z,z:right.x*f.y-right.y*f.x};
+ return points.map(p=>{const v=finishVec(p,pose.eye),d=finishDot(v,f);
+  return {depth:d,x:finishDot(v,right)/(Math.max(.01,d)*Math.max(.01,aspect)),y:finishDot(v,up)/Math.max(.01,d)};
+ });
+}
+export function frameFinishLeader({pose,center,tangent,aspect,remaining}){
+ const r=Math.max(0,remaining);
+ // Follow actual leader until just before the crossing; preserve exact
+ // goal-plane aim at 0m and the previous camera height and location.
+ const weight=finishSmooth(Math.max(0,Math.min(1,(45-r)/7)))*finishSmooth(Math.min(1,r/3));
+ const target={x:pose.target.x+(center.x-pose.target.x)*weight,
+  y:pose.target.y+(center.y+1.55-pose.target.y)*weight,
+  z:pose.target.z+(center.z-pose.target.z)*weight};
+ const result={...pose,target},marks=finishLeaderEnvelope(center,tangent);
+ const projection=finishProjection(result,marks,aspect);
+ // Minimum safety margin 12% on each screen edge; widen only as necessary.
+ const required=Math.max(...projection.map(p=>Math.max(Math.abs(p.x),Math.abs(p.y))/.76));
+ result.fov=Math.max(pose.fov,2*Math.atan(required)*180/Math.PI);
+ return result;
+}
 export function finishCameraWinner(horses){
  const finishers=horses.filter(h=>h.finished&&Number.isFinite(h.finishTime)).sort((a,b)=>a.finishTime-b.finishTime||a.number-b.number);
  if(!finishers.length)return [];
