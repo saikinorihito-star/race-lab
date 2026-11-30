@@ -27,3 +27,19 @@ test('winner is earliest completed finish time, not current run-out position',()
  h[0].finishTime=100.01;assert.equal(finishCameraText(h),'同着 1番 A / 2番 B');
  assert.equal(finishCameraText([h[2]]),'決勝線・真横カメラ');
 });
+
+test('finish camera preserves preceding eye height without altering position along goal plane or lens',()=>{
+ const goal={x:121,y:3,z:84},tangent={x:1,z:0};
+ for(const outerSign of [1,-1])for(const aspect of [.35,.5,1,1.7,2.4])for(const eyeY of [3.15,5.4,7.75,9.2]){
+  let inherited=eyeY;
+  for(const remaining of [45,35,20,6,3,0,-4,-90]){
+   const input={goal,tangent,width:31,aspect,remaining,outerSign};
+   const before=finishCameraPose(input),after=finishCameraPose({...input,eyeY:inherited});
+   assert.equal(after.eye.y,eyeY);assert.equal(after.eye.x,before.eye.x);assert.equal(after.eye.z,before.eye.z);assert.equal(after.fov,before.fov);assert.deepEqual(after.target,before.target);assert.equal(after.pan,before.pan);
+   inherited=after.eye.y;
+  }
+ }
+ const input={goal,tangent,width:31,remaining:0};
+ assert.equal(finishCameraPose({...input,eyeY:null}).eye.y,goal.y+5.5);
+ assert.equal(finishCameraPose({...input,eyeY:NaN}).eye.y,goal.y+5.5);
+});

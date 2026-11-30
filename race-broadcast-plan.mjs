@@ -117,14 +117,15 @@ export const FINISH_CAMERA_START=45;
 export function finishCameraActive(distance,leadDistance){
  return Number.isFinite(distance)&&Number.isFinite(leadDistance)&&distance-leadDistance<=FINISH_CAMERA_START;
 }
-export function finishCameraPose({goal,tangent,width,aspect=1,remaining,outerSign=1}){
+export function finishCameraPose({goal,tangent,width,aspect=1,remaining,outerSign=1,eyeY=null}){
  const len=Math.hypot(tangent.x,tangent.z);
  if(!len||!(width>0)||![goal.x,goal.y,goal.z,remaining,aspect].every(Number.isFinite))throw Error('invalid finish geometry');
  const tx=tangent.x/len,tz=tangent.z/len,ox=-tz*outerSign,oz=tx*outerSign;
  // Keep the nearest lane in view on portrait as well as desktop screens.
  const a=Math.max(.3,aspect),margin=Math.max(18,9/(a*Math.tan(50*Math.PI/180)));
  const radius=width/2+margin;
- const eye={x:goal.x+ox*radius,y:goal.y+5.5,z:goal.z+oz*radius};
+ // Inherit the actual preceding broadcast height; keep the fixed goal-plane position.
+ const eye={x:goal.x+ox*radius,y:Number.isFinite(eyeY)?eyeY:goal.y+5.5,z:goal.z+oz*radius};
  const pan=Math.max(-FINISH_CAMERA_START,Math.min(0,6-remaining));
  const target={x:goal.x+tx*pan,y:goal.y+1.6,z:goal.z+tz*pan};
  const fov=Math.max(42,Math.min(100,2*Math.atan(9/(margin*a))*180/Math.PI));
