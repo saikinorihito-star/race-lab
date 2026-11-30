@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta name="race-lab-build" content="light1"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="ja"><head><meta name="race-lab-build" content="cull1"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" type="image/png" sizes="180x180" href="./race-lab-sunset-icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./race-lab-sunset-icon.png">
 <meta name="apple-mobile-web-app-title" content="Race Lab">
@@ -238,13 +238,13 @@ import {planRaceBroadcast,leaderCameraAnchor,finishCameraActive,finishCameraPose
 import {packMapCoordinates,packMapFrameKey} from './race-watch-pack-map.mjs?v=2';
 import {fetchChampionRun,CHAMPION_NAME} from './race-champion-audio.mjs?v=1';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=5';
-import {setMixerTimeIfChanged,frameDeltaAfterVisibility,raceDefaultDpr,raceOverlayInterval} from './race-render-efficiency.mjs?v=2';
+import {setMixerTimeIfChanged,frameDeltaAfterVisibility,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull} from './race-render-efficiency.mjs?v=3';
 import {readTokyoSettings,readTokyoEntrants,nextRaceSeed,loadNakayamaLineup,saveNakayamaLineup,swapLineupRunner} from './nakayama-tokyo-session.mjs?v=3';
 import {readRegistry,updateRegistry} from './race-horse-registry.mjs?v=1';
 import {normalizeHorseAbility,defaultHorseAbility,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS} from './race-runner-profile.mjs?v=1';
 import {passAuditText} from './race-pass-audit.mjs?v=1';
 import {createNakayamaRace,startCapacity,trialFieldCounts,officialFieldCapacity,TICK as RACE_TICK} from './nakayama-race-engine.mjs?v=23';
-import {createRaceVisionSystem} from './turf-vision-race.mjs?v=6';
+import {createRaceVisionSystem} from './turf-vision-race.mjs?v=7';
 import {createNakayamaScenery,STAND} from './nakayama-scenery.mjs?v=3';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
 import {createRaceGate,stallCenter,measureGateHorseBounds} from './jss50-race-gate.mjs?v=6';
@@ -337,6 +337,8 @@ const turfTexture=grassTexture();
 const grass=new THREE.MeshStandardMaterial({color:0xe3f1c9,map:turfTexture,roughness:.96,side:THREE.DoubleSide}),outerGrass=grass,rail=new THREE.LineBasicMaterial({color:0xffffff}),routeMat=new THREE.LineBasicMaterial({color:0xffdb42}),baseMat=new THREE.MeshStandardMaterial({color:0x929a9c,side:THREE.DoubleSide}),dirtMat=new THREE.MeshStandardMaterial({color:0xc7a472,roughness:1,side:THREE.DoubleSide}),bankMat=new THREE.MeshStandardMaterial({color:0x496842,roughness:1,side:THREE.DoubleSide});
 const horseRoot=new THREE.Group();scene.add(horseRoot);
 const multiRoot=new THREE.Group();scene.add(multiRoot);multiRoot.visible=false;
+const runnerRenderCull=createRunnerRenderCull(THREE,{enabled:new URLSearchParams(location.search).get('cull')!=='0'});
+window.raceLabPerformance=()=>runnerRenderCull.snapshot();
 function clearMultiModels(){
  for(const m of multiModels){m.mixer.stopAllAction();m.mixer.uncacheRoot(m.model);m.numberAppearance.dispose();const skeletons=new Set();m.model.traverse(o=>{if(o.isSkinnedMesh)skeletons.add(o.skeleton)});for(const s of skeletons)s.dispose?.();multiRoot.remove(m.root)}
  multiModels=[];
@@ -350,7 +352,7 @@ function ensureMultiModels(){
   const model=cloneSkinned(loadedHorse),root=new THREE.Group();
   const numberAppearance=applyHorseNumber(THREE,model,multiRace.horses[i].number,count);
   root.add(model);multiRoot.add(root);
-  const mx=new THREE.AnimationMixer(model);mx.clipAction(multiClip).setLoop(THREE.LoopRepeat,Infinity).play();multiModels.push({root,model,mixer:mx,numberAppearance});
+  const mx=new THREE.AnimationMixer(model);mx.clipAction(multiClip).setLoop(THREE.LoopRepeat,Infinity).play();multiModels.push({root,model,mixer:mx,numberAppearance,cullRadius:runnerCullRadius(loadedHorse.userData.raceCullBounds)});
  }
 }
 function syncFieldCount(){
@@ -513,6 +515,7 @@ async function loadApprovedHorse(buffer){
  if(size.y<.2||size.y>10)throw Error('馬体の縮尺を確認できません');
  const scale=2.45/size.y;model.scale.setScalar(scale);
  model.position.set(-(bounds.min.x+bounds.max.x)*scale/2,-bounds.min.y*scale,-(bounds.min.z+bounds.max.z)*scale/2);
+ model.userData.raceCullBounds={min:bounds.min.clone().multiplyScalar(scale).add(model.position).toArray(),max:bounds.max.clone().multiplyScalar(scale).add(model.position).toArray()};
  const anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
  model.traverse(o=>{if(!o.isMesh)return;for(const mat of Array.isArray(o.material)?o.material:[o.material])for(const key of ['map','normalMap','metalnessMap','roughnessMap']){const tex=mat?.[key];if(tex?.isTexture){tex.anisotropy=Math.max(tex.anisotropy,anisotropy);tex.needsUpdate=true}}});
  clearMultiModels();
@@ -809,7 +812,7 @@ function updateHorse(dt=0){
    m.root.position.set(q.x,q.y*relief+.08,q.z);m.root.rotation.order='YXZ';
    const yaw=THREE.MathUtils.clamp(Math.atan2(-(h.sideSpeed??0),Math.max(.5,h.speed)),-.30,.30);
    m.root.rotation.set(-Math.atan(grade/100*relief),Math.atan2(q.tx,q.tz)+yaw,0);
-   setMixerTimeIfChanged(m.mixer,((h.pathDistance??0)+(h.postDistance??0))*1.42065/16);
+   m.gaitTime=((h.pathDistance??0)+(h.postDistance??0))*1.42065/16;
   }
  }else{
   horseRoot.position.set(p.x,p.y*relief+.08,p.z);horseRoot.rotation.order='YXZ';
@@ -867,7 +870,7 @@ $('relief').onchange=()=>{relief=Number($('relief').value);rebuild();positionGat
 $('lane').onchange=()=>{lane=$('lane').value==='center'?'center':Number($('lane').value);rebuildRun()};
 $('risk').onchange=rebuildRun;$('seed').onchange=rebuildRun;$('fieldCount').onchange=reset;
 for(const id of ['raceFlowMode','racePaceMode','raceGoing'])$(id).onchange=reset;
-$('venueTokyo').onclick=()=>{if(editorDirty){alert('編集中の馬を保存するか、再読み込みして変更を破棄してください。');return;}if(elapsed>0&&!confirm('現在のレースを終了して東京競馬場に切り替えますか？'))return;location.href='./tokyo-turf-a-elevation-rebuild.html?relief=3&model=design01&group=18&v=light1';};
+$('venueTokyo').onclick=()=>{if(editorDirty){alert('編集中の馬を保存するか、再読み込みして変更を破棄してください。');return;}if(elapsed>0&&!confirm('現在のレースを終了して東京競馬場に切り替えますか？'))return;location.href='./tokyo-turf-a-elevation-rebuild.html?relief=3&model=design01&group=18&v=cull1';};
 for(const name of ['broadcast','overhead','angle','stand','follow','front','rear'])$(name).onclick=()=>{setView(name);updateHorse()};
 $('play').onclick=()=>{if(!modelReady||!run)return;if(multiRace?multiRace.finished:elapsed>=run.duration)reset();if(!playing&&elapsed===0&&multiRace&&['real','chaos'].includes($('raceFlowMode').value)){$('seed').value=String(nextRaceSeed($('seed').value));newMultiRace();positionGate();}playing=!playing;$('play').textContent=playing?'一時停止':'再開'};
 $('reset').onclick=reset;
@@ -909,7 +912,8 @@ document.addEventListener('visibilitychange',()=>{
  }else if(run){renderWatch();}
 });
 function animate(t){
- if(document.hidden){last=t;requestAnimationFrame(animate);return;}
+ if(document.hidden){last=t;runnerRenderCull.reset();requestAnimationFrame(animate);return;}
+ if(resumeFrameClock)runnerRenderCull.reset();
  const dt=frameDeltaAfterVisibility(last,t,.1,resumeFrameClock);last=t;resumeFrameClock=false;
  if(playing&&modelReady){
   if(multiRace){multiAccumulator+=dt*Number($('speed').value);let steps=0;
@@ -925,6 +929,7 @@ function animate(t){
  if(paintOverlay){lastWatchOverlayPaint=t;if(run)watchOverview(watchHorses());}
  if(t-lastPaint>=120){if(playing)update();else if($('watchPlay').disabled!==$('play').disabled)renderWatch();lastPaint=t}
  if(orbit.enabled)orbit.update();
+ runnerRenderCull.begin(camera,multiRace&&modelReady?multiModels:[]);
  if(run){
   const p=focusState(),finished=multiRace?multiRace.finished:elapsed>=run.duration;
   raceVision.update(t,camera,{ready:modelReady,single:!multiRace,phase:finished?'finish':elapsed>0?'race':'before',playing,elapsed,distance:route.distance,remaining:route.distance-(multiRace?multiLeadDistance():p.d),
@@ -932,13 +937,13 @@ function animate(t){
    const focus=new THREE.Vector3(p.x,p.y*relief+1.4,p.z);
    feedCamera.position.copy(focus).addScaledVector(new THREE.Vector3(p.tz,0,-p.tx),12).addScaledVector(new THREE.Vector3(p.tx,0,p.tz),5).add(new THREE.Vector3(0,2.8,0));
    feedCamera.lookAt(focus);
-  });
+  },feedCamera=>runnerRenderCull.feed(feedCamera,multiRace&&modelReady?multiModels:[]));
  }
  const finishShot=!!multiRace&&modelReady&&mode==='broadcast'&&broadcastShotId==='finish-line';
  const finishPole=course.getObjectByName('finish-camera-side-pole');if(finishPole)finishPole.visible=!finishShot;
  const finishNotice=$('finishCameraNotice');finishNotice.hidden=!finishShot;
  if(finishShot){const label=finishCameraText(multiRace.horses)+' [finish4]';if(finishNotice.textContent!==label)finishNotice.textContent=label}
- updateHoofSound();updateWatchAudio();if(paintOverlay)updateWatchBubble();renderer.render(scene,camera);requestAnimationFrame(animate);
+ updateHoofSound();updateWatchAudio();if(paintOverlay)updateWatchBubble();renderer.render(scene,camera);runnerRenderCull.record(t,renderer.info.render);requestAnimationFrame(animate);
 }
 
 const hoofSoundToggle=document.querySelector('#hoofSoundToggle');
@@ -1205,7 +1210,7 @@ function updateWatchBubble(){
  const node=$('watchHorseBubble');
  if(!multiRace||elapsed<5||document.body.classList.contains('n-watch-editing')){node.hidden=true;return}
  camera.updateMatrixWorld();
- const visible=watchRank(multiRace.horses).flatMap(h=>{const m=multiModels[h.idx];if(!m)return [];const p=m.root.position.clone().add(new THREE.Vector3(0,3.8,0)).project(camera);return p.z>=-1&&p.z<=1&&Math.abs(p.x)<.85&&Math.abs(p.y)<.82?[{horse:h,p}]:[]});
+ const visible=watchRank(multiRace.horses).flatMap(h=>{const m=multiModels[h.idx];if(!m||!m.root.visible)return [];const p=m.root.position.clone().add(new THREE.Vector3(0,3.8,0)).project(camera);return p.z>=-1&&p.z<=1&&Math.abs(p.x)<.85&&Math.abs(p.y)<.82?[{horse:h,p}]:[]});
  const chosen=watchSelected===null?visible[Math.floor(Math.max(0,elapsed-5)/4.5)%Math.max(1,visible.length)]:visible.find(v=>v.horse.number===watchSelected);
  node.hidden=!chosen;if(!chosen)return;const {horse,p}=chosen;
  node.textContent=horse.number+'番 '+horse.name;node.style.left=((p.x+1)*stage.clientWidth/2)+'px';node.style.top=((1-p.y)*stage.clientHeight/2)+'px';
