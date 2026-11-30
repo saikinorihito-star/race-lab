@@ -221,7 +221,7 @@ a{color:#95e8df}
 
 /* iPhone portrait race broadcast: only the 18-horse mode uses this layout.
    Course editing and desktop controls remain available outside watch mode. */
-#raceWatchHeader[hidden],#raceWatchRoster[hidden],#raceWatchSlope[hidden]{display:none!important}
+#raceWatchFooter[hidden],#raceWatchHeader[hidden],#raceWatchRoster[hidden],#raceWatchSlope[hidden]{display:none!important}
 #raceWatchHeader{background:#070b0c;color:#fff;padding:calc(env(safe-area-inset-top) + 5px) 8px 7px;position:relative;z-index:8}
 .watchHeadLine{display:flex;align-items:center;gap:7px;min-height:26px}
 #watchCourse{font-size:14px;font-weight:850;white-space:nowrap}
@@ -255,7 +255,7 @@ body.official18.race-watch-portrait #watchDockSlot #stageDock{background:transpa
 body.official18.race-watch-portrait{height:100dvh;overflow:hidden;background:#030608}
 body.official18.race-watch-portrait > header{display:none}
 body.official18.race-watch-portrait main{width:100%;max-width:none;height:100dvh;margin:0;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) calc(clamp(196px,26dvh,246px) + env(safe-area-inset-bottom))}
-body.official18.race-watch-portrait:not(.race-watch-editing) main > :not(#raceWatchHeader):not(#stage):not(#raceWatchRoster){display:none!important}
+body.official18.race-watch-portrait:not(.race-watch-editing) main > :not(#raceWatchHeader):not(#stage):not(#raceWatchRoster):not(#raceWatchFooter){display:none!important}
 body.official18.race-watch-portrait #raceWatchHeader{display:block}
 body.official18.race-watch-portrait #raceWatchRoster{display:block}
 body.official18.race-watch-portrait #stage{height:100%!important;min-height:0!important;min-width:0;overflow:hidden}
@@ -345,10 +345,60 @@ body.official18.race-watch-portrait #raceWatchHeader .watchHeadLine>*{
 }
 @media (max-width:760px) and (orientation:portrait){
  @media (display-mode:standalone),(display-mode:fullscreen){
-  body.official18.race-watch-portrait #raceWatchHeader{padding-top:max(96px,calc(env(safe-area-inset-top,0px) + 36px))}
+  body.official18.race-watch-portrait #raceWatchHeader{padding-top:calc(env(safe-area-inset-top,0px) + 4px)}
  }
- html.ios-standalone body.official18.race-watch-portrait #raceWatchHeader{padding-top:max(96px,calc(env(safe-area-inset-top,0px) + 36px))}
+ html.ios-standalone body.official18.race-watch-portrait #raceWatchHeader{padding-top:calc(env(safe-area-inset-top,0px) + 4px)}
 }
+
+/* Approved compact race broadcast layout v1: title / overview / video / roster / controls. */
+body.official18.race-watch-portrait main{grid-template-rows:auto minmax(0,1fr) auto auto}
+body.official18.race-watch-portrait #raceWatchHeader{padding:calc(env(safe-area-inset-top,0px) + 4px) 7px 4px;isolation:isolate;background:#070b0c}
+html.ios-standalone body.official18.race-watch-portrait #raceWatchHeader{padding-top:calc(env(safe-area-inset-top,0px) + 4px)}
+body.official18.race-watch-portrait .watchHeadLine{display:flex;align-items:center;flex-wrap:nowrap;min-height:23px;gap:5px;white-space:nowrap;overflow:hidden}
+body.official18.race-watch-portrait #watchRaceName{font-size:14px;line-height:1.25;font-weight:850;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto;border-left:3px solid #b5ef54;padding-left:5px}
+body.official18.race-watch-portrait #watchCourse{font-size:11px;flex:0 0 auto}
+body.official18.race-watch-portrait #watchRemain{font-size:10px;flex:0 0 auto;margin-left:0}
+body.official18.race-watch-portrait #watchTopOverview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:5px;padding:3px 4px;border:1px solid #71958a;border-radius:7px;background:#123b29;min-width:0}
+body.official18.race-watch-portrait #watchTopOverview #raceWatchSlope{display:block;position:static;width:auto;min-width:0;padding:0 3px 0 0;margin:0;border:0;border-right:1px solid #638477;border-radius:0;background:transparent;box-shadow:none;overflow:hidden}
+body.official18.race-watch-portrait #watchSlopeTitle{overflow:hidden;text-overflow:ellipsis;font-size:9px}
+body.official18.race-watch-portrait #watchSlopeCanvas{height:22px}
+body.official18.race-watch-portrait #watchSlopeCaption{font-size:8px}
+body.official18.race-watch-portrait #watchTopPack{min-width:0;display:flex;flex-direction:column;gap:2px;justify-content:center}
+body.official18.race-watch-portrait #watchPackGap{font-size:9px;text-align:right;white-space:nowrap}
+body.official18.race-watch-portrait #watchOverviewFrame{height:36px;margin:0;width:100%;flex:0 0 auto}
+body.official18.race-watch-portrait #raceWatchRoster{padding:3px 6px 4px;min-height:0;height:auto}
+body.official18.race-watch-portrait .watchRosterTitle{min-height:16px;font-size:11px}
+body.official18.race-watch-portrait #watchRosterGrid{height:auto;grid-auto-flow:column;gap:0 6px}
+body.official18.race-watch-portrait .watchHorseRow{height:clamp(16px,2.1dvh,20px);font-size:11px;line-height:1.05}
+body.official18.race-watch-portrait .watchHorseFrame{height:15px;flex-basis:22px}
+body.official18.race-watch-portrait #raceWatchFooter{position:relative;z-index:15;padding:5px 7px calc(env(safe-area-inset-bottom,0px) + 5px);background:#0d181e;border-top:1px solid #39505a;min-width:0}
+body.official18.race-watch-portrait #watchDockSlot{display:block;width:100%;margin:0 0 4px;min-height:0}
+body.official18.race-watch-portrait #watchPlaybackGroup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,2.5fr) minmax(0,1fr);gap:4px;width:100%;margin:0;align-items:center;min-width:0;flex:1 1 auto}
+body.official18.race-watch-portrait #watchPlaybackGroup button{min-width:0!important;min-height:36px!important;font-size:11px;margin:0;padding:3px;white-space:nowrap;border-radius:7px}
+body.official18.race-watch-portrait #watchSeekBack{grid-column:1;grid-row:1}
+body.official18.race-watch-portrait #watchPlaybackSpeed{grid-column:2;grid-row:1}
+body.official18.race-watch-portrait #stageStartBtn{grid-column:3;grid-row:1;font-size:14px;font-weight:850;background:#b5ef54;color:#183015;border:1px solid #e3ff98;box-shadow:none}
+body.official18.race-watch-portrait #watchSeekForward{grid-column:4;grid-row:1}
+body.official18.race-watch-portrait #watchMapLegend{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;align-items:stretch;margin:0;font-size:9px}
+body.official18.race-watch-portrait #watchMapLegend>button,body.official18.race-watch-portrait #watchMapLegend>span,body.official18.race-watch-portrait #watchMapLegend #cameraAdjustToggle{display:flex;align-items:center;justify-content:center;min-width:0;width:100%;min-height:36px;height:auto;font-size:9px;line-height:1.2;padding:3px 2px;white-space:normal;text-align:center;border:1px solid #52646a;border-radius:7px;overflow-wrap:anywhere}
+body.official18.race-watch-portrait #watchMapLegend>span{background:#1d2930;color:#f2ffff}
+body.official18.race-watch-portrait #watchMapLegend #watchEditToggle{background:#1d2930;color:#f2ffff}
+body.official18.race-watch-portrait #watchMapLegend #watchVenueNakayama{background:#274653;color:#f2ffff}
+body.official18.race-watch-portrait #cameraAdjustPanel{position:fixed;left:7px;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 87px);max-height:min(55dvh,calc(100dvh - 120px));z-index:40;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+body.official18.race-watch-portrait.race-watch-editing #raceWatchFooter{position:sticky;top:calc(env(safe-area-inset-top,0px) + 31px);z-index:24}
+body.official18.race-watch-portrait.race-watch-editing #watchTopOverview{display:none}
+body.official18.race-watch-portrait #stageDock{display:flex;position:relative;inset:auto;width:100%;gap:0;pointer-events:auto}
+body.official18.race-watch-portrait #watchMapLegend #cameraAdjustTools{min-width:0;width:100%;position:static}
+body.official18.race-watch-portrait #watchMapLegend #cameraAdjustTools #cameraAdjustToggle{height:100%}
+body.official18.race-watch-portrait.camera-panel-open #watchTopOverview #raceWatchSlope{display:block!important}
+body.official18.race-watch-portrait.race-watch-editing main{display:block;height:auto;overflow:visible}
+
+@media(max-height:700px){
+ body.official18.race-watch-portrait .watchHorseRow{height:15px;font-size:10px}
+ body.official18.race-watch-portrait #watchOverviewFrame{height:32px}
+ body.official18.race-watch-portrait #watchPlaybackGroup button,body.official18.race-watch-portrait #watchMapLegend>button,body.official18.race-watch-portrait #watchMapLegend>span,body.official18.race-watch-portrait #watchMapLegend #cameraAdjustToggle{min-height:31px!important}
+}
+body.official18.race-watch-portrait #watchCameraSlot{min-width:0;display:flex;align-items:stretch}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.173.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.173.0/examples/jsm/"}}</script>
 </head>
@@ -359,25 +409,19 @@ body.official18.race-watch-portrait #raceWatchHeader .watchHeadLine>*{
 </header>
 <main>
 <div class="pillrow"><span class="pill">芝A｜1周2,083.1m／幅31～41m</span><span class="pill">芝直線525.9m／高低差2.7m</span><span class="pill">ダート｜1周1,899m／幅25m</span><span class="pill">ダート直線501.6m／高低差2.5m</span><span class="pill">左回り</span></div>
-<section id="raceWatchHeader" hidden aria-label="レース全体像と操作">
- <div class="watchHeadLine">
-  <strong id="watchCourse">東京 芝A 2400m</strong><button type="button" id="watchVenueNakayama" aria-label="中山競馬場へ切り替え">中山へ</button>
-  <span id="watchRemain">残り2400m</span>
-  <button type="button" id="watchEditToggle" aria-expanded="false">⚙ 設定・編集</button>
- </div>
- <div id="watchDockSlot"></div>
- <div id="watchMapLegend"><button id="hoofSoundToggle" type="button" aria-pressed="true" aria-label="馬の足音を消す">🔊 足音</button><button id="raceBgmToggle" type="button" aria-pressed="false" aria-label="BGMを選ぶ">♫ BGM未設定</button><span id="raceConditionWatchLabel">☀ 晴／良</span><span id="watchPackGap">先頭～最後尾 0m</span></div>
- <div id="watchOverviewFrame">
-  <canvas id="watchOverviewCanvas" aria-label="18頭の走行位置。選択した馬は黄色い輪で示します"></canvas>
- </div>
- </section>
-<div id="stage">
- <div id="raceWatchSlope" hidden aria-label="東京芝Aコース全周の高低差と先頭馬の現在位置">
+<section id="raceWatchHeader" hidden aria-label="レース名と全体像">
+<div class="watchHeadLine"><strong id="watchRaceName">レースシミュレーション</strong><strong id="watchCourse">東京 芝A 2400m</strong><span id="watchRemain">残り2400m</span></div>
+<div id="watchTopOverview"><div id="raceWatchSlope" hidden aria-label="東京芝Aコース全周の高低差と先頭馬の現在位置">
   <div id="watchSlopeTitle">東京芝A 全周高低差｜計算中</div>
   <canvas id="watchSlopeCanvas" aria-label="東京競馬場芝Aの1周の標高断面図、黄色い点は先頭馬の現在位置"></canvas>
   <div id="watchSlopeAxis"><span>1周 2083m</span><span>ゴール</span></div>
   <div id="watchSlopeCaption">黄色の点：先頭馬の現在位置｜標高は近似</div>
- </div>
+ </div><div id="watchTopPack"><span id="watchPackGap">先頭～最後尾 0m</span><div id="watchOverviewFrame">
+  <canvas id="watchOverviewCanvas" aria-label="18頭の走行位置。選択した馬は黄色い輪で示します"></canvas>
+ </div></div></div>
+</section>
+<div id="stage">
+ 
  <div id="telemetry">3Dコースを準備中…</div>
  <div id="broadcastCameraLabel" hidden>📺 中継：ゲート・発走</div>
  <div id="runnerLabelLayer" hidden aria-hidden="true"><svg id="runnerGuideLines" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg><div id="runnerLabelLegend"></div></div>
@@ -471,6 +515,7 @@ body.official18.race-watch-portrait #raceWatchHeader .watchHeadLine>*{
  <div class="watchRosterTitle"><span>現在順位｜出走馬18頭</span><span id="watchRosterStatus">1位から順に表示</span></div>
  <div id="watchRosterGrid" role="list"></div>
 </section>
+<section id="raceWatchFooter" hidden aria-label="レース操作と設定"><div id="watchDockSlot"></div><div id="watchMapLegend"><div id="watchCameraSlot"></div><button id="hoofSoundToggle" type="button" aria-pressed="true" aria-label="馬の足音を消す">🔊 足音</button><span id="raceConditionWatchLabel">☀ 晴／良</span><button id="raceBgmToggle" type="button" aria-pressed="false" aria-label="BGMを選ぶ">♫ BGM未設定</button><button type="button" id="watchEditToggle" aria-expanded="false">⚙ 設定・編集</button><button type="button" id="watchVenueNakayama" aria-label="中山競馬場へ切り替え">中山へ</button></div></section>
 <div class="tools" id="views">
 <button data-view="broadcast" hidden>📺 自動中継（自動切替）</button>
 <button data-view="all" class="selected">全景</button>
@@ -5822,6 +5867,9 @@ function setWatchPortraitLayout(){
  document.querySelector("#watchSeekForward").hidden=!active;
  document.body.classList.toggle("camera-panel-open",active&&!cameraAdjustPanel.hidden);
  watchHeader.hidden=!active;watchRoster.hidden=!active;watchSlope.hidden=!active;
+ document.querySelector('#raceWatchFooter').hidden=!active;
+ const cameraTools=document.querySelector('#cameraAdjustTools'),cameraSlot=document.querySelector('#watchCameraSlot');
+ if(active){if(cameraTools.parentElement!==cameraSlot)cameraSlot.append(cameraTools)}else if(cameraTools.parentElement!==stageDock)stageDock.prepend(cameraTools);
  if(active){
   if(stageDock.parentElement!==watchDockSlot)watchDockSlot.append(stageDock);
  }else{
@@ -6704,6 +6752,7 @@ if(isOfficialEighteenTest){
    if(id&&archive().races.some(r=>r.id===id))select.value=id;
    const active=archive().races.find(r=>r.id===archive().activeId);
    byId('racePresetActive').textContent=active?'｜'+active.name:'';
+   const watchName=byId('watchRaceName');watchName.textContent=active?.name||'レースシミュレーション';watchName.title=watchName.textContent;
    refreshPreview();
   };
   const safeEdit=()=>{
