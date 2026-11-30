@@ -884,7 +884,7 @@ import {raceTacticalContext,tacticalRaceTarget,tacticalEnergyCost,resolveRacePac
 import {passAuditText} from './race-pass-audit.mjs?v=1';
 import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=11';
 import {EIGHTEEN_PACE_PROFILES,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS,baseForRegisteredHorse,defaultHorseAbility,normalizeHorseAbility,makeRaceFlow,nextRaceSeed,validFlowSeed,flowHash,startRiskProbability,sampleStartDelay,runnerFlow,effectiveHorseProfile} from './race-runner-profile.mjs?v=1';
-import {planRaceBroadcast,officialOpeningFormationWide,leaderCameraAnchor,finishCameraActive,finishCameraPose,finishCameraEntry,blendFinishCameraPose,finishCameraText} from './race-broadcast-plan.mjs?v=8';
+import {planRaceBroadcast,officialOpeningFormationWide,leaderCameraAnchor,finishCameraActive,finishCameraPose,finishCameraEntry,blendFinishCameraPose,frameFinishLeader,finishCameraText} from './race-broadcast-plan.mjs?v=9';
 import {packMapCoordinates,clampTokyoVisualLane,packMapFrameKey} from './race-watch-pack-map.mjs?v=2';
 import {fetchChampionRun} from './race-champion-audio.mjs?v=1';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=5';
@@ -5154,8 +5154,11 @@ function officialBroadcastCameraShot(context){
   }
   const goal=fieldCenterAt(activePlan,activePlan.distance);
   const fixed=finishCameraPose({goal:goal.p,tangent:goal.t,width:goal.width,aspect:stage.clientWidth/Math.max(1,stage.clientHeight),remaining,eyeY:finishApproachEyeY});
-  const pose=blendFinishCameraPose({tracking,fixed,remaining,entry:finishApproachEntry});
-  return {eye:new THREE.Vector3(pose.eye.x,pose.eye.y,pose.eye.z),target:new THREE.Vector3(pose.target.x,pose.target.y,pose.target.z),gap,groupShot:true,focusedOnLead:true,focusNumbers:context.horses.filter(h=>h.distance>=activePlan.distance-45).map(h=>h.number),fov:pose.fov,broadcastShotId:'finish-line',broadcastLabel:pose.blend<1?'ゴール前・横カメラへ移行 [finish3]':'決勝線・固定横カメラ [finish3]'};
+  const basePose=blendFinishCameraPose({tracking,fixed,remaining,entry:finishApproachEntry});
+  const focus=fieldCenterAt(activePlan,Math.min(activePlan.distance,lead.distance+(lead.postDistance||0)));
+  const center=focus.p.clone().addScaledVector(new THREE.Vector3(focus.t.z,0,-focus.t.x).normalize(),lead.lane);
+  const pose=frameFinishLeader({pose:basePose,center,tangent:focus.t,aspect:stage.clientWidth/Math.max(1,stage.clientHeight),remaining});
+  return {eye:new THREE.Vector3(pose.eye.x,pose.eye.y,pose.eye.z),target:new THREE.Vector3(pose.target.x,pose.target.y,pose.target.z),gap,groupShot:true,focusedOnLead:true,focusNumbers:context.horses.filter(h=>h.distance>=activePlan.distance-45).map(h=>h.number),fov:pose.fov,broadcastShotId:'finish-line',broadcastLabel:pose.blend<1?'ゴール前・横カメラへ移行 [finish4]':'決勝線・固定横カメラ [finish4]'};
  }
  finishApproachEntry=null;finishApproachEyeY=null;
  return {eye,target,gap,groupShot,focusedOnLead:focusType==='lead',focusNumbers:selected.map(h=>h.number),fov,broadcastShotId:plan.shotId,broadcastLabel:plan.label};
@@ -5651,7 +5654,7 @@ raceSelector.addEventListener('change',selectRace);
 function openNakayamaVenue(){
  if(playing||document.querySelector('#abilityStatus')?.textContent.startsWith('未保存')||document.querySelector('#appearanceStatus')?.textContent.startsWith('未保存')||document.querySelector('#libraryName')?.value.trim()||document.querySelector('#racePresetName')?.value.trim()){alert('レースを停止し、編集中の馬・レースを保存してから切り替えてください。');return;}
  if(raceElapsed>0&&!confirm('現在のレースを終了して中山競馬場に切り替えますか？'))return;
- location.href='./nakayama-course-preview.html?group=full&v=inner1';
+ location.href='./nakayama-course-preview.html?group=full&v=finish4';
 }
 for(const id of ['venueNakayama','watchVenueNakayama'])document.getElementById(id).addEventListener('click',openNakayamaVenue);
 fieldMode.addEventListener('change',()=>{selectRace();updateDesign01Panel();if(fieldMode.value!=='single')setView('start')});
@@ -6638,7 +6641,7 @@ function animate(time){
  const finishNotice=document.querySelector('#finishCameraNotice');
  finishNotice.hidden=!finishShot;
  if(finishShot){
-  const label=finishCameraText(raceHorses.map(h=>({number:h.number,name:officialRunnerNames[h.idx]||'試験馬'+h.number,finished:h.finished,finishTime:h.finishTime})));
+  const label=finishCameraText(raceHorses.map(h=>({number:h.number,name:officialRunnerNames[h.idx]||'試験馬'+h.number,finished:h.finished,finishTime:h.finishTime})))+' [finish4]';
   if(finishNotice.textContent!==label)finishNotice.textContent=label;
  }
  syncApprovedRaceGate();
