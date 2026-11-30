@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-<meta name="theme-color" content="#101f26"/>
+<meta name="theme-color" content="#070b0c"/>
 
 <link rel="icon" type="image/png" sizes="180x180" href="./race-lab-sunset-icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./race-lab-sunset-icon.png">
 <meta name="apple-mobile-web-app-title" content="Race Lab">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="Race Lab">
 <title>Race Lab</title>
 <style>
@@ -345,27 +347,27 @@ body.official18.race-watch-portrait #raceWatchHeader .watchHeadLine>*{
 }
 @media (max-width:760px) and (orientation:portrait){
  @media (display-mode:standalone),(display-mode:fullscreen){
-  body.official18.race-watch-portrait #raceWatchHeader{padding-top:calc(env(safe-area-inset-top,0px) + 4px)}
+  body.official18.race-watch-portrait #raceWatchHeader{padding-top:calc(env(safe-area-inset-top,0px) + 26px)}
  }
- html.ios-standalone body.official18.race-watch-portrait #raceWatchHeader{padding-top:calc(env(safe-area-inset-top,0px) + 4px)}
+ html.ios-standalone body.official18.race-watch-portrait #raceWatchHeader{padding-top:calc(env(safe-area-inset-top,0px) + 26px)}
 }
 
 /* Approved compact race broadcast layout v1: title / overview / video / roster / controls. */
 body.official18.race-watch-portrait main{grid-template-rows:auto minmax(0,1fr) auto auto}
 body.official18.race-watch-portrait #raceWatchHeader{padding:calc(env(safe-area-inset-top,0px) + 4px) 7px 4px;isolation:isolate;background:#070b0c}
-html.ios-standalone body.official18.race-watch-portrait #raceWatchHeader{padding-top:calc(env(safe-area-inset-top,0px) + 4px)}
+html.ios-standalone body.official18.race-watch-portrait #raceWatchHeader{padding-top:calc(env(safe-area-inset-top,0px) + 26px)}
 body.official18.race-watch-portrait .watchHeadLine{display:flex;align-items:center;flex-wrap:nowrap;min-height:23px;gap:5px;white-space:nowrap;overflow:hidden}
 body.official18.race-watch-portrait #watchRaceName{font-size:14px;line-height:1.25;font-weight:850;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto;border-left:3px solid #b5ef54;padding-left:5px}
 body.official18.race-watch-portrait #watchCourse{font-size:11px;flex:0 0 auto}
 body.official18.race-watch-portrait #watchRemain{font-size:10px;flex:0 0 auto;margin-left:0}
-body.official18.race-watch-portrait #watchTopOverview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:5px;padding:3px 4px;border:1px solid #71958a;border-radius:7px;background:#123b29;min-width:0}
-body.official18.race-watch-portrait #watchTopOverview #raceWatchSlope{display:block;position:static;width:auto;min-width:0;padding:0 3px 0 0;margin:0;border:0;border-right:1px solid #638477;border-radius:0;background:transparent;box-shadow:none;overflow:hidden}
+body.official18.race-watch-portrait #watchTopOverview{display:block;width:100%;min-width:0;padding:0;border:0;border-radius:0;background:#123b29}
+body.official18.race-watch-portrait #stage #raceWatchSlope{position:absolute;left:7px;top:7px;bottom:auto;width:min(200px,calc(100% - 14px));min-width:0;padding:3px 6px 2px;margin:0;border:1px solid #a9c6a2;border-radius:5px;background:#123b29ed;box-shadow:0 2px 5px #0008;overflow:hidden;z-index:12;pointer-events:none}
 body.official18.race-watch-portrait #watchSlopeTitle{overflow:hidden;text-overflow:ellipsis;font-size:9px}
 body.official18.race-watch-portrait #watchSlopeCanvas{height:22px}
 body.official18.race-watch-portrait #watchSlopeCaption{font-size:8px}
-body.official18.race-watch-portrait #watchTopPack{min-width:0;display:flex;flex-direction:column;gap:2px;justify-content:center}
-body.official18.race-watch-portrait #watchPackGap{font-size:9px;text-align:right;white-space:nowrap}
-body.official18.race-watch-portrait #watchOverviewFrame{height:36px;margin:0;width:100%;flex:0 0 auto}
+body.official18.race-watch-portrait #watchTopPack{position:relative;width:100%;min-width:0;display:block}
+body.official18.race-watch-portrait #watchPackGap{position:absolute;right:7px;top:3px;z-index:1;font-size:9px;text-align:right;white-space:nowrap;background:#123b29e8;padding:1px 4px;border-radius:3px;pointer-events:none}
+body.official18.race-watch-portrait #watchOverviewFrame{height:54px;margin:0;width:100%;border-radius:0;border-left:0;border-right:0}
 body.official18.race-watch-portrait #raceWatchRoster{padding:3px 6px 4px;min-height:0;height:auto}
 body.official18.race-watch-portrait .watchRosterTitle{min-height:16px;font-size:11px}
 body.official18.race-watch-portrait #watchRosterGrid{height:auto;grid-auto-flow:column;gap:0 6px}
@@ -390,15 +392,32 @@ body.official18.race-watch-portrait.race-watch-editing #watchTopOverview{display
 body.official18.race-watch-portrait #stageDock{display:flex;position:relative;inset:auto;width:100%;gap:0;pointer-events:auto}
 body.official18.race-watch-portrait #watchMapLegend #cameraAdjustTools{min-width:0;width:100%;position:static}
 body.official18.race-watch-portrait #watchMapLegend #cameraAdjustTools #cameraAdjustToggle{height:100%}
-body.official18.race-watch-portrait.camera-panel-open #watchTopOverview #raceWatchSlope{display:block!important}
+body.official18.race-watch-portrait.camera-panel-open #stage #raceWatchSlope{display:none!important}
 body.official18.race-watch-portrait.race-watch-editing main{display:block;height:auto;overflow:visible}
 
 @media(max-height:700px){
  body.official18.race-watch-portrait .watchHorseRow{height:15px;font-size:10px}
- body.official18.race-watch-portrait #watchOverviewFrame{height:32px}
+ body.official18.race-watch-portrait #watchOverviewFrame{height:44px}
  body.official18.race-watch-portrait #watchPlaybackGroup button,body.official18.race-watch-portrait #watchMapLegend>button,body.official18.race-watch-portrait #watchMapLegend>span,body.official18.race-watch-portrait #watchMapLegend #cameraAdjustToggle{min-height:31px!important}
 }
 body.official18.race-watch-portrait #watchCameraSlot{min-width:0;display:flex;align-items:stretch}
+
+/* Watch layout v2: full-width pack strip; slope overlay on race video.
+   Standalone-only clearance protects text from the native iOS edge effect.
+   No fixed 96px minimum: a letterboxed viewport may already exclude the status bar. */
+body.official18.race-watch-portrait #raceWatchHeader{padding-left:0;padding-right:0;padding-bottom:3px;background:#070b0c;opacity:1;filter:none;backdrop-filter:none;-webkit-backdrop-filter:none;transform:none}
+body.official18.race-watch-portrait .watchHeadLine{padding:0 7px}
+body.official18.race-watch-portrait #stage #raceWatchSlope[hidden],body.official18.race-watch-portrait.race-watch-editing #stage #raceWatchSlope{display:none!important}
+body.official18.race-watch-portrait #stage #watchSlopeCanvas{width:100%;height:24px;display:block}
+body.official18.race-watch-portrait #watchOverviewCanvas{display:block;width:100%;height:100%}
+@media(max-width:760px) and (orientation:portrait){
+ @media(display-mode:standalone),(display-mode:fullscreen){
+  body.official18.race-watch-portrait #raceWatchHeader{padding-top:calc(env(safe-area-inset-top,0px) + 26px)}
+  body.official18.race-watch-portrait.race-watch-editing #raceWatchFooter{top:calc(env(safe-area-inset-top,0px) + 53px)}
+ }
+ html.ios-standalone body.official18.race-watch-portrait #raceWatchHeader{padding-top:calc(env(safe-area-inset-top,0px) + 26px)}
+ html.ios-standalone body.official18.race-watch-portrait.race-watch-editing #raceWatchFooter{top:calc(env(safe-area-inset-top,0px) + 53px)}
+}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.173.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.173.0/examples/jsm/"}}</script>
 </head>
@@ -411,16 +430,18 @@ body.official18.race-watch-portrait #watchCameraSlot{min-width:0;display:flex;al
 <div class="pillrow"><span class="pill">芝A｜1周2,083.1m／幅31～41m</span><span class="pill">芝直線525.9m／高低差2.7m</span><span class="pill">ダート｜1周1,899m／幅25m</span><span class="pill">ダート直線501.6m／高低差2.5m</span><span class="pill">左回り</span></div>
 <section id="raceWatchHeader" hidden aria-label="レース名と全体像">
 <div class="watchHeadLine"><strong id="watchRaceName">レースシミュレーション</strong><strong id="watchCourse">東京 芝A 2400m</strong><span id="watchRemain">残り2400m</span></div>
-<div id="watchTopOverview"><div id="raceWatchSlope" hidden aria-label="東京芝Aコース全周の高低差と先頭馬の現在位置">
-  <div id="watchSlopeTitle">東京芝A 全周高低差｜計算中</div>
-  <canvas id="watchSlopeCanvas" aria-label="東京競馬場芝Aの1周の標高断面図、黄色い点は先頭馬の現在位置"></canvas>
-  <div id="watchSlopeAxis"><span>1周 2083m</span><span>ゴール</span></div>
-  <div id="watchSlopeCaption">黄色の点：先頭馬の現在位置｜標高は近似</div>
- </div><div id="watchTopPack"><span id="watchPackGap">先頭～最後尾 0m</span><div id="watchOverviewFrame">
+<div id="watchTopOverview"><div id="watchTopPack"><span id="watchPackGap">先頭～最後尾 0m</span><div id="watchOverviewFrame">
   <canvas id="watchOverviewCanvas" aria-label="18頭の走行位置。選択した馬は黄色い輪で示します"></canvas>
  </div></div></div>
 </section>
 <div id="stage">
+<div id="raceWatchSlope" hidden aria-label="東京芝Aコース全周の高低差と先頭馬の現在位置">
+  <div id="watchSlopeTitle">東京芝A 全周高低差｜計算中</div>
+  <canvas id="watchSlopeCanvas" aria-label="東京競馬場芝Aの1周の標高断面図、黄色い点は先頭馬の現在位置"></canvas>
+  <div id="watchSlopeAxis"><span>1周 2083m</span><span>ゴール</span></div>
+  <div id="watchSlopeCaption">黄色の点：先頭馬の現在位置｜標高は近似</div>
+ </div>
+
  
  <div id="telemetry">3Dコースを準備中…</div>
  <div id="broadcastCameraLabel" hidden>📺 中継：ゲート・発走</div>
