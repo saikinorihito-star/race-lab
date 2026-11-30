@@ -13,3 +13,57 @@ export function frameDeltaAfterVisibility(previous,current,limit,reset=false){
 // Stable drawing-buffer budget; never resize it dynamically during playback.
 export function raceDefaultDpr(venue,mobile){return venue==='tokyo'?(mobile?1.65:2.0):(mobile?1.4:1.7);}
 export function raceOverlayInterval(mobile){return mobile?33:16;}
+
+// Root-centered conservative sphere: generous allowance for animated legs,
+// rider, body scale and screen-edge entry. Missing bounds fail open.
+export function runnerCullRadius(bounds){
+ if(!bounds||bounds.min?.length!==3||bounds.max?.length!==3||![...bounds.min,...bounds.max].every(Number.isFinite))return Infinity;
+ return Math.max(6,2*Math.hypot(...bounds.min.map((v,i)=>Math.max(Math.abs(v),Math.abs(bounds.max[i])))));
+}
+export function runnerIntersectsPlanes(planes,center,radius){
+ if(!Number.isFinite(radius)||![center.x,center.y,center.z].every(Number.isFinite))return true;
+ for(const p of planes){
+  const n=p.normal,d=n.x*center.x+n.y*center.y+n.z*center.z+p.constant;
+  if(Number.isFinite(d)&&d < -radius)return false;
+ }
+ return true;
+}
+export function createRunnerRenderCull(THREE,{enabled=true}={}){
+ const frustum=new THREE.Frustum(),matrix=new THREE.Matrix4();
+ const stats={main:{total:0,visible:0,sampled:0},feed:{total:0,visible:0,sampled:0}};
+ let start=null,frames=0,sumVisible=0,sumTotal=0,sumSamples=0,sumFeed=0,sumTriangles=0,sumCalls=0,slow=0,previous=null,report=null;
+ function apply(camera,runners,pass){
+  camera.updateMatrixWorld();
+  frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  let total=0,visible=0,sampled=0;
+  for(const item of runners){
+   const root=item.group||item.root;if(!root)continue;
+   // Both viewers attach roots directly to identity-transform race groups.
+   const scale=Math.max(Math.abs(root.scale.x),Math.abs(root.scale.y),Math.abs(root.scale.z));
+   const radius=(item.cullRadius??Infinity)*Math.max(1,scale);
+   const show=!enabled||runnerIntersectsPlanes(frustum.planes,root.position,radius);
+   total++;root.visible=show;
+   if(show){visible++;if(setMixerTimeIfChanged(item.mixer,item.gaitTime))sampled++;}
+  }
+  stats[pass]={total,visible,sampled};return stats[pass];
+ }
+ function begin(camera,runners){stats.feed={total:0,visible:0,sampled:0};return apply(camera,runners,'main');}
+ function feed(camera,runners){
+  const saved=runners.map(item=>{const root=item.group||item.root;return [root,root?.visible]});
+  const restore=()=>{for(const [root,visible] of saved)if(root)root.visible=visible;};
+  try{apply(camera,runners,'feed')}catch(e){restore();throw e}
+  return restore;
+ }
+ function record(time,render){
+  if(start===null)start=time;
+  if(previous!==null&&time-previous>50)slow++;
+  previous=time;frames++;sumVisible+=stats.main.visible;sumTotal+=stats.main.total;sumSamples+=stats.main.sampled+stats.feed.sampled;sumFeed+=stats.feed.visible;
+  sumTriangles+=render?.triangles||0;sumCalls+=render?.calls||0;
+  if(time-start>=1200){
+   report={enabled,fps:Math.round((frames-1)*1000/Math.max(1,time-start)*10)/10,frames,averageVisible:sumVisible/frames,averageTotal:sumTotal/frames,averageMixerSamples:sumSamples/frames,averageFeedVisible:sumFeed/frames,averageMainTriangles:sumTriangles/frames,averageMainDrawCalls:sumCalls/frames,framesOver50ms:slow};
+   start=null;frames=0;sumVisible=sumTotal=sumSamples=sumFeed=sumTriangles=sumCalls=slow=0;
+  }
+ }
+ function reset(){start=previous=null;frames=sumVisible=sumTotal=sumSamples=sumFeed=sumTriangles=sumCalls=slow=0;report=null;}
+ return {begin,feed,record,reset,snapshot:()=>({enabled,main:{...stats.main},feed:{...stats.feed},window:report&&{...report}})};
+}
