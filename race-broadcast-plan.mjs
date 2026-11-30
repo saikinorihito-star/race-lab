@@ -22,22 +22,21 @@ export function planRaceBroadcast({distance,straight=525.9,leadDistance,lead,hor
   .sort((a,b)=>(b.distance+(b.postDistance||0))-(a.distance+(a.postDistance||0))||a.number-b.number);
  const leader=ranked[0]||lead;
  const third=ranked[Math.min(2,ranked.length-1)]||leader;
- // Keep established leader/third/front/side/horse-eye/wide cuts, adding
- // deliberate mid-field and tail-pack coverage so the broadcast does not
- // repeatedly follow only the front runners.
- // Give low front-oblique tracking eight of twelve editorial slots.
- const cycle=Math.floor(Math.max(0,leadDistance-69)/100)%12;
+ // Longer, stable editorial shots. The rank membership can change but
+ // never changes the shot identity, lens or group-camera radius.
+ const slot=Math.floor(Math.max(0,leadDistance-230)/180);
+ const cycle=slot%4;
  const finalLeader=remaining<=400;
  const forming=!finalLeader&&officialOpeningFormationWide(leadDistance,ranked);
  const openingLead=!finalLeader&&!forming&&leadDistance<230;
  const focusType=finalLeader?'lead':forming?'opening':openingLead?'lead':stageShot.id==='gate'?'gate':
-  ['lead','midPack','tailPack','wide','third','frontPack','side','sidePack','horseEye','midPack','frontPack','tailPack'][cycle];
- // After the dedicated opening leader shot, retain the normal editorial slots.
- // Preserve all requested angles while assigning different groups to them.
+  ['midPack','tailPack','wide','lead'][cycle];
+ const groupShot=focusType==='midPack'||focusType==='tailPack';
+ // Track a region of the field, not individual runners.
  const selected=forming||focusType==='wide'?ranked:
   focusType==='lead'?(finalLeader?[leader]:ranked.slice(0,Math.min(3,ranked.length))):
-  focusType==='midPack'?ranked.slice(Math.min(4,ranked.length-1),Math.min(9,ranked.length)):
-  focusType==='tailPack'?ranked.slice(Math.max(0,ranked.length-6)):
+  focusType==='midPack'?ranked.slice(Math.min(Math.floor(ranked.length*2/9),ranked.length-1),Math.max(1,Math.ceil(ranked.length*2/3))):
+  focusType==='tailPack'?ranked.slice(Math.min(Math.floor(ranked.length*2/3),ranked.length-1)):
   focusType==='frontPack'?ranked.slice(Math.min(5,ranked.length-1),Math.min(10,ranked.length)):
   focusType==='third'?ranked.slice(Math.min(1,ranked.length-1),Math.min(5,ranked.length)):
   focusType==='sidePack'?ranked.slice(Math.max(0,ranked.length-7)):
@@ -61,13 +60,9 @@ export function planRaceBroadcast({distance,straight=525.9,leadDistance,lead,hor
   // Reference 2: low lateral tracking with several runners across frame.
   outside=23.5;height=4.2;ahead=0;fov=43;
  }
- else if(focusType==='midPack'){
-  // Rank 5–9: lower side-front view of horses behind the leaders.
-  outside=9;height=3.3;ahead=17;fov=41;
- }
- else if(focusType==='tailPack'){
-  // Last six runners seen from ahead, with the following horses receding into depth.
-  outside=10;height=3.4;ahead=18.5;fov=42;
+ else if(groupShot){
+  // Fixed medium-wide framing from outside the course; no runner-dependent zoom.
+  outside=31;height=5.5;ahead=9;fov=47;
  }
  else if(focusType==='side'){outside=14.5;height=4.1;ahead=1;fov=36}
  else if(focusType==='horseEye'){
@@ -78,19 +73,19 @@ export function planRaceBroadcast({distance,straight=525.9,leadDistance,lead,hor
  else{outside=9;height=3.25;ahead=17;fov=41}
  const frontOblique=['lead','third','midPack','frontPack','tailPack'].includes(focusType);
  const maxDistance=forming?88:focusType==='wide'?80:focusType==='gate'?72:
-  focusType==='tailPack'?43:focusType==='midPack'?40:
+  groupShot?42:
   focusType==='sidePack'?47:focusType==='frontPack'?38:
   focusType==='side'?31:focusType==='horseEye'?27:
   focusType==='third'?32:30;
  const caption=finalLeader?'残り400m〜ゴール・先頭馬追走':forming?'スタート・全'+ranked.length+'頭':openingLead?'序盤・先頭3頭を追走':
   focusType==='gate'?'ゲート・発走':
   focusType==='lead'?'先頭集団・低い斜め前':
-  focusType==='midPack'?'中団馬群・5〜9番手を追走':
-  focusType==='tailPack'?'後方馬群・最後尾まで追走':
+  focusType==='midPack'?'中団馬群・固定画角で追走':
+  focusType==='tailPack'?'後方馬群・固定画角で追走':
   focusType==='third'?'3番手付近・斜め前':
   focusType==='side'?'中団後方・低い横位置':
   focusType==='frontPack'?'中団馬群・斜め前から隊列を映す':
   focusType==='sidePack'?'後方馬群・低い真横の追走映像':
   focusType==='horseEye'?'中団・馬の目線':'馬群全景';
- return {ranked,leader,third,selected,focusType,forming,finalLeader,outside,height,ahead,fov,frontOblique,maxDistance,shotId:finalLeader?'final-lead':forming?'opening-wide':openingLead?'opening-lead':stageShot.id+'-'+focusType,label:caption+'｜先頭 '+leader.number+'番 ／ 3番手 '+third.number+'番'};
+ return {ranked,leader,third,selected,focusType,groupShot,forming,finalLeader,outside,height,ahead,fov,frontOblique,maxDistance,shotId:finalLeader?'final-lead':forming?'opening-wide':openingLead?'opening-lead':'field-'+slot+'-'+focusType,label:caption+'｜先頭 '+leader.number+'番 ／ 3番手 '+third.number+'番'};
 }

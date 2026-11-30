@@ -815,7 +815,7 @@ import {raceTacticalContext,tacticalRaceTarget,tacticalEnergyCost,resolveRacePac
 import {passAuditText} from './race-pass-audit.mjs?v=1';
 import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=8';
 import {EIGHTEEN_PACE_PROFILES,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS,baseForRegisteredHorse,defaultHorseAbility,normalizeHorseAbility,makeRaceFlow,nextRaceSeed,validFlowSeed,flowHash,startRiskProbability,sampleStartDelay,runnerFlow,effectiveHorseProfile} from './race-runner-profile.mjs?v=1';
-import {planRaceBroadcast,officialOpeningFormationWide} from './race-broadcast-plan.mjs?v=2';
+import {planRaceBroadcast,officialOpeningFormationWide} from './race-broadcast-plan.mjs?v=3';
 import {normalizeHorseAppearance,SIZE_FACTORS,prepareHeadZone,createAppearanceUniforms,applyAppearanceUniforms,APPEARANCE_FRAGMENT} from './horse-appearance.mjs?v=1';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
 import {createRaceGate,measureGateHorseBounds} from './jss50-race-gate.mjs?v=3';
@@ -4640,8 +4640,8 @@ let lastBroadcastShotId=null,lastBroadcastFocusNumbers=[];
 let broadcastTransition=null,broadcastTransitionCanvas=null,broadcastTracking=null;
 const BROADCAST_PAN_MS=680,BROADCAST_DISSOLVE_MS=320;
 // Critically damped tracking: exact time-domain update, no frame-count dependence.
-function smoothBroadcastVector(current,desired,velocity,dt){
- const elapsed=Math.max(0,Math.min(.05,dt)),omega=18;
+function smoothBroadcastVector(current,desired,velocity,dt,omega=18){
+ const elapsed=Math.max(0,Math.min(.05,dt));
  const decay=Math.exp(-omega*elapsed);
  for(const axis of ['x','y','z']){
   const error=current[axis]-desired[axis],v=velocity[axis];
@@ -4755,8 +4755,9 @@ function applyBroadcastCameraShot(shot,time,dt,force){
   }
  }else if(!cut&&!force){
   if(!broadcastTracking)broadcastTracking=newBroadcastTracking();
-  smoothBroadcastVector(camera.position,shot.eye,broadcastTracking.eye,dt);
-  smoothBroadcastVector(controls.target,shot.target,broadcastTracking.target,dt);
+  const trackingOmega=shot.groupShot?8:18;
+  smoothBroadcastVector(camera.position,shot.eye,broadcastTracking.eye,dt,trackingOmega);
+  smoothBroadcastVector(controls.target,shot.target,broadcastTracking.target,dt,trackingOmega);
   const alpha=1-Math.exp(-Math.max(0,Math.min(.05,dt))*10);
   camera.fov+=(shot.fov-camera.fov)*alpha;
  }
@@ -5032,10 +5033,10 @@ function officialBroadcastCameraShot(context){
  const {leadDistance,lead,gap}=context;
  const remaining=activePlan.distance-leadDistance;
  const plan=planRaceBroadcast({distance:activePlan.distance,leadDistance,lead,horses:context.horses});
- const {selected,leader,focusType,forming,finalLeader,outside,height,ahead,fov,frontOblique,maxDistance}=plan;
+ const {selected,leader,focusType,groupShot,forming,finalLeader,outside,height,ahead,fov,frontOblique,maxDistance}=plan;
  const dist=h=>h.distance+(h.postDistance||0);
  const first=selected[0]||leader,last=selected[selected.length-1]||first;
- const focusDistance=(dist(first)+dist(last))*.5;
+ const focusDistance=groupShot?selected.reduce((sum,h)=>sum+dist(h),0)/Math.max(1,selected.length):(dist(first)+dist(last))*.5;
  const focusLane=selected.reduce((sum,h)=>sum+h.lane,0)/Math.max(1,selected.length);
  const at=fieldCenterAt(activePlan,Math.max(0,focusDistance));
  const along=at.t.clone().normalize();
@@ -5059,7 +5060,7 @@ function officialBroadcastCameraShot(context){
  if(radius>maxDistance)eye.copy(target).addScaledVector(vector,maxDistance/radius);
  eye.y=Math.max(at.p.y+(focusType==='horseEye'?2.5:3.1),
   Math.min(eye.y,at.p.y+(forming?18:focusType==='wide'?13:focusType==='horseEye'?3.5:7.5)));
- return {eye,target,gap,focusedOnLead:focusType==='lead',focusNumbers:selected.map(h=>h.number),fov,broadcastShotId:plan.shotId,broadcastLabel:plan.label};
+ return {eye,target,gap,groupShot,focusedOnLead:focusType==='lead',focusNumbers:selected.map(h=>h.number),fov,broadcastShotId:plan.shotId,broadcastLabel:plan.label};
 }
 let broadcastLabelCutAt=0,lastRunnerLabelPaint=-1;
 const RUNNER_BUBBLE_INTERVAL_MS=4500;
