@@ -669,7 +669,8 @@ body.official18.race-watch-portrait #watchOverviewCanvas{display:block;width:100
  <p style="font-size:12px">現在の確定済み出走馬・能力・枠順・距離・馬場・ペースを使用。映像なしで計算します。展開番号は実行ごとに変化（固定モードを除く）。実際の競馬の勝率ではありません。</p>
  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label>回数 <select data-batch="count"><option value="1">1回</option><option value="10" selected>10回</option><option value="100">100回</option><option value="1000">1,000回</option></select></label><button type="button" data-batch="start">計算開始</button><button type="button" data-batch="stop" disabled>中止</button></div>
  <progress data-batch="progress" value="0" max="10" style="width:100%"></progress><p data-batch="status" role="status">待機中</p><p data-batch="conditions"></p><strong data-batch="summary"></strong>
- <div style="overflow:auto"><table style="width:100%;font-size:12px;white-space:nowrap;text-align:right"><thead><tr><th>馬番・馬名</th><th>勝数</th><th>勝率</th><th>3着以内率</th><th>平均着順</th><th>平均時計</th></tr></thead><tbody data-batch="rows"></tbody></table></div>
+ <div style="overflow:auto"><table style="width:100%;font-size:12px;white-space:nowrap;text-align:right"><thead><tr><th>馬番・馬名</th><th>脚質</th><th>勝数</th><th>勝率</th><th>3着以内率</th><th>平均着順</th><th>平均時計</th><th>前詰まり</th><th>進路判断</th></tr></thead><tbody data-batch="rows"></tbody></table></div>
+ <h4>脚質別の成績</h4><p style="font-size:12px">勝率・3着以内率は各脚質の延べ出走頭数を分母とします。前詰まりはAIの検出時間、進路判断は対象馬を抜くための試行回数（成立数ではありません）。</p><div style="overflow:auto"><table style="width:100%;font-size:12px;white-space:nowrap;text-align:right"><thead><tr><th>脚質</th><th>延べ頭数</th><th>勝数</th><th>勝率</th><th>3着以内率</th><th>平均着順</th><th>前詰まり</th><th>進路判断</th></tr></thead><tbody data-batch="roleRows"></tbody></table></div>
  </details>
 <details id="cloudSyncPanel" hidden style="margin:8px 12px;padding:12px;border:1px solid #527c79;border-radius:8px">
  <summary>☁ iPhone・Mac データ共有</summary>
@@ -884,7 +885,7 @@ import {EIGHTEEN_PACE_PROFILES,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS,baseForRegi
 import {planRaceBroadcast,officialOpeningFormationWide,leaderCameraAnchor} from './race-broadcast-plan.mjs?v=5';
 import {packMapCoordinates,clampTokyoVisualLane,packMapFrameKey} from './race-watch-pack-map.mjs?v=2';
 import {fetchChampionRun} from './race-champion-audio.mjs?v=1';
-import {mountRaceBatch} from './race-batch-ui.mjs?v=1';
+import {mountRaceBatch} from './race-batch-ui.mjs?v=2';
 import {normalizeHorseAppearance,SIZE_FACTORS,prepareHeadZone,createAppearanceUniforms,applyAppearanceUniforms,APPEARANCE_FRAGMENT} from './horse-appearance.mjs?v=1';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
 import {createRaceGate,measureGateHorseBounds} from './jss50-race-gate.mjs?v=3';

@@ -10,3 +10,14 @@ test('aggregates wins and top-three rates over completed runs',()=>{
  assert.throws(()=>addBatchResult(t,[1,1,2,3].map(number=>({number,time:100}))));
 });
 test('seed sequence is reproducible and wraps without duplicate seeds',()=>{assert.equal(batchSeed(999999,1,'real'),1);assert.equal(batchSeed(7,10,'standard'),7);assert.equal(new Set(Array.from({length:1000},(_,i)=>batchSeed(999500,i,'real'))).size,1000)});
+
+test('role rates use horse-starts, and missing telemetry stays missing',()=>{
+ const t=createBatchTotals({ratings:[{name:'A',role:'逃げ'},{name:'B',role:'差し'},{name:'C',role:'差し'},{name:'D',role:'先行'}]});
+ addBatchResult(t,[{number:1,time:100,traffic:0,passes:0},{number:2,time:101,traffic:8,passes:2},{number:3,time:102,traffic:12,passes:4},{number:4,time:103}]);
+ addBatchResult(t,[{number:3,time:100,traffic:4,passes:1},{number:2,time:101,traffic:6,passes:3},{number:4,time:102},{number:1,time:103,traffic:2,passes:1}]);
+ const r=summarizeBatch(t),g=r.roles.find(x=>x.role==='差し'),a=r.rows.find(x=>x.number===1),d=r.rows.find(x=>x.number===4);
+ assert.equal(g.horseStarts,4);assert.equal(g.wins,1);assert.equal(g.winRate,25);assert.equal(g.top3Rate,100);assert.equal(g.averageRank,2);assert.equal(g.averageTraffic,7.5);assert.equal(g.averagePassAttempts,2.5);
+ assert.equal(a.averageTraffic,1);assert.equal(a.averagePassAttempts,.5);assert.equal(d.averageTraffic,null);assert.equal(d.averagePassAttempts,null);
+ assert.equal(r.roles.reduce((s,x)=>s+x.horseStarts,0),8);assert.equal(r.roles.reduce((s,x)=>s+x.wins,0),2);
+ assert.equal(summarizeBatch(createBatchTotals({ratings:[{name:'A'},{name:'B'}]})).roles.length,0);
+});

@@ -1,0 +1,182 @@
+{
+  "baseline": "0e06899b78a5de85c4ac6e256f8e0b994c824f85",
+  "abilityComparison": [
+    {
+      "ability": "speed",
+      "seed": 47,
+      "oldRank": 0.25,
+      "newRank": 1.5,
+      "oldTime": 0.07451845834035353,
+      "newTime": 1.0199614801213919
+    },
+    {
+      "ability": "speed",
+      "seed": 83,
+      "oldRank": 2,
+      "newRank": 2.75,
+      "oldTime": 0.9459543738408005,
+      "newTime": 2.0155526598581766
+    },
+    {
+      "ability": "speed",
+      "seed": 731,
+      "oldRank": 2.5,
+      "newRank": 3,
+      "oldTime": 0.6394470666748866,
+      "newTime": 1.0631977513634467
+    },
+    {
+      "ability": "stamina",
+      "seed": 47,
+      "oldRank": 4,
+      "newRank": 4,
+      "oldTime": 11.432928699668889,
+      "newTime": 6.64283925494415
+    },
+    {
+      "ability": "stamina",
+      "seed": 83,
+      "oldRank": 4,
+      "newRank": 4,
+      "oldTime": 7.486811539913504,
+      "newTime": 4.109626113032444
+    },
+    {
+      "ability": "stamina",
+      "seed": 731,
+      "oldRank": 4,
+      "newRank": 4,
+      "oldTime": 8.99821366266428,
+      "newTime": 5.365340360589723
+    }
+  ],
+  "mixedFieldComparison": {
+    "conditions": [
+      "A1800/16",
+      "B2500/14",
+      "C1600/16"
+    ],
+    "seed": 47,
+    "baseline": {
+      "side": [
+        94.23606028727889,
+        138.9038041129971,
+        116.49856329484466
+      ],
+      "reversals": [
+        9,
+        14,
+        10
+      ],
+      "success": [
+        3,
+        7,
+        10
+      ],
+      "traffic": [
+        831.3666666666361,
+        830.8999999999943,
+        751.583333333307
+      ],
+      "outward": [
+        731,
+        1042,
+        937
+      ]
+    },
+    "speedOnly": {
+      "side": [
+        138.33013479913444,
+        150.64241488795267,
+        98.10172898459788
+      ],
+      "reversals": [
+        13,
+        18,
+        5
+      ],
+      "success": [
+        6,
+        6,
+        3
+      ],
+      "traffic": [
+        759.5666666666418,
+        734.566666666654,
+        803.1499999999727
+      ],
+      "outward": [
+        1105,
+        1157,
+        828
+      ]
+    },
+    "staminaOnly": {
+      "side": [
+        106.07415268533491,
+        139.181354247044,
+        82.696705649188
+      ],
+      "reversals": [
+        10,
+        17,
+        5
+      ],
+      "success": [
+        4,
+        5,
+        5
+      ],
+      "traffic": [
+        862.8166666666367,
+        844.5499999999956,
+        788.6333333333048
+      ],
+      "outward": [
+        660,
+        935,
+        701
+      ]
+    },
+    "combined": {
+      "side": [
+        122.18441023537993,
+        167.65363025669623,
+        79.50975821016542
+      ],
+      "reversals": [
+        19,
+        23,
+        2
+      ],
+      "success": [
+        6,
+        6,
+        3
+      ],
+      "traffic": [
+        773.816666666641,
+        744.6333333333217,
+        801.7499999999724
+      ],
+      "outward": [
+        783,
+        1233,
+        796
+      ],
+      "nineSafetyViolations": 0
+    },
+    "allInvalidOutward": 0
+  },
+  "decision": "No race physics changes. All candidate variants reduce passing success in mixed fields.",
+  "tests": {
+    "tests": 3,
+    "assertions": 23
+  },
+  "limitations": [
+    "isolated JS numerical execution",
+    "no full CI or browser/device verification",
+    "no Tokyo geometry validation",
+    "candidate calibration not against actual racing data"
+  ]
+}
