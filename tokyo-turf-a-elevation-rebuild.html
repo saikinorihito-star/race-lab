@@ -884,7 +884,7 @@ import {raceTacticalContext,tacticalRaceTarget,tacticalEnergyCost,resolveRacePac
 import {passAuditText} from './race-pass-audit.mjs?v=1';
 import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=11';
 import {EIGHTEEN_PACE_PROFILES,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS,baseForRegisteredHorse,defaultHorseAbility,normalizeHorseAbility,makeRaceFlow,nextRaceSeed,validFlowSeed,flowHash,startRiskProbability,sampleStartDelay,runnerFlow,effectiveHorseProfile} from './race-runner-profile.mjs?v=1';
-import {planRaceBroadcast,officialOpeningFormationWide,leaderCameraAnchor,finishCameraActive,finishCameraPose,finishCameraText} from './race-broadcast-plan.mjs?v=7';
+import {planRaceBroadcast,officialOpeningFormationWide,leaderCameraAnchor,finishCameraActive,finishCameraPose,finishCameraEntry,blendFinishCameraPose,finishCameraText} from './race-broadcast-plan.mjs?v=8';
 import {packMapCoordinates,clampTokyoVisualLane,packMapFrameKey} from './race-watch-pack-map.mjs?v=2';
 import {fetchChampionRun} from './race-champion-audio.mjs?v=1';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=5';
@@ -4712,6 +4712,7 @@ function updateCamera18AutoReturn(now){
 }
 const broadcastCameraLabel=document.querySelector('#broadcastCameraLabel');
 let lastBroadcastShotId=null,lastBroadcastFocusNumbers=[];
+let finishApproachEntry=null,finishApproachEyeY=null;
 let broadcastTransition=null,broadcastTransitionCanvas=null,broadcastTracking=null;
 const BROADCAST_PAN_MS=680,BROADCAST_DISSOLVE_MS=320;
 // Critically damped tracking: exact time-domain update, no frame-count dependence.
@@ -5115,11 +5116,6 @@ function officialBroadcastCameraShot(context){
  // All camera work is isolated from the approved Design 01 rigs and race AI.
  const {leadDistance,lead,gap}=context;
  const remaining=activePlan.distance-leadDistance;
- if(finishCameraActive(activePlan.distance,leadDistance)){
-  const goal=fieldCenterAt(activePlan,activePlan.distance);
-  const pose=finishCameraPose({goal:goal.p,tangent:goal.t,width:goal.width,aspect:stage.clientWidth/Math.max(1,stage.clientHeight),remaining,eyeY:lastBroadcastShotId!==null?camera.position.y:null});
-  return {eye:new THREE.Vector3(pose.eye.x,pose.eye.y,pose.eye.z),target:new THREE.Vector3(pose.target.x,pose.target.y,pose.target.z),gap,groupShot:true,focusedOnLead:true,focusNumbers:context.horses.filter(h=>h.distance>=activePlan.distance-45).map(h=>h.number),fov:pose.fov,broadcastShotId:'finish-line',broadcastLabel:'決勝線・固定横カメラ'};
- }
  const plan=planRaceBroadcast({distance:activePlan.distance,leadDistance,lead,horses:context.horses});
  const {selected,leader,focusType,groupShot,forming,finalLeader,outside,height,ahead,fov,frontOblique,maxDistance}=plan;
  const dist=h=>h.distance+(h.postDistance||0);
@@ -5149,6 +5145,19 @@ function officialBroadcastCameraShot(context){
  if(radius>maxDistance)eye.copy(target).addScaledVector(vector,maxDistance/radius);
  eye.y=Math.max(at.p.y+(focusType==='horseEye'?2.5:3.1),
   Math.min(eye.y,at.p.y+(forming?18:focusType==='wide'?13:focusType==='horseEye'?3.5:7.5)));
+ if(finishCameraActive(activePlan.distance,leadDistance)){
+  const tracking={eye,target,fov};
+  if(lastBroadcastShotId!=='finish-line'||finishApproachEyeY===null){
+   const previous=lastBroadcastShotId==='final-lead'&&!camera18CutPending?{eye:camera.position,target:controls.target,fov:camera.fov}:null;
+   finishApproachEntry=finishCameraEntry(tracking,previous,remaining);
+   finishApproachEyeY=finishApproachEntry?camera.position.y:eye.y;
+  }
+  const goal=fieldCenterAt(activePlan,activePlan.distance);
+  const fixed=finishCameraPose({goal:goal.p,tangent:goal.t,width:goal.width,aspect:stage.clientWidth/Math.max(1,stage.clientHeight),remaining,eyeY:finishApproachEyeY});
+  const pose=blendFinishCameraPose({tracking,fixed,remaining,entry:finishApproachEntry});
+  return {eye:new THREE.Vector3(pose.eye.x,pose.eye.y,pose.eye.z),target:new THREE.Vector3(pose.target.x,pose.target.y,pose.target.z),gap,groupShot:true,focusedOnLead:true,focusNumbers:context.horses.filter(h=>h.distance>=activePlan.distance-45).map(h=>h.number),fov:pose.fov,broadcastShotId:'finish-line',broadcastLabel:pose.blend<1?'ゴール前・横カメラへ移行 [finish3]':'決勝線・固定横カメラ [finish3]'};
+ }
+ finishApproachEntry=null;finishApproachEyeY=null;
  return {eye,target,gap,groupShot,focusedOnLead:focusType==='lead',focusNumbers:selected.map(h=>h.number),fov,broadcastShotId:plan.shotId,broadcastLabel:plan.label};
 }
 let broadcastLabelCutAt=0,lastRunnerLabelPaint=-1;
@@ -5496,6 +5505,7 @@ function setView(which){
   syncCamera18Controls();
   broadcastCameraLabel.hidden=which!=='broadcast';
   lastBroadcastShotId=null;lastBroadcastFocusNumbers=[];
+  finishApproachEntry=null;finishApproachEyeY=null;
   resetBroadcastTransition();
   if(which!=='broadcast'&&camera.fov!==43){
    camera.fov=43;camera.updateProjectionMatrix();
