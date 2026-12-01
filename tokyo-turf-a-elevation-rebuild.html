@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="Race Lab">
 <title>Race Lab</title>
-<meta name="race-lab-build" content="cull1">
+<meta name="race-lab-build" content="smooth1">
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
@@ -889,7 +889,7 @@ import {planRaceBroadcast,officialOpeningFormationWide,leaderCameraAnchor,finish
 import {packMapCoordinates,clampTokyoVisualLane,packMapFrameKey} from './race-watch-pack-map.mjs?v=2';
 import {fetchChampionRun} from './race-champion-audio.mjs?v=1';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=5';
-import {setMixerTimeIfChanged,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull} from './race-render-efficiency.mjs?v=3';
+import {setMixerTimeIfChanged,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull} from './race-render-efficiency.mjs?v=4';
 import {sceneryBuckets,finalizeSceneryBatch} from './race-scenery-batches.mjs?v=1';
 import {normalizeHorseAppearance,SIZE_FACTORS,prepareHeadZone,createAppearanceUniforms,applyAppearanceUniforms,APPEARANCE_FRAGMENT} from './horse-appearance.mjs?v=1';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
@@ -2595,13 +2595,14 @@ function fieldLayoutCheck(plan){
 // ===== 試作：18頭それぞれの速度・走行位置・着順を持つレース展開 =====
 // JRAの馬の実測能力ではなく、シミュレーション基盤の動作確認用に固定した架空値。
 const RACE_TICK=1/60;
-const raceSeekSnapshots=[];
+const raceSeekSnapshots=[],raceSeekSecondsSaved=new Set();
 function saveRaceSeekState(){
  if(!isOfficialEighteenTest||!raceHorses.length)return;
  const second=Math.floor(raceElapsed+1e-6);
- if(second<1||raceSeekSnapshots.some(p=>p.second===second))return;
+ if(second<1||raceSeekSecondsSaved.has(second))return;
  raceSeekSnapshots.push({second,time:raceElapsed,horses:structuredClone(raceHorses),
   finished:[...raceFinished],warnings:raceContactWarnings,analysis:structuredClone(raceAnalysisSnapshots)});
+ raceSeekSecondsSaved.add(second);
 }
 function seekRaceSeconds(delta){
  if(!isOfficialEighteenTest||!activePlan||!installedDesign01||balanceAuditBusy)return;
@@ -2858,7 +2859,7 @@ console.assert([24,28,31,36,41].every(w=>
  })),'正式Design 01の2/4/8頭の安全な発走レーン');
 function initRaceHorses(){
  raceElapsed=0;raceFinished=[];raceAccumulator=0;raceContactWarnings=0;
- if(isOfficialEighteenTest)raceSeekSnapshots.length=0;
+ if(isOfficialEighteenTest){raceSeekSnapshots.length=0;raceSeekSecondsSaved.clear();}
  clearRaceResults();
  if(isOfficialEighteenTest){
   clearRaceAnalysis();
@@ -5660,7 +5661,7 @@ raceSelector.addEventListener('change',selectRace);
 function openNakayamaVenue(){
  if(playing||document.querySelector('#abilityStatus')?.textContent.startsWith('未保存')||document.querySelector('#appearanceStatus')?.textContent.startsWith('未保存')||document.querySelector('#libraryName')?.value.trim()||document.querySelector('#racePresetName')?.value.trim()){alert('レースを停止し、編集中の馬・レースを保存してから切り替えてください。');return;}
  if(raceElapsed>0&&!confirm('現在のレースを終了して中山競馬場に切り替えますか？'))return;
- location.href='./nakayama-course-preview.html?group=full&v=cull1';
+ location.href='./nakayama-course-preview.html?group=full&v=smooth1';
 }
 for(const id of ['venueNakayama','watchVenueNakayama'])document.getElementById(id).addEventListener('click',openNakayamaVenue);
 fieldMode.addEventListener('change',()=>{selectRace();updateDesign01Panel();if(fieldMode.value!=='single')setView('start')});
@@ -6571,7 +6572,7 @@ function animate(time){
   if(frameMs>33.4)slowFrames++;
  }
  lastFrameStamp=time;
- const dt=resumeFrameClock?0:Math.min(clock.getDelta(),.05);
+ const dt=resumeFrameClock?0:Math.min(clock.getDelta(),.1);
  resumeFrameClock=false;
  if(playing){
   if(fieldMode.value==='race18'){
