@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta name="race-lab-build" content="cull1"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="ja"><head><meta name="race-lab-build" content="smooth1"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" type="image/png" sizes="180x180" href="./race-lab-sunset-icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./race-lab-sunset-icon.png">
 <meta name="apple-mobile-web-app-title" content="Race Lab">
@@ -238,7 +238,7 @@ import {planRaceBroadcast,leaderCameraAnchor,finishCameraActive,finishCameraPose
 import {packMapCoordinates,packMapFrameKey} from './race-watch-pack-map.mjs?v=2';
 import {fetchChampionRun,CHAMPION_NAME} from './race-champion-audio.mjs?v=1';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=5';
-import {setMixerTimeIfChanged,frameDeltaAfterVisibility,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull} from './race-render-efficiency.mjs?v=3';
+import {setMixerTimeIfChanged,frameDeltaAfterVisibility,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull,captureRunnerVisualState,interpolateRunnerVisualState} from './race-render-efficiency.mjs?v=4';
 import {readTokyoSettings,readTokyoEntrants,nextRaceSeed,loadNakayamaLineup,saveNakayamaLineup,swapLineupRunner} from './nakayama-tokyo-session.mjs?v=3';
 import {readRegistry,updateRegistry} from './race-horse-registry.mjs?v=1';
 import {normalizeHorseAbility,defaultHorseAbility,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS} from './race-runner-profile.mjs?v=1';
@@ -255,6 +255,7 @@ for(const d of DISTANCES)$('distance').add(new Option(d+'m（'+ROUTE_LABELS[d]+'
 $('distance').value='2500';
 let railChoice='A',route=makeRoute(2500,railChoice),travel=0,playing=false,mode='broadcast',relief=1,lane=2;
 let run=null,elapsed=0,loadedHorse=null,mixer=null,modelReady=false,cameraSnap=true,routeLine=null;
+let previousRunnerVisual=null,frameRunnerVisual=null;
 let lineupSelection=loadNakayamaLineup(localStorage),lineupDraft=[],lineupPool=[],raceOptions=null,registeredEntrants=false,multiRace=null,multiAccumulator=0,multiClip=null,multiModels=[],gateSource=null,gateKey='',soloNumberAppearance=null;
 for(let i=1;i<=10;i++)$('risk').add(new Option(i+'（'+Math.round(START_RISK[i]*100)+'%）',i));
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xa6cddd);scene.fog=new THREE.Fog(0xa6cddd,1200,2700);
@@ -437,16 +438,17 @@ function newMultiRace(reuse=false){
   $('fieldStatus').textContent+='｜'+(registeredEntrants?'東京の登録馬・能力を使用（選択した'+count+'頭）':'共通の初期能力を使用');
   multiRace=createNakayamaRace(raceOptions);
  }else{raceOptions=null;registeredEntrants=false;multiRace=null;$('lineupPanel').hidden=true;}
- multiAccumulator=0;ensureMultiModels();
+ multiAccumulator=0;previousRunnerVisual=null;frameRunnerVisual=null;ensureMultiModels();
 }
-function multiFocus(){
- const live=multiRace.horses.filter(h=>!h.finished),pool=live.length?live:multiRace.horses;
+function visualRunners(){return frameRunnerVisual||multiRace.horses;}
+function multiFocus(horses=multiRace.horses){
+ const live=horses.filter(h=>!h.finished),pool=live.length?live:horses;
  return pool.reduce((a,b)=>live.length?(b.distance>a.distance?b:a):((b.finishTime??Infinity)<(a.finishTime??Infinity)?b:a));
 }
 function multiLeadDistance(){return Math.max(...multiRace.horses.map(h=>h.distance))}
 function focusState(){
  if(!multiRace)return runAt(run,elapsed);
- const h=multiFocus(),p=multiRace.position(h),grade=gradeAt(route,Math.min(route.distance,h.distance));
+ const h=multiFocus(visualRunners()),p=multiRace.position(h),grade=gradeAt(route,Math.min(route.distance,h.distance));
  return {...p,d:h.distance,speed:h.speed,grade,pitch:Math.atan(grade/100)};
 }
 const gate=new THREE.Group(),gateDoors=[];scene.add(gate);
@@ -734,7 +736,7 @@ function profile(){
  c.fillStyle='#bfd6d2';c.fillText('S',left,h-6);c.fillText('G',right-8,h-6);c.fillStyle='#ffe15c';c.beginPath();c.arc(x(travel),y(routeAt(route,travel).y),4,0,Math.PI*2);c.fill();
 }
 function broadcastView(dt){
- const horses=multiRace.horses,leadDistance=multiLeadDistance(),lead=multiFocus();
+ const horses=visualRunners(),leadDistance=Math.max(...horses.map(h=>h.distance)),lead=multiFocus(horses);
  const plan=planRaceBroadcast({distance:route.distance,straight:SPEC.straight,leadDistance,lead,horses});
  const pool=plan.selected.length?plan.selected:[lead],points=pool.map(h=>multiRace.position(h));
  const target=new THREE.Vector3();
@@ -806,7 +808,7 @@ function updateHorse(dt=0){
  const p=focusState();travel=multiRace?multiLeadDistance():p.d;
  // Source GLB faces +Z, as in the approved Tokyo model.
  if(multiRace){
-  for(const h of multiRace.horses){
+  for(const h of visualRunners()){
    const m=multiModels[h.idx];if(!m)continue;
    const q=multiRace.position(h),grade=gradeAt(route,Math.min(route.distance,h.distance));
    m.root.position.set(q.x,q.y*relief+.08,q.z);m.root.rotation.order='YXZ';
@@ -870,7 +872,7 @@ $('relief').onchange=()=>{relief=Number($('relief').value);rebuild();positionGat
 $('lane').onchange=()=>{lane=$('lane').value==='center'?'center':Number($('lane').value);rebuildRun()};
 $('risk').onchange=rebuildRun;$('seed').onchange=rebuildRun;$('fieldCount').onchange=reset;
 for(const id of ['raceFlowMode','racePaceMode','raceGoing'])$(id).onchange=reset;
-$('venueTokyo').onclick=()=>{if(editorDirty){alert('編集中の馬を保存するか、再読み込みして変更を破棄してください。');return;}if(elapsed>0&&!confirm('現在のレースを終了して東京競馬場に切り替えますか？'))return;location.href='./tokyo-turf-a-elevation-rebuild.html?relief=3&model=design01&group=18&v=cull1';};
+$('venueTokyo').onclick=()=>{if(editorDirty){alert('編集中の馬を保存するか、再読み込みして変更を破棄してください。');return;}if(elapsed>0&&!confirm('現在のレースを終了して東京競馬場に切り替えますか？'))return;location.href='./tokyo-turf-a-elevation-rebuild.html?relief=3&model=design01&group=18&v=smooth1';};
 for(const name of ['broadcast','overhead','angle','stand','follow','front','rear'])$(name).onclick=()=>{setView(name);updateHorse()};
 $('play').onclick=()=>{if(!modelReady||!run)return;if(multiRace?multiRace.finished:elapsed>=run.duration)reset();if(!playing&&elapsed===0&&multiRace&&['real','chaos'].includes($('raceFlowMode').value)){$('seed').value=String(nextRaceSeed($('seed').value));newMultiRace();positionGate();}playing=!playing;$('play').textContent=playing?'一時停止':'再開'};
 $('reset').onclick=reset;
@@ -891,7 +893,7 @@ function seek(t){
  if(multiRace){
   const target=Math.max(0,t);if(target<elapsed)newMultiRace(true);
   let i=0;while(!multiRace.finished&&multiRace.elapsed+RACE_TICK*.5<target&&i++<32000)multiRace.step();
-  elapsed=multiRace.elapsed;multiAccumulator=0;
+  elapsed=multiRace.elapsed;multiAccumulator=0;previousRunnerVisual=null;frameRunnerVisual=null;
  }else elapsed=Math.max(0,Math.min(run.duration,t));
  $('play').textContent=(multiRace?multiRace.finished:elapsed>=run.duration)?'再スタート':'再開';update();
 }
@@ -900,7 +902,7 @@ $('progress').onchange=()=>{
  if(!multiRace||!modelReady)return;const d=Number($('progress').value);playing=false;cameraSnap=true;
  if(d<multiLeadDistance())newMultiRace(true);let i=0;
  while(!multiRace.finished&&multiLeadDistance()<d&&i++<32000)multiRace.step();
- elapsed=multiRace.elapsed;multiAccumulator=0;$('play').textContent=multiRace.finished?'再スタート':'再開';update();
+ elapsed=multiRace.elapsed;multiAccumulator=0;previousRunnerVisual=null;frameRunnerVisual=null;$('play').textContent=multiRace.finished?'再スタート':'再開';update();
 };
 $('back10').onclick=()=>seek(elapsed-10);$('forward10').onclick=()=>seek(elapsed+10);
 let last=performance.now(),lastPaint=0,lastWatchOverlayPaint=-Infinity,resumeFrameClock=false;
@@ -917,11 +919,12 @@ function animate(t){
  const dt=frameDeltaAfterVisibility(last,t,.1,resumeFrameClock);last=t;resumeFrameClock=false;
  if(playing&&modelReady){
   if(multiRace){multiAccumulator+=dt*Number($('speed').value);let steps=0;
-   while(multiAccumulator+1e-9>=RACE_TICK&&!multiRace.finished&&steps++<24){multiRace.step();multiAccumulator-=RACE_TICK;}
+   while(multiAccumulator+1e-9>=RACE_TICK&&!multiRace.finished&&steps++<24){previousRunnerVisual=captureRunnerVisualState(multiRace.horses);multiRace.step();multiAccumulator-=RACE_TICK;}
    elapsed=multiRace.elapsed;
   }else elapsed=Math.min(run.duration,elapsed+dt*Number($('speed').value));
   if(multiRace?multiRace.finished:elapsed>=run.duration){playing=false;$('play').textContent='再スタート';update()}
  }
+ frameRunnerVisual=multiRace&&playing?interpolateRunnerVisualState(multiRace.horses,previousRunnerVisual,multiAccumulator/RACE_TICK):null;
  if(playing&&returnToBroadcastAt!==null&&elapsed>=returnToBroadcastAt)setView('broadcast');
  updateHorse(dt);
  // Map positions are sampled in the same RAF as the model, independently of roster updates.
@@ -943,7 +946,7 @@ function animate(t){
  const finishPole=course.getObjectByName('finish-camera-side-pole');if(finishPole)finishPole.visible=!finishShot;
  const finishNotice=$('finishCameraNotice');finishNotice.hidden=!finishShot;
  if(finishShot){const label=finishCameraText(multiRace.horses)+' [finish4]';if(finishNotice.textContent!==label)finishNotice.textContent=label}
- updateHoofSound();updateWatchAudio();if(paintOverlay)updateWatchBubble();renderer.render(scene,camera);runnerRenderCull.record(t,renderer.info.render);requestAnimationFrame(animate);
+ updateHoofSound();updateWatchAudio();if(paintOverlay)updateWatchBubble();renderer.render(scene,camera);runnerRenderCull.record(t,renderer.info.render);frameRunnerVisual=null;requestAnimationFrame(animate);
 }
 
 const hoofSoundToggle=document.querySelector('#hoofSoundToggle');
@@ -1162,7 +1165,7 @@ $('watchBgm').onclick=()=>{if(!watchBgmUrl){$('watchBgmFile').click();return}if(
 window.addEventListener('pagehide',()=>watchAudio.pause());
 let watchSelected=null,watchRows=[],watchSlopeKey='',watchSlopeSamples=[];
 function watchContext(canvas){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return null;const dpr=Math.min(2,devicePixelRatio||1),pw=Math.round(w*dpr),ph=Math.round(h*dpr);if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph}const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);return {ctx,w,h}}
-function watchHorses(){if(multiRace)return multiRace.horses;const p=routeAt(route,travel),q=laneAt(route,travel,lane);return [{idx:0,number:1,name:'走行テスト',distance:travel,lane:p.width/2-1-q.offset,speed:run?focusState().speed:0,finished:!!run&&elapsed>=run.duration}]}
+function watchHorses(){if(multiRace)return visualRunners();const p=routeAt(route,travel),q=laneAt(route,travel,lane);return [{idx:0,number:1,name:'走行テスト',distance:travel,lane:p.width/2-1-q.offset,speed:run?focusState().speed:0,finished:!!run&&elapsed>=run.duration}]}
 function watchRank(horses){return [...horses].sort((a,b)=>a.finished&&b.finished?(a.finishTime??Infinity)-(b.finishTime??Infinity)||a.number-b.number:a.finished?-1:b.finished?1:b.distance-a.distance||a.number-b.number)}
 let lastWatchMapKey=null;
 function watchOverview(horses){
