@@ -67,3 +67,11 @@ export function createRunnerRenderCull(THREE,{enabled=true}={}){
  function reset(){start=previous=null;frames=sumVisible=sumTotal=sumSamples=sumFeed=sumTriangles=sumCalls=slow=0;report=null;}
  return {begin,feed,record,reset,snapshot:()=>({enabled,main:{...stats.main},feed:{...stats.feed},window:report&&{...report}})};
 }
+
+// Presentation interpolation only; never write into authoritative race state.
+const visualKeys=['distance','postDistance','lane','pathDistance','speed','sideSpeed'];
+export function captureRunnerVisualState(horses){return horses.map(h=>Object.fromEntries(visualKeys.map(k=>[k,h[k]??0])));}
+export function interpolateRunnerVisualState(horses,previous,alpha){
+ const u=Math.max(0,Math.min(1,alpha));
+ return horses.map((h,i)=>{const p=previous?.[i];if(!p||u===1)return h;const v={...h};for(const k of visualKeys){const end=h[k]??0;v[k]=p[k]+(end-p[k])*u;}return v;});
+}
