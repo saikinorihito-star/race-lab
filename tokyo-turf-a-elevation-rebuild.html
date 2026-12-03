@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="Race Lab">
 <title>Race Lab</title>
-<meta name="race-lab-build" content="smooth1">
+<meta name="race-lab-build" content="smooth2">
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
@@ -4787,7 +4787,7 @@ function updateBroadcastDissolve(time){
  const eased=u*u*u*(u*(u*6-15)+10);
  if(broadcastTransitionCanvas)broadcastTransitionCanvas.style.opacity=String(1-eased);
 }
-function applyBroadcastCameraShot(shot,time,dt,force){
+function applyBroadcastCameraShot(shot,time,dt,force,allowSnapshot=true){
  if(shot.broadcastShotId==='finish-line'){
   if(lastBroadcastShotId!=='finish-line')resetBroadcastTransition();
   camera.position.copy(shot.eye);controls.target.copy(shot.target);
@@ -4817,6 +4817,12 @@ function applyBroadcastCameraShot(shot,time,dt,force){
    broadcastTransition={mode:'pan',started:time,
     eyeOffset:camera.position.clone().sub(shot.eye),
     targetOffset:controls.target.clone().sub(shot.target),fovOffset:camera.fov-shot.fov};
+  }else if(!allowSnapshot){
+   // A direct editorial cut avoids a WebGL-to-Canvas copy/readback on touch
+   // devices. Nearby cameras still pan, and the finish camera is unchanged.
+   resetBroadcastTransition();
+   camera.position.copy(shot.eye);controls.target.copy(shot.target);
+   camera.fov=shot.fov;
   }else{
    resetBroadcastTransition();
    // Hold the previous camera for ONE render; capture its image then cut
@@ -6610,7 +6616,7 @@ function animate(time){
    const shot=officialPairCameraShot(view);
    const onBroadcast=isOfficialEighteenTest&&view==='broadcast';
    if(onBroadcast){
-    applyBroadcastCameraShot(shot,time,dt,camera18CutPending);
+    applyBroadcastCameraShot(shot,time,dt,camera18CutPending,!mobileRaceDevice);
    }else{
     if(isOfficialEighteenTest&&camera.fov!==43){
      camera.fov=43;camera.updateProjectionMatrix();
