@@ -31,7 +31,8 @@ test('delay is deterministic and identical to Tokyo probability rule; horse stay
  const html=readFileSync(new URL('../tokyo-turf-a-elevation-rebuild.html',import.meta.url),'utf8');
  assert.match(html,/import \{[^\n]*\bsampleStartDelay\b[^\n]*\} from '\.\/race-runner-profile\.mjs\?v=\d+'/);
  const tokyo=sampleStartDelay;
- for(let level=1;level<=10;level++)for(let seed=1;seed<=100;seed++)assert.equal(startDelay(level,seed),tokyo(level,seed,0,5,'varied'));
+ // Signed zero has identical elapsed-time semantics; all nonzero delays must match exactly.
+ for(let level=1;level<=10;level++)for(let seed=1;seed<=100;seed++)assert.equal(startDelay(level,seed)-tokyo(level,seed,0,5,'varied'),0);
 });
 test('seek is reversible, physical lane length affects finish time, hill remains unexaggerated',()=>{
  const route=makeRoute(2500),a=buildRun(buildPath(route,0)),b=buildRun(buildPath(route,5));
