@@ -34,7 +34,7 @@ function sim(distance,variant='actual',overrides={}){
   "const fieldCenterAt=(_p,d)=>({p:{y:0},width:variant==='actual'?widthAt(startStation+d):variant==='pocket24'?(d<250?24:d<310?24+12*(d-250)/60:36):(d<250?28:d<310?28+8*(d-250)/60:36)});",
   "let raceElapsed=0,raceFinished=[];const firstWidth=fieldCenterAt(activePlan,0).width;",
   "const raceHorses=Array.from({length:18},(_,i)=>({idx:i,number:i+1,distance:0,postDistance:0,speed:0,finished:false,slot:i,lane:eighteenStartLane(firstWidth,i),energy:1,startDelay:overrides[i]?.startDelay??0,passGoal:null,passUntil:0,passCooldown:0,passAttempts:0,insidePassAttempts:0,outsidePassAttempts:0,passOpponentIdx:null,outsideHoldUntil:0,outsideHoldMax:0,blockedFor:0,last600StartTime:null,raceProfile:overrides[i]?effectiveEighteenProfile(i,{...defaultHorseAbility(i),...overrides[i]}):undefined}));",
-  "let rail=Infinity,outer=Infinity,minSep=Infinity,stops=0,postStops=0,sideOnly=0,stacked=0,maxSteeringError=0;",
+  "let rail=Infinity,outer=Infinity,minSep=Infinity,stops=0,postStops=0,sideOnly=0,legacySlopeExcess=0,slopeExcess=0,maxSlope=0,stacked=0,maxSteeringError=0;",
   "const marks={},release=Array(18).fill(null),initialLanes=raceHorses.map(h=>h.lane);let delayedDrift=0;",
   "for(let tick=0;tick<32000&&raceFinished.length<18;tick++){",
   "const before=raceHorses.map(h=>({d:h.distance,l:h.lane,p:h.postDistance||0,f:h.finished,steering:h.smoothedSideSpeed??0}));",
@@ -53,7 +53,7 @@ function sim(distance,variant='actual',overrides={}){
   "const lateral=h.lane-b.l-(fieldCenterAt(activePlan,h.distance).width-fieldCenterAt(activePlan,b.d).width)*.5;const dx=h.distance-b.d,side=Math.max(0,lateral);",
   "const expectedSteering=b.steering+(lateral*60-b.steering)*.1;maxSteeringError=Math.max(maxSteeringError,Math.abs(h.sideSpeed-expectedSteering));",
   "if(h.distance>30&&(h.speed<8||dx<.03))stops++;",
-  "if(side>dx*.30001+.000001)sideOnly++;",
+  "if(side>dx*.30001+.000001)legacySlopeExcess++;if(Math.abs(lateral)>1e-6&&dx<1e-8)sideOnly++;if(Math.abs(lateral)>dx*.36001+.000001)slopeExcess++;if(dx>1e-8)maxSlope=Math.max(maxSlope,Math.abs(lateral)/dx);",
   "}",
   "for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){",
   "const a=live[i],b=live[j],dx=Math.abs(a.distance-b.distance),dy=Math.abs(a.lane-b.lane);",
@@ -61,9 +61,15 @@ function sim(distance,variant='actual',overrides={}){
   "if(dy<2.35&&dx>4.8&&dx<20)stacked++;",
   "}",
   "}",
-  "return {release,delayedDrift,done:raceFinished.length,firstWidth,rail,outer,minSep,stops,postStops,sideOnly,stacked,marks,maxSteeringError,results:raceHorses.map(h=>({time:h.finishTime,energy:h.energy}))};"
+  "return {legacySlopeExcess,slopeExcess,maxSlope,release,delayedDrift,done:raceFinished.length,firstWidth,rail,outer,minSep,stops,postStops,sideOnly,stacked,marks,maxSteeringError,results:raceHorses.map(h=>({time:h.finishTime,energy:h.energy}))};"
  ].join('\n');
- return new Function('distance','variant','overrides','sharedSafeStep','sharedRaceTick','EIGHTEEN_PACE_PROFILES','defaultHorseAbility','effectiveHorseProfile',source)(distance,variant,overrides,sharedSafeStep,sharedRaceTick,EIGHTEEN_PACE_PROFILES,defaultHorseAbility,effectiveHorseProfile);
+ const result=new Function('distance','variant','overrides','sharedSafeStep','sharedRaceTick','EIGHTEEN_PACE_PROFILES','defaultHorseAbility','effectiveHorseProfile',source)(distance,variant,overrides,sharedSafeStep,sharedRaceTick,EIGHTEEN_PACE_PROFILES,defaultHorseAbility,effectiveHorseProfile);
+ // The 2026-11-26 handover permits open-corridor inward movement up to .36.
+ // Keep the old .30 exceedance count visible, but distinguish it from stationary
+ // movement and enforce .36 in BOTH directions in every simulation.
+ console.log('18-runner lateral audit',{distance,variant,legacySlopeExcess:result.legacySlopeExcess,maxSlope:result.maxSlope,stationary:result.sideOnly,overCurrentLimit:result.slopeExcess});
+ assert.equal(result.slopeExcess,0,'Current absolute lateral/forward limit .36: '+distance+' '+variant);
+ return result;
 }
 
 test('18 horses keep the approved original Design01 GLB, rig and animation',()=>{
