@@ -17,17 +17,17 @@ class V {
 }
 const pose=(id,x,fov=44)=>({broadcastShotId:id,eye:new V(x,6,0),target:new V(x,2,20),fov,focusNumbers:[3]});
 function harness(){
- let copied=0,read=0,allocated=0;
+ let copied=0,read=0,allocated=0,projections=0;
  const canvas={hidden:true,style:{},setAttribute(){},getContext(){return {
   clearRect(){},drawImage(){copied++;},getImageData(){read++;return {data:[30,60,90,255]};}
  };}};
- const camera={position:new V(0,6,0),fov:40,updateProjectionMatrix(){}};
+ const camera={position:new V(0,6,0),fov:40,updateProjectionMatrix(){projections++}};
  const ctx=createContext({camera,controls:{target:new V(0,2,20)},broadcastCameraLabel:{},
   broadcastTransition:null,broadcastTransitionCanvas:null,broadcastTracking:null,lastBroadcastShotId:'lead',
   stage:{appendChild(){}},document:{createElement(){allocated++;return canvas;}},
   renderer:{domElement:{width:800,height:600}}});
  runInContext(controller,ctx);
- return {ctx,camera,canvas,counts:()=>[allocated,copied,read],
+ return {ctx,camera,canvas,projectionCount:()=>projections,counts:()=>[allocated,copied,read],
   step(shot,time,mobile,force=false){
    ctx.applyBroadcastCameraShot(shot,time,.016,force,!mobile);
    ctx.captureBroadcastTransitionFrame();
@@ -70,4 +70,16 @@ test('desktop distant cuts retain the dissolve and seek clears the overlay',()=>
  assert.equal(h.camera.position.x,125);
  assert.equal(h.canvas.hidden,true);
  assert.deepEqual(h.counts(),[1,1,1]);
+});
+
+test('unchanged field of view does not rebuild the projection matrix',()=>{
+ const h=harness();
+ h.step(pose('first',80,44),1000,true,true);
+ assert.equal(h.projectionCount(),1);
+ for(let i=1;i<=60;i++)h.step(pose('first',80+i*.1,44),1000+i*16,true);
+ assert.equal(h.projectionCount(),1);
+ h.step(pose('second',160,42),2000,true,true);
+ assert.equal(h.projectionCount(),2);
+ h.step(pose('finish-line',100,36),2016,true);
+ assert.equal(h.projectionCount(),3);
 });
