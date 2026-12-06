@@ -3,65 +3,15 @@ name: Design01 official horse regression tests
 on:
   push:
     paths:
-      - 'tokyo-turf-a-elevation-rebuild.html'
-      - 'race-cloud-sync.mjs'
-      - 'nakayama-course.mjs'
-      - 'nakayama-single-run.mjs'
-      - 'tests/nakayama-single-run.test.mjs'
-      - 'nakayama-course-preview.html'
+      - '**.html'
+      - '**.mjs'
       - 'assets/jss50-approved.glb.b64'
-      - 'turf-vision-model.mjs'
-      - 'turf-vision-race.mjs'
-      - 'tests/turf-vision-race.test.mjs'
-      - 'turf-vision-preview.html'
-      - 'tests/turf-vision-model.test.mjs'
-      - 'jss50-gate.mjs'
-      - 'jss50-race-gate.mjs'
-      - 'tests/jss50-race-gate.test.mjs'
-      - 'jss50-gate-preview.html'
-      - 'tests/jss50-gate.test.mjs'
-      - 'tests/nakayama-course.test.mjs'
-      - 'tests/race-cloud-sync.test.mjs'
-      - 'tests/official-design01-pair.test.mjs'
-      - 'tests/official-design01-eight.test.mjs'
-      - 'tests/official-design01-eighteen.test.mjs'
-      - 'tests/official-design01-ten-abilities.test.mjs'
-      - 'tests/official-design01-camera.test.mjs'
-      - 'tests/official-design01-visuals.test.mjs'
-      - 'tests/official-design01-desktop-frame-trees.test.mjs'
-      - 'tests/official-design01-broadcast-recolour.test.mjs'
-      - 'tests/official-design01-name-label.test.mjs'
       - '.github/workflows/design01-regression.yml'
   pull_request:
     paths:
-      - 'tokyo-turf-a-elevation-rebuild.html'
-      - 'race-cloud-sync.mjs'
-      - 'nakayama-course.mjs'
-      - 'nakayama-single-run.mjs'
-      - 'tests/nakayama-single-run.test.mjs'
-      - 'nakayama-course-preview.html'
+      - '**.html'
+      - '**.mjs'
       - 'assets/jss50-approved.glb.b64'
-      - 'turf-vision-model.mjs'
-      - 'turf-vision-race.mjs'
-      - 'tests/turf-vision-race.test.mjs'
-      - 'turf-vision-preview.html'
-      - 'tests/turf-vision-model.test.mjs'
-      - 'jss50-gate.mjs'
-      - 'jss50-race-gate.mjs'
-      - 'tests/jss50-race-gate.test.mjs'
-      - 'jss50-gate-preview.html'
-      - 'tests/jss50-gate.test.mjs'
-      - 'tests/nakayama-course.test.mjs'
-      - 'tests/race-cloud-sync.test.mjs'
-      - 'tests/official-design01-pair.test.mjs'
-      - 'tests/official-design01-eight.test.mjs'
-      - 'tests/official-design01-eighteen.test.mjs'
-      - 'tests/official-design01-ten-abilities.test.mjs'
-      - 'tests/official-design01-camera.test.mjs'
-      - 'tests/official-design01-visuals.test.mjs'
-      - 'tests/official-design01-desktop-frame-trees.test.mjs'
-      - 'tests/official-design01-broadcast-recolour.test.mjs'
-      - 'tests/official-design01-name-label.test.mjs'
       - '.github/workflows/design01-regression.yml'
   workflow_dispatch:
 
@@ -81,3 +31,18 @@ jobs:
           node-version: '20'
       - name: Validate official 2/4/8/18 Design01 horse positions, headways, cameras, performance and rail clearance
         run: node --test tests/turf-vision-race.test.mjs tests/turf-vision-model.test.mjs tests/jss50-race-gate.test.mjs tests/jss50-gate.test.mjs tests/nakayama-single-run.test.mjs tests/nakayama-course.test.mjs tests/race-cloud-sync.test.mjs tests/official-design01-ten-abilities.test.mjs tests/official-design01-pair.test.mjs tests/official-design01-eight.test.mjs tests/official-design01-eighteen.test.mjs tests/official-design01-camera.test.mjs tests/official-design01-visuals.test.mjs tests/official-design01-desktop-frame-trees.test.mjs tests/official-design01-broadcast-recolour.test.mjs tests/official-design01-name-label.test.mjs
+
+  validate-current-race-modules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Validate current shared modules and performance regressions
+        run: >-
+          node --test tests/race-*.test.mjs
+          tests/nakayama-race-engine.test.mjs tests/nakayama-horse-number.test.mjs
+          tests/nakayama-scenery.test.mjs tests/nakayama-tokyo-session.test.mjs
+          tests/tokyo-mobile-camera-cut.test.mjs
