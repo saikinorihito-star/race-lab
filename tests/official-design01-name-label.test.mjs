@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
+import {raceOverlayInterval} from '../race-render-efficiency.mjs';
+import {clampTokyoVisualLane} from '../race-watch-pack-map.mjs';
 
 const html=readFileSync(new URL('../tokyo-turf-a-elevation-rebuild.html',import.meta.url),'utf8');
 function extract(name){
@@ -75,6 +77,7 @@ function guideHarness(){
   lastBroadcastShotId:'back-lead',lastBroadcastFocusNumbers:[],lastRunnerLabelPaint:-1,
   runnerBubbleShot:'',runnerBubbleLastTime:-1,runnerBubbleStep:0,
   runnerBubbleTime:0,RUNNER_BUBBLE_INTERVAL_MS:4500,runnerBubbleHeld:[],runnerBubbleSelection:null,playing:true,
+  raceOverlayInterval,mobileRaceDevice:false,
   stage:{clientWidth:400,clientHeight:500},
   camera:{updateMatrixWorld(){}},
   THREE:{Vector3:class {
@@ -290,7 +293,9 @@ function rosterHarness(){
   isOfficialEighteenTest:true,activePlan:{distance:1400},
   document:{body:{classList:{contains:()=>true}},
    querySelector:key=>elements[key]},
-  lastWatchPaint:-Infinity,raceHorses:horses,watchRows:rows,
+  lastWatchPaint:-Infinity,lastWatchMapPaint:-Infinity,raceOverlayInterval,mobileRaceDevice:false,
+  officialPairVisualState:i=>({...horses[i],width:28,lane:0}),clampTokyoVisualLane,
+  raceHorses:horses,watchRows:rows,
   officialRunnerNames:Array.from({length:18},(_,i)=>'登録馬'+(i+1)),
   raceFinished:[],activeDistance:1400,watchSelectedHorseIndex:null,
   paintWatchOverview(){},paintWatchSlope(){}
