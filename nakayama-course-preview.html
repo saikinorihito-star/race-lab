@@ -298,7 +298,9 @@ scene.add(new THREE.HemisphereLight(0xe7f7ff,0x5b744a,2.2));const sun=new THREE.
 // all running surfaces floating above a plane at -15m.
 const groundGeometry=new THREE.PlaneGeometry(2400,1800,120,90);
 groundGeometry.rotateX(-Math.PI/2);groundGeometry.translate(30,0,-120);
-const terrainSamples=[...courseStrips('A',3).flatMap(s=>s.points),
+const permanentCoursePoints=courseStrips('A',3).flatMap(s=>s.points);
+const hanshinExtent=isHanshin?permanentCoursePoints.reduce((q,p)=>({minX:Math.min(q.minX,p.x-p.width),maxX:Math.max(q.maxX,p.x+p.width),minZ:Math.min(q.minZ,p.z-p.width),maxZ:Math.max(q.maxZ,p.z+p.width)}),{minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity}):null;
+const terrainSamples=[...permanentCoursePoints,
  ...Array.from({length:499},(_,i)=>dirtAt(DIRT_SPEC.lap*i/499))].map(p=>{
  const offset=p.width/2-1;
  return {x:p.x+p.tz*offset,z:p.z-p.tx*offset,y:p.y,half:p.width/2};
@@ -753,9 +755,11 @@ function setView(which){
   camera.position.set(STAND.x+fit*.12,12+fit*.18,STAND.z-fit);
   orbit.update();return;
  }
- const center=new THREE.Vector3(105,0,-185);
+ const bounds=hanshinExtent;
+ const center=bounds?new THREE.Vector3((bounds.minX+bounds.maxX)/2,0,(bounds.minZ+bounds.maxZ)/2):new THREE.Vector3(105,0,-185);
  const aspect=Math.max(.45,stage.clientWidth/Math.max(1,stage.clientHeight));
- const fit=Math.max(620,770/aspect)/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
+ const fitSize=bounds?Math.max((bounds.maxZ-bounds.minZ)*1.14,(bounds.maxX-bounds.minX)*1.14/aspect):Math.max(620,770/aspect);
+ const fit=fitSize/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
  orbit.target.copy(center);
  if(which==='overhead')camera.position.copy(center).add(new THREE.Vector3(0,fit,0.1));
  else camera.position.copy(center).add(new THREE.Vector3(60,fit*.79,fit*.64));
