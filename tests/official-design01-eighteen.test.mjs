@@ -1,28 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {sharedSafeStep,sharedRaceTick} from '../race-motion-core.mjs';
+import {EIGHTEEN_PACE_PROFILES,defaultHorseAbility,effectiveHorseProfile} from '../race-runner-profile.mjs';
+import {raceDefaultDpr} from '../race-render-efficiency.mjs';
 
 const html=readFileSync(new URL('../tokyo-turf-a-elevation-rebuild.html',import.meta.url),'utf8');
 function fn(name){
- const p=html.indexOf('function '+name+'('),e=html.indexOf('\n}\n',p);
+ const p=html.indexOf('function '+name+'(');
+ if(['stepOfficialPair','eighteenHorseSafeStep','effectiveEighteenProfile'].includes(name)){
+  assert.ok(p>=0,'Missing actual function '+name);return html.slice(p,html.indexOf('\n',p));
+ }
+ const e=html.indexOf('\n}\n',p);
  assert.ok(p>=0&&e>p,'Missing actual function '+name);
  return html.slice(p,e+2);
 }
 function sim(distance,variant='actual',overrides={}){
  const p4=html.match(/const FOUR_PACE_PROFILES=\[[\s\S]*?\];/)?.[0];
  const p8=html.match(/const EIGHT_PACE_PROFILES=\[[\s\S]*?\];/)?.[0];
- const p18=html.match(/const EIGHTEEN_PACE_PROFILES=Array\.from\([\s\S]*?\n\}\);/)?.[0];
  const width=html.match(/function widthAt\(s\)\{[^\n]*\}/)?.[0];
- assert.ok(p4&&p8&&p18&&width);
+ assert.ok(p4&&p8&&width);
  const names=['pairRailLane','fourHorseInnerLane','eightStartLane','eighteenStartLane',
   'officialReviewLane','fourHorseSafeStep','eightHorseSafeStep','cornerDataAt','cornerPacePenalty','cornerPathFactor','eighteenHorseSafeStep','stepOfficialPair'];
  const source=[
   "const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const THREE={MathUtils:{clamp,lerp:(a,b,t)=>a+(b-a)*t,smoothstep:(v,a,b)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)}}};",
   "const PAIR_RAIL_CENTER_CLEARANCE=3.7,PAIR_LANE_SPACING=3.35,FOUR_RAIL_CENTER_CLEARANCE=2.8,FOUR_START_OUTSIDE_OFFSET=8,FOUR_INWARD_SETTLE_DISTANCE=160,FOUR_MIN_LONGITUDINAL=4.8,FOUR_LATERAL_SHARED=3.05,FOUR_INWARD_RATE=4.4,FOUR_MAX_LATERAL_PER_FORWARD=.30,EIGHT_MERGE_LONGITUDINAL_BUFFER=4.0,EIGHTEEN_MERGE_LONGITUDINAL_BUFFER=6.0,EIGHTEEN_SPACING_FROM=300,EIGHTEEN_MIN_ROLL_BASE=10.4,EIGHTEEN_MIN_ROLL_STAGGER=.01;",
   "const isOfficialEighteenTest=true,isOfficialEightTest=false,isOfficialFourTest=false,isOfficialMultiTest=true,OFFICIAL_TEST_COUNT=18;",
-  width,p4,p8,p18,...names.map(fn),
-  html.match(/const HORSE_ABILITY_KEYS=\[[\s\S]*?\];/)[0],
-  ...['baseForRegisteredHorse','defaultHorseAbility','effectiveEighteenProfile'].map(fn),
+  width,p4,p8,...names.map(fn),fn('effectiveEighteenProfile'),
   // Flat synthetic track profile: this fixture tests lane/pace mechanics, not real 3D course geometry.
   "const eighteenCornerProfile=[],EIGHTEEN_CORNER_STEP=5,DISPLAY_RELIEF=1;const balanceWeights={distance:1,going:1,hill:1,start:1,traffic:1,composure:1,course:1,speed:1,stamina:1,acceleration:1};const horseIdentityBySlot=Array.from({length:18},(_,i)=>i),horseAbilities=[];const GOING_SEVERITY={good:0},raceGoingAtStart='good',raceFlowAtStart={mode:'standard'};function captureRaceAnalysis(){}",
   "const LAP=2083.1,FINISH_DISTANCE=525.9,startStation=((FINISH_DISTANCE-distance)%LAP+LAP)%LAP;",
@@ -59,7 +63,7 @@ function sim(distance,variant='actual',overrides={}){
   "}",
   "return {release,delayedDrift,done:raceFinished.length,firstWidth,rail,outer,minSep,stops,postStops,sideOnly,stacked,marks,maxSteeringError,results:raceHorses.map(h=>({time:h.finishTime,energy:h.energy}))};"
  ].join('\n');
- return new Function('distance','variant','overrides',source)(distance,variant,overrides);
+ return new Function('distance','variant','overrides','sharedSafeStep','sharedRaceTick','EIGHTEEN_PACE_PROFILES','defaultHorseAbility','effectiveHorseProfile',source)(distance,variant,overrides,sharedSafeStep,sharedRaceTick,EIGHTEEN_PACE_PROFILES,defaultHorseAbility,effectiveHorseProfile);
 }
 
 test('18 horses keep the approved original Design01 GLB, rig and animation',()=>{
@@ -68,7 +72,7 @@ test('18 horses keep the approved original Design01 GLB, rig and animation',()=>
  assert.match(fn('initializeOfficialPair'),/cloneSkeleton\(source\)/);
  assert.match(fn('initializeOfficialPair'),/requestAnimationFrame\(resolve\)/);
  assert.match(html,/await initializeOfficialPair\(horse,/);
- assert.match(fn('updateOfficialPair'),/h\.mixer\.setTime\(gaitTime\)/);
+ assert.match(fn('updateOfficialPair'),/setMixerTimeIfChanged\(h\.mixer,gaitTime\)/);
  assert.match(html,/official-meshy-blue-ribbon-original-geometry-gallop-v2-20261119/);
 });
 
@@ -122,8 +126,11 @@ test('18-runners camera and automatic resolution retain the source model',()=>{
  assert.match(fn('officialPairCameraShot'),/isOfficialEighteenTest\?\(1-blend\)\*47/);
  assert.match(html,/renderQuality\.value='auto'/);
  assert.match(html,/autoTune18HorseResolution\(fps\)/);
- assert.match(html,/const initialDpr=isOfficialPairTest\?\(renderQuality\.value==='auto'\?2\.25/);
- assert.match(html,/let auto18Dpr=2\.25,auto18ObservedFps=0/);
+ assert.match(html,/const initialDpr=isOfficialPairTest\?\(renderQuality\.value==='auto'\?defaultRaceDpr/);
+ assert.match(html,/let auto18Dpr=defaultRaceDpr,auto18ObservedFps=0/);
+ assert.match(html,/const defaultRaceDpr=raceDefaultDpr\('tokyo',mobileRaceDevice\)/);
+ assert.equal(raceDefaultDpr('tokyo',true),1.65);
+ assert.equal(raceDefaultDpr('tokyo',false),2);
  const tuner=fn('autoTune18HorseResolution');
  assert.ok(!tuner.includes('renderer.setPixelRatio('),'No framebuffer reallocation while FPS changes');
  assert.ok(!tuner.includes('renderer.setSize('),'No canvas resize triggered by FPS changes');
