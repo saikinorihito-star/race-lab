@@ -6,6 +6,7 @@ import {makeRoute,routeAt,at,widthAt,curvatureAt,railSpec,DISTANCES,SPEC} from '
 import {summarizePassAudit} from './race-pass-audit.mjs?v=1';
 import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=11';
 import {EIGHTEEN_PACE_PROFILES,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS,baseForRegisteredHorse,defaultHorseAbility,normalizeHorseAbility,makeRaceFlow,nextRaceSeed,validFlowSeed,flowHash,startRiskProbability,sampleStartDelay,runnerFlow,effectiveHorseProfile} from './race-runner-profile.mjs?v=1';
+const NAKAYAMA_GEOMETRY={makeRoute,routeAt,at,widthAt};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const THREE={MathUtils:{clamp,lerp:(a,b,t)=>a+(b-a)*t,smoothstep:(v,a,b)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)}}};
 export const TICK=1/60;
@@ -61,17 +62,21 @@ export function trialFieldCounts(route){
  const prior=route.rail==='B'&&[2000,2200].includes(route.distance)?[12,16]:route.rail==='C'&&[2000,2200].includes(route.distance)?[12]:[];
  return [...new Set([...base,...prior,...(extra!==null&&extra<=cap?[extra]:[])])].sort((a,b)=>a-b);
 }
-export function racePosition(route,distance,lane){
+export function racePosition(route,distance,lane,geometry=NAKAYAMA_GEOMETRY){
+ const {routeAt,at,widthAt}=geometry;
  const d=Math.max(0,distance),p=d<=route.distance?routeAt(route,d):at(route.finalKind,d-route.distance,route.rail);
  const width=d<=route.distance?p.width:widthAt(route.finalKind,d-route.distance,route.rail);
  const outward=width/2-1-lane;
  return {x:p.x+p.tz*outward,y:p.y,z:p.z-p.tx*outward,tx:p.tx,tz:p.tz,width,outward,kind:p.kind};
 }
-export function createNakayamaRace({distance=2500,rail='A',count=null,seed=1,mode='real',pace='auto',going='good',ratings=[],identities=[],weights={},passDiagnostics=null}={}){
- const route=makeRoute(distance,rail),capacity=startCapacity(route);
+export function createNakayamaRace({distance=2500,rail='A',count=null,seed=1,mode='real',pace='auto',going='good',ratings=[],identities=[],weights={},passDiagnostics=null,courseKey=null}={},adapter=null){
+ const geometry=adapter?.geometry??NAKAYAMA_GEOMETRY;
+ const route=geometry.makeRoute(courseKey??distance,rail),capacity=(adapter?.startCapacity??startCapacity)(route);
+ const {routeAt,at,widthAt}=geometry;
+ distance=route.distance;
  const OFFICIAL_TEST_COUNT=count??capacity;
  if(!Number.isInteger(OFFICIAL_TEST_COUNT)||OFFICIAL_TEST_COUNT<2||OFFICIAL_TEST_COUNT>capacity)throw Error('field exceeds modeled start width');
- if(capacity<18&&OFFICIAL_TEST_COUNT>8&&!trialFieldCounts(route).includes(OFFICIAL_TEST_COUNT))throw Error('field size not yet audited');
+ if(capacity<18&&OFFICIAL_TEST_COUNT>8&&!(adapter?.trialFieldCounts??trialFieldCounts)(route).includes(OFFICIAL_TEST_COUNT))throw Error('field size not yet audited');
  if(!['real','chaos','standard','varied'].includes(mode)||!['auto','slow','middle','high'].includes(pace)||!Object.hasOwn(GOING_SEVERITY,going))throw Error('invalid race condition');
  const balanceWeights=Object.fromEntries(ABILITIES.map(k=>[k,clamp(Number.isFinite(weights[k])?weights[k]:1,0,3)]));
  const horseIdentityBySlot=Array.from({length:OFFICIAL_TEST_COUNT},(_,i)=>Number.isInteger(identities[i])?identities[i]:i);
@@ -93,12 +98,12 @@ export function createNakayamaRace({distance=2500,rail='A',count=null,seed=1,mod
  });
  let raceElapsed=0,raceFinished=[];
  // This opening treatment is deliberately restricted to the five audited routes.
- const narrowOpening=(route.rail==='A'&&route.distance===1800&&OFFICIAL_TEST_COUNT===16)||(route.rail==='B'&&route.distance===2600&&OFFICIAL_TEST_COUNT===13)||(route.rail==='C'&&route.distance===3200&&OFFICIAL_TEST_COUNT===14)||(OFFICIAL_TEST_COUNT===16&&narrowLaunchRoute(route))||(route.rail==='B'&&((route.distance===2500&&OFFICIAL_TEST_COUNT===14)||(route.distance===3200&&OFFICIAL_TEST_COUNT===15)));
+ const narrowOpening=!adapter&&((route.rail==='A'&&route.distance===1800&&OFFICIAL_TEST_COUNT===16)||(route.rail==='B'&&route.distance===2600&&OFFICIAL_TEST_COUNT===13)||(route.rail==='C'&&route.distance===3200&&OFFICIAL_TEST_COUNT===14)||(OFFICIAL_TEST_COUNT===16&&narrowLaunchRoute(route))||(route.rail==='B'&&((route.distance===2500&&OFFICIAL_TEST_COUNT===14)||(route.distance===3200&&OFFICIAL_TEST_COUNT===15))));
  // Keep the audited narrow gate pitch, but remove parity-based launch assistance
  // wherever ordinary ability-based acceleration already passed the safety audit.
  // These three 16-runner stress conditions still need the temporary safeguard.
- const launchAssist=OFFICIAL_TEST_COUNT===16&&((route.rail==='B'&&[2600,3200].includes(route.distance))||(route.rail==='C'&&route.distance===4000));
- const firstWidth=fieldCenterAt(activePlan,0).width,spacing=Math.min(OFFICIAL_TEST_COUNT===16&&((route.rail==='A'&&route.distance===1800)||(route.rail==='B'&&route.distance===4000))?1.25:OFFICIAL_TEST_COUNT===18?(route.rail!=='A'||route.distance===3200?1.23:route.legs[0].kind==='pocket'?1.40:1.92):(capacity<18||(OFFICIAL_TEST_COUNT===16&&extraOfficialField(route)===16)||((route.rail==='B'||route.rail==='C')&&[2000,2200].includes(route.distance)))&&OFFICIAL_TEST_COUNT>8?(narrowOpening?1.16:OFFICIAL_TEST_COUNT>=16?1.35:1.65):1.92,(firstWidth-2.8-1.65)/(OFFICIAL_TEST_COUNT-1));
+ const launchAssist=!adapter&&OFFICIAL_TEST_COUNT===16&&((route.rail==='B'&&[2600,3200].includes(route.distance))||(route.rail==='C'&&route.distance===4000));
+ const firstWidth=fieldCenterAt(activePlan,0).width,spacing=Math.min(adapter?1.62:OFFICIAL_TEST_COUNT===16&&((route.rail==='A'&&route.distance===1800)||(route.rail==='B'&&route.distance===4000))?1.25:OFFICIAL_TEST_COUNT===18?(route.rail!=='A'||route.distance===3200?1.23:route.legs[0].kind==='pocket'?1.40:1.92):(capacity<18||(OFFICIAL_TEST_COUNT===16&&extraOfficialField(route)===16)||((route.rail==='B'||route.rail==='C')&&[2000,2200].includes(route.distance)))&&OFFICIAL_TEST_COUNT>8?(narrowOpening?1.16:OFFICIAL_TEST_COUNT>=16?1.35:1.65):1.92,(firstWidth-2.8-1.65)/(OFFICIAL_TEST_COUNT-1));
  const raceHorses=Array.from({length:OFFICIAL_TEST_COUNT},(_,i)=>{
   const id=horseIdentityBySlot[i],base=defaultHorseAbility(id),supplied=ratings[i]||{},v={...base,...supplied};
   for(const k of [...ABILITIES,'startRisk'])v[k]=clamp(Math.round(Number.isFinite(v[k])?v[k]:base[k]),1,10);
@@ -135,7 +140,7 @@ function cornerPathFactor(distance,lane){
  return THREE.MathUtils.clamp(
   1+data.kappa*(data.referenceLane-lane)*afterGate,.80,1.30);
 }
-function eighteenHorseSafeStep(h,snapshot,dt,targetSpeed){return sharedSafeStep(h,snapshot,dt,targetSpeed,{THREE,activePlan,fieldCenterAt,fourHorseInnerLane,cornerPacePenalty,cornerPathFactor,cornerDataAt,EIGHTEEN_PACE_PROFILES,balanceWeights,raceFlowAtStart,FOUR_INWARD_RATE,FOUR_MAX_LATERAL_PER_FORWARD,EIGHTEEN_SPACING_FROM,EIGHTEEN_MIN_ROLL_BASE,launchAssist,passDiagnostics,finalStraightLength:SPEC.straight});}
+function eighteenHorseSafeStep(h,snapshot,dt,targetSpeed){return sharedSafeStep(h,snapshot,dt,targetSpeed,{THREE,activePlan,fieldCenterAt,fourHorseInnerLane,cornerPacePenalty,cornerPathFactor,cornerDataAt,EIGHTEEN_PACE_PROFILES,balanceWeights,raceFlowAtStart,FOUR_INWARD_RATE,FOUR_MAX_LATERAL_PER_FORWARD,EIGHTEEN_SPACING_FROM,EIGHTEEN_MIN_ROLL_BASE,launchAssist,passDiagnostics,finalStraightLength:route.straight??SPEC.straight});}
 function stepOfficialPair(tick){return sharedRaceTick(tick,{THREE,activePlan,raceFinished,OFFICIAL_TEST_COUNT,raceHorses,isOfficialEighteenTest,isOfficialMultiTest,isOfficialEightTest,raceFlowAtStart,raceGoingAtStart,GOING_SEVERITY,DISPLAY_RELIEF,EIGHTEEN_PACE_PROFILES,balanceWeights,fieldCenterAt,cornerPathFactor,cornerDataAt,fourHorseInnerLane,PAIR_LANE_SPACING,eighteenHorseSafeStep,captureRaceAnalysis,raceElapsed,setElapsed:value=>{raceElapsed=value},postFinishWidthCorrection:true});}
 
 
@@ -149,7 +154,7 @@ function effectiveEighteenProfile(index,overrideAbility=null){const identity=hor
  return {route,capacity,count:OFFICIAL_TEST_COUNT,spacing,profile:eighteenCornerProfile,horses:raceHorses,
   get elapsed(){return raceElapsed},get finished(){return raceFinished.length===OFFICIAL_TEST_COUNT},
   step(){stepOfficialPair(TICK);return raceFinished.length===OFFICIAL_TEST_COUNT},
-  position(h){return racePosition(route,h.distance+(h.postDistance||0),h.lane)},
+  position(h){return racePosition(route,h.distance+(h.postDistance||0),h.lane,geometry)},
   passSummary(){return summarizePassAudit(raceHorses)},
   result(){return [...raceHorses].sort((a,b)=>(a.finishTime??Infinity)-(b.finishTime??Infinity)||b.distance-a.distance||a.idx-b.idx).map(h=>({number:h.number,name:h.name,time:h.finishTime,energy:h.energy,passes:h.passAttempts,traffic:h.trafficSeconds??0}))}
  };

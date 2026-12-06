@@ -4,6 +4,7 @@ export const VISION_PLACEMENTS=Object.freeze({
  // JRA venue map: both boards beside the home-straight side of the infield.
  // Approximate model coordinates, not surveyed measurements. West is +X here.
  tokyo:Object.freeze([{key:'tokyo-west',x:115,z:88,y:0,yaw:0},{key:'tokyo-east',x:-115,z:88,y:0,yaw:0}].map(Object.freeze)),
+ hanshin:Object.freeze([Object.freeze({key:'hanshin-main',x:120,z:-85,y:-2,yaw:0})]),
  nakayama:Object.freeze([{key:'nakayama-main',x:0,z:-85,y:-2,yaw:0},{key:'nakayama-sub',x:235,z:-85,y:-2,yaw:0}].map(Object.freeze))
 });
 export function monitorLayout(w,h){

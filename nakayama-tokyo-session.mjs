@@ -64,12 +64,12 @@ export function swapLineupRunner(ids,slot,id){
  out[slot]=id;return out;
 }
 export const NAKAYAMA_LINEUP_KEY='race-lab-nakayama-lineup-v1';
-export function loadNakayamaLineup(storage){
- const data=read(storage,NAKAYAMA_LINEUP_KEY);
+export function loadNakayamaLineup(storage,key=NAKAYAMA_LINEUP_KEY){
+ const data=read(storage,key);
  return data?.version===1&&Array.isArray(data.identities)?data.identities.filter(id=>Number.isInteger(id)&&id>=0&&id<10000).slice(0,18):null;
 }
-export function saveNakayamaLineup(storage,ids){
- if(ids===null){storage.removeItem(NAKAYAMA_LINEUP_KEY);return}
+export function saveNakayamaLineup(storage,ids,key=NAKAYAMA_LINEUP_KEY){
+ if(ids===null){storage.removeItem(key);return}
  if(!Array.isArray(ids)||ids.length>18||new Set(ids).size!==ids.length||ids.some(id=>!Number.isInteger(id)||id<0||id>=10000))throw Error('invalid lineup');
- storage.setItem(NAKAYAMA_LINEUP_KEY,JSON.stringify({version:1,identities:ids}));
+ storage.setItem(key,JSON.stringify({version:1,identities:ids}));
 }

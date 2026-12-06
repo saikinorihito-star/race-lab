@@ -14,7 +14,8 @@ export function startDelay(level=1,seed=1,id=0){
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
-export function buildPath(route,lane=2){
+export function buildPath(route,lane=2,geometry={laneAt,gradeAt,curvatureAt}){
+ const {laneAt,gradeAt,curvatureAt}=geometry;
  const n=Math.ceil(route.distance/.5),points=[];let length=0;
  for(let i=0;i<=n;i++){
   const d=route.distance*i/n,p=laneAt(route,d,lane);

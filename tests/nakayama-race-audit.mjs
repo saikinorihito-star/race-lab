@@ -1,7 +1,7 @@
 // Headless race integration audit; not a mesh collision or JRA calibration.
 import {createNakayamaRace,TICK} from '../nakayama-race-engine.mjs';
-export function auditNakayamaRace(options){
- const race=createNakayamaRace(options);let ticks=0,body=0,worldBody=0,railBad=0,low=0,stop=0,nonfinite=0,back=0,delay=0,sideBad=0,minInner=Infinity,minOuter=Infinity,minSpeed=Infinity,minWorld=Infinity;
+export function auditNakayamaRace(options,createRace=createNakayamaRace){
+ const race=createRace(options);let ticks=0,body=0,worldBody=0,railBad=0,low=0,stop=0,nonfinite=0,back=0,delay=0,sideBad=0,minInner=Infinity,minOuter=Infinity,minSpeed=Infinity,minWorld=Infinity;
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
  while(!race.finished&&ticks++<32000){
   const old=race.horses.map(h=>[h.distance,h.lane,race.position(h).width]);race.step();

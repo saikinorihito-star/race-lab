@@ -54,5 +54,6 @@ test('preview uses only the approved cached original model and distance driven a
  assert.match(html,/if\(!modelReady\|\|!run\)return/);
  assert.match(html,/side\*Math\.min\(1,elapsed\/\.18\)/);
  assert.match(html,/new THREE\.Vector3\(p\.tz,0,-p\.tx\)/);
- assert.doesNotThrow(()=>new Function(html.match(/<script type="module">([\s\S]*?)<\/script>/)[1].replace(/^import .*;$/gm,'')));
+ const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
+ assert.doesNotThrow(()=>new AsyncFunction(html.match(/<script type="module">([\s\S]*?)<\/script>/)[1].replace(/^import .*;$/gm,'')));
 });
