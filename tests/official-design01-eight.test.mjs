@@ -2,11 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
+import {sharedRaceTick} from '../race-motion-core.mjs';
+// The legacy 2/4/8-mode fixture runs the current app wrapper and actual shared engine.
+// Only the unused 18-runner dependencies are placeholders in these modes.
+const legacyTickContext={sharedRaceTick,raceFlowAtStart:{mode:'standard'},raceGoingAtStart:'good',
+ GOING_SEVERITY:{good:0},DISPLAY_RELIEF:1,EIGHTEEN_PACE_PROFILES:[],balanceWeights:{},
+ cornerPathFactor:undefined,cornerDataAt:undefined,eighteenHorseSafeStep:undefined,captureRaceAnalysis:undefined,
+ EIGHT_PACE_PROFILES:[],FOUR_PACE_PROFILES:[],eightHorseSafeStep:undefined,fourHorseSafeStep:undefined,
+ fourHorseInnerLane:undefined,PAIR_LANE_SPACING:3.35};
+
 
 const html=readFileSync(new URL('../tokyo-turf-a-elevation-rebuild.html',import.meta.url),'utf8');
 function extract(name){
  const i=html.indexOf('function '+name+'(');
  assert.ok(i>=0,'Missing actual app function '+name);
+ if(name==='stepOfficialPair')return html.slice(i,html.indexOf('\n',i));
  const end=html.slice(i).search(/\n\}(?=\n)/);
  assert.ok(end>=0,'Unclosed '+name);
  return html.slice(i,i+end+2);
@@ -38,7 +48,7 @@ test('official eight uses original full-detail GLB with independent bones, its o
  assert.match(html,/new THREE\.WebGLRenderer\(\{antialias:true,/);
  assert.match(extract('initializeOfficialPair'),/cloneSkeleton\(source\)/);
  assert.match(extract('initializeOfficialPair'),/for\(let i=0;i<OFFICIAL_TEST_COUNT;i\+\+\)/);
- assert.match(extract('updateOfficialPair'),/h\.mixer\.setTime\(gaitTime\)/);
+ assert.match(extract('updateOfficialPair'),/setMixerTimeIfChanged\(h\.mixer,gaitTime\)/);
  assert.match(extract('stepOfficialPair'),/eightHorseSafeStep\(h,previous,tick,targetSpeed\)/);
  assert.match(html,/official-meshy-blue-ribbon-original-geometry-gallop-v2-20261119/);
 });
@@ -125,7 +135,7 @@ function simulateEight(distance,variant='tokyo'){
   finishStalls,closedPackFrames,snapshots,innerFormation,
   finishTimes:raceHorses.map(h=>h.finishTime)};
  })()`;
- return runInNewContext(program,{trackDistance:distance,trackVariant:variant});
+ return runInNewContext(program,{...legacyTickContext,trackDistance:distance,trackVariant:variant});
 }
 
 test('8 full-detail horse positions run without freezes across nine Tokyo turf distances',()=>{
