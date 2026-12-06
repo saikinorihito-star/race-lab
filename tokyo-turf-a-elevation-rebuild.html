@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="Race Lab">
 <title>Race Lab</title>
-<meta name="race-lab-build" content="smooth2">
+<meta name="race-lab-build" content="smooth3">
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
@@ -2919,14 +2919,15 @@ function initRaceHorses(){
 }
 // The 60Hz physics step stores previous state. Drawing interpolates between
 // ticks so frame timing jitter does not turn 60Hz steps into visible snapping.
-function officialPairVisualState(index){
+function officialPairVisualState(index,includeCenter=false){
  const h=raceHorses[index];
  if(!h||!activePlan)return null;
  const alpha=playing?Math.max(0,Math.min(1,raceAccumulator/RACE_TICK)):1;
  const distance=THREE.MathUtils.lerp(h.prevDistance??h.distance,h.distance,alpha);
  const postDistance=THREE.MathUtils.lerp(
   h.prevPostDistance??(h.postDistance||0),h.postDistance||0,alpha);
- const width=fieldCenterAt(activePlan,distance+postDistance).width;
+ const center=fieldCenterAt(activePlan,distance+postDistance);
+ const width=center.width;
  const lane=isOfficialMultiTest?
  THREE.MathUtils.lerp(h.prevLane??h.lane,h.lane,alpha):
  officialReviewLane(width,index,distance);
@@ -2934,11 +2935,14 @@ function officialPairVisualState(index){
  const lateralSpeed=isOfficialMultiTest?
   (isOfficialEighteenTest?(h.smoothedSideSpeed??0):
    (h.lane-(h.prevLane??h.lane))/RACE_TICK):0;
- return {distance,postDistance,lane,width,
+ const state={distance,postDistance,lane,width,
   speed:h.speed,sideSpeed:lateralSpeed,alpha};
+ if(includeCenter)state.center=center;
+ return state;
 }
-function raceHorsePosition(horse){
- const a=fieldCenterAt(activePlan,horse.distance+(horse.postDistance||0));
+function raceHorsePosition(horse,center=null){
+ // A visual pose may reuse the exact same course sample within this call.
+ const a=center??fieldCenterAt(activePlan,horse.distance+(horse.postDistance||0));
  const side=new THREE.Vector3(a.t.z,0,-a.t.x);
  const lane=clampTokyoVisualLane(a.width,horse.lane);
  return {p:a.p.clone().addScaledVector(side,lane),t:a.t,width:a.width};
@@ -4484,11 +4488,11 @@ async function initializeOfficialPair(source,clip){
 function updateOfficialPair(dt){
  if(!isOfficialPairTest||!installedDesign01||!activePlan)return;
  for(let i=0;i<OFFICIAL_TEST_COUNT;i++){
-  const h=officialPair[i],state=officialPairVisualState(i);
+  const h=officialPair[i],state=officialPairVisualState(i,true);
   if(!h||!state)continue;
   if(isOfficialEighteenTest)syncHorseAppearance(i);
   // Both the official model and following camera use this same render-time pose.
-  const a=raceHorsePosition(state);
+  const a=raceHorsePosition(state,state.center);
   h.group.position.copy(a.p);
   const inwardSlope=isOfficialMultiTest?
    THREE.MathUtils.clamp(state.sideSpeed/Math.max(.5,state.speed),-.30,.30):
@@ -4788,6 +4792,7 @@ function updateBroadcastDissolve(time){
  if(broadcastTransitionCanvas)broadcastTransitionCanvas.style.opacity=String(1-eased);
 }
 function applyBroadcastCameraShot(shot,time,dt,force,allowSnapshot=true){
+ const previousFov=camera.fov;
  if(shot.broadcastShotId==='finish-line'){
   if(lastBroadcastShotId!=='finish-line')resetBroadcastTransition();
   camera.position.copy(shot.eye);controls.target.copy(shot.target);
@@ -4861,7 +4866,7 @@ function applyBroadcastCameraShot(shot,time,dt,force,allowSnapshot=true){
  if(cut){lastBroadcastShotId=shot.broadcastShotId;broadcastLabelCutAt=time}
  lastBroadcastFocusNumbers=shot.focusNumbers||[];
  broadcastCameraLabel.textContent='📺 中継：'+shot.broadcastLabel;
- camera.updateProjectionMatrix();
+ if(camera.fov!==previousFov)camera.updateProjectionMatrix();
  updateBroadcastDissolve(time);
 }
 const camera18Follow=document.querySelector('#cam18Follow');
@@ -6167,9 +6172,9 @@ function updateTurfSpray(dt){
   if(turfSprayLastDistances[i]>=0&&
    horse.distance-turfSprayLastDistances[i]<interval)continue;
   turfSprayLastDistances[i]=horse.distance;
-  const pose=officialPairVisualState(i);
+  const pose=officialPairVisualState(i,true);
   if(!pose)continue;
-  const at=raceHorsePosition(pose);
+  const at=raceHorsePosition(pose,pose.center);
   const side=new THREE.Vector3(at.t.z,0,-at.t.x);
   spawnTurfClipping(at.p,at.t,side,-.24,going);
   spawnTurfClipping(at.p,at.t,side,.24,going);
