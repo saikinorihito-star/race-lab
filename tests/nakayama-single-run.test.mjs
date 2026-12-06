@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DISTANCES,makeRoute,laneAt} from '../nakayama-course.mjs';
 import {buildPath,buildRun,runAt,timeAtDistance,startDelay,TICK} from '../nakayama-single-run.mjs';
+import {sampleStartDelay} from '../race-runner-profile.mjs';
 test('one horse reaches the finish of all 30 Nakayama turf routes, staying on the chosen lane',()=>{
  for(const rail of ['A','B','C'])for(const d of DISTANCES){
   const route=makeRoute(d,rail),path=buildPath(route,2),run=buildRun(path);
@@ -28,8 +29,8 @@ test('delay is deterministic and identical to Tokyo probability rule; horse stay
  assert.ok(Math.abs(runAt(b,b.delay+.5).length-runAt(a,.5).length)<1e-7);
  assert.equal(startDelay(1,1),0);
  const html=readFileSync(new URL('../tokyo-turf-a-elevation-rebuild.html',import.meta.url),'utf8');
- const f=n=>html.slice(html.indexOf('function '+n+'('),html.indexOf('\n}\n',html.indexOf('function '+n+'('))+2);
- const tokyo=new Function(['const THREE={MathUtils:{clamp:(x,a,b)=>Math.max(a,Math.min(b,x))}};',f('flowHash'),f('startRiskProbability'),f('sampleStartDelay'),'return sampleStartDelay'].join('\n'))();
+ assert.match(html,/import \{[^\n]*\bsampleStartDelay\b[^\n]*\} from '\.\/race-runner-profile\.mjs\?v=\d+'/);
+ const tokyo=sampleStartDelay;
  for(let level=1;level<=10;level++)for(let seed=1;seed<=100;seed++)assert.equal(startDelay(level,seed),tokyo(level,seed,0,5,'varied'));
 });
 test('seek is reversible, physical lane length affects finish time, hill remains unexaggerated',()=>{
@@ -48,7 +49,7 @@ test('preview uses only the approved cached original model and distance driven a
  assert.match(html,/official-meshy-blue-ribbon-original-geometry-gallop-v2-20261119/);
  assert.match(html,/484459/);assert.match(html,/2733876/);
  assert.match(html,/Design01_RightLead_TransverseGallop_v2/);
- assert.match(html,/mixer\.setTime\(p\.length\*1\.42065\/16\)/);
+ assert.match(html,/setMixerTimeIfChanged\(mixer,p\.length\*1\.42065\/16\)/);
  assert.match(html,/if\(!modelReady\|\|!run\)return/);
  assert.match(html,/side\*Math\.min\(1,elapsed\/\.18\)/);
  assert.match(html,/new THREE\.Vector3\(p\.tz,0,-p\.tx\)/);
