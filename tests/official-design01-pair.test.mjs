@@ -2,12 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
+import {sharedRaceTick} from '../race-motion-core.mjs';
+// The legacy 2/4/8-mode fixture runs the current app wrapper and actual shared engine.
+// Only the unused 18-runner dependencies are placeholders in these modes.
+const legacyTickContext={sharedRaceTick,raceFlowAtStart:{mode:'standard'},raceGoingAtStart:'good',
+ GOING_SEVERITY:{good:0},DISPLAY_RELIEF:1,EIGHTEEN_PACE_PROFILES:[],balanceWeights:{},
+ cornerPathFactor:undefined,cornerDataAt:undefined,eighteenHorseSafeStep:undefined,captureRaceAnalysis:undefined,
+ EIGHT_PACE_PROFILES:[],FOUR_PACE_PROFILES:[],eightHorseSafeStep:undefined,fourHorseSafeStep:undefined,
+ fourHorseInnerLane:undefined,PAIR_LANE_SPACING:3.35};
+
 
 // Tests the *actual* current single-page application functions, not copied formulas.
 const html=readFileSync(new URL('../tokyo-turf-a-elevation-rebuild.html',import.meta.url),'utf8');
 function extract(name){
  const from=html.indexOf('function '+name+'(');
  assert.ok(from>=0,'Missing function: '+name);
+ if(name==='stepOfficialPair')return html.slice(from,html.indexOf('\n',from));
  const end=html.slice(from).search(/\n\}(?=\n)/);
  assert.ok(end>=0,'Missing closing brace: '+name);
  return html.slice(from,from+end+2);
@@ -46,7 +56,7 @@ test('approved 2-horse review still follows its original stable lanes',()=>{
    number:i+1,distance:0,postDistance:0,lane:lane(widthAt(0),i),
    speed:0,finished:false,finishTime:null
   }));
-  const ctx={activePlan:{distance},raceFinished:[],raceElapsed:0,raceHorses,
+  const ctx={...legacyTickContext,THREE:{MathUtils:{clamp:(v,lo,hi)=>Math.max(lo,Math.min(hi,v))}},activePlan:{distance},raceFinished:[],raceElapsed:0,raceHorses,
    OFFICIAL_TEST_COUNT:count,isOfficialFourTest:false,isOfficialEighteenTest:false,isOfficialMultiTest:false,isOfficialEightTest:false,isOfficialEighteenTest:false,
    fieldCenterAt:(_plan,d)=>({width:widthAt(d)}),
    pairRailLane:lane,officialReviewLane:makeReviewLane(count===4)};
@@ -170,7 +180,7 @@ test('4-horse render defaults to sharp antialiasing with adjustable fallback',()
  assert.match(html,/const renderDprLevels=isOfficialEighteenTest\?\{sharp:2\.6,standard:1\.85,light:1\.15\}:\{sharp:1\.35,standard:1\.05,light:\.90\}/);
  assert.match(html,/renderQuality\.addEventListener\('change',\(\)=>\{/);
  assert.match(html,/cloneSkeleton\(source\)/);
- assert.match(html,/h\.mixer\.setTime\(gaitTime\)/);
+ assert.match(html,/setMixerTimeIfChanged\(h\.mixer,gaitTime\)/);
  assert.match(html,/const gaitTime=isOfficialMultiTest\?/);
 });
 
@@ -329,7 +339,7 @@ function runActualFourHorseSimulation(distance,widthMode='standard'){
   longestPostFinishDistance,postFinishForwardFrames,
   snapshots,finishTimes:raceHorses.map(h=>h.finishTime)};
  })()`;
- return runInNewContext(source,{trackDistance:distance,widthMode});
+ return runInNewContext(source,{...legacyTickContext,trackDistance:distance,widthMode});
 }
 
 test('actual four-horse formation creates nose-to-tail stacking, safe overtakes and no weaving',()=>{
@@ -424,7 +434,7 @@ test('four-horse gait phase advances with actual forward metres, not elapsed sta
  assert.match(update,/const gaitTime=isOfficialMultiTest\?/);
  assert.match(update,/const gaitDistance=\(state\.distance\+\(state\.postDistance\|\|0\)\)\*\s*\(isOfficialEighteenTest\?1\.42065:1\)/);
  assert.match(update,/gaitDistance\/16\.0\+\s*\(isOfficialEighteenTest\?Math\.min\(1,Math\.max\(0,\(state\.distance-12\)\/24\)\):1\)\*i\*\.07/);
- assert.match(update,/h\.mixer\.setTime\(gaitTime\)/);
+ assert.match(update,/setMixerTimeIfChanged\(h\.mixer,gaitTime\)/);
  assert.match(update,/shownTime\*Math\.min\(2,Number\(rate\.value\)\)\+i\*\.07/);
 });
 
@@ -462,7 +472,8 @@ test('four-horse finish runout stays smooth on narrow pocket courses as well as 
 });
 
 test('approved 2-horse mode still uses its original independent finish-out behavior',()=>{
- const step=extract('stepOfficialPair');
+ assert.match(extract('stepOfficialPair'),/return sharedRaceTick\(/);
+ const step=sharedRaceTick.toString();
  assert.match(step,/if\(isOfficialMultiTest\)\{/);
  assert.match(step,/h\.postDistance\+=h\.postSpeed\*tick/);
  assert.match(step,/h\.postDistance=Math\.min\(24,h\.postDistance\+12\*tick\)/);
@@ -546,7 +557,7 @@ function runActualTokyoWidthFourHorseSimulation(distance){
   minCenterDistance,sidewaysWithoutForward,
   maximumForwardYawRatio,postFinishFrozen};
  })()`;
- return runInNewContext(source,{trackDistance:distance});
+ return runInNewContext(source,{...legacyTickContext,trackDistance:distance});
 }
 
 test('real Tokyo turf width and race start stations prevent all four pre-finish freezes',()=>{
