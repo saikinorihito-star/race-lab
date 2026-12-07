@@ -1,4 +1,5 @@
 // Independent analysis sessions. Never mutate the live race or saved registry.
+import {createKyotoRace} from './kyoto-race-engine.mjs?v=1';
 import {createHanshinRace} from './hanshin-race-engine.mjs?v=1';
 import {createNakayamaRace} from './nakayama-race-engine.mjs?v=23';
 import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=11';
@@ -48,7 +49,7 @@ export function summarizeBatch(t){
  return {completed:n,passDiagnostics:{...t.passDiagnostics},averageWinningTime:t.winningTimeSum/n,roles,rows:t.rows.map(r=>({...r,winRate:r.wins/n*100,top3Rate:r.top3/n*100,averageRank:r.rankSum/n,averageTime:r.timeSum/n,...means(r)})).sort((a,b)=>b.wins-a.wins||a.averageRank-b.averageRank||a.number-b.number)};
 }
 export function runBatchRace(config,seed,passDiagnostics=null){
- const r=config.venue==='tokyo'?createTokyoBatchRace({...config,passDiagnostics},seed):(config.venue==='hanshin'?createHanshinRace:createNakayamaRace)({...config,seed,passDiagnostics});
+ const r=config.venue==='tokyo'?createTokyoBatchRace({...config,passDiagnostics},seed):(config.venue==='kyoto'?createKyotoRace:config.venue==='hanshin'?createHanshinRace:createNakayamaRace)({...config,seed,passDiagnostics});
  let ticks=0;while(!r.finished&&ticks<36000){r.step();ticks++}
  if(!r.finished)throw Error('制限tick内に全頭完走しませんでした');
  return r.result();

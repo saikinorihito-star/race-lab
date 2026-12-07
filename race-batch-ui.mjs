@@ -23,9 +23,9 @@ export function mountRaceBatch(panel,getConfig){
   if(worker)return;
   try{
    const config=getConfig();requested=Number(count.value);if(config.mode==='standard'&&requested>1)throw Error('固定モードは毎回同じ結果です。展開をリアル等に変更するか1回を選んでください。');
-   conditions.textContent=(config.venue==='tokyo'?'東京 芝A':(config.venue==='hanshin'?'阪神':'中山')+' 芝'+config.rail)+' '+config.distance+'m｜'+config.ratings.length+'頭｜'+config.mode+' / '+config.pace+' / '+config.going+'｜開始seed '+config.seed+(config.venue==='tokyo'?'｜地形0.25m間隔の近似':'');
+   conditions.textContent=(config.venue==='tokyo'?'東京 芝A':(config.venue==='kyoto'?'京都':config.venue==='hanshin'?'阪神':'中山')+' 芝'+config.rail)+' '+config.distance+'m｜'+config.ratings.length+'頭｜'+config.mode+' / '+config.pace+' / '+config.going+'｜開始seed '+config.seed+(config.venue==='tokyo'?'｜地形0.25m間隔の近似':'');
    last=null;rows.replaceChildren();roleRows.replaceChildren();diagnosticRows.replaceChildren();diagnosticSummary.textContent='集計中';summary.textContent='集計中';progress.max=requested;progress.value=0;
-   worker=new Worker(new URL('./race-batch-worker.mjs?v=hanshin1-5',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./race-batch-worker.mjs?v=kyoto1',import.meta.url),{type:'module'});
    start.disabled=true;stop.disabled=false;status.textContent='計算中：0 / '+requested+'回';
    worker.onmessage=({data})=>{render(data.result);if(data.type==='done')finish('完了：'+data.result.completed+' / '+requested+'回');else if(data.type==='error')finish('中断：'+data.message);else status.textContent='計算中：'+data.result.completed+' / '+requested+'回'};
    worker.onerror=()=>finish('計算処理の読み込みまたは実行に失敗しました。');

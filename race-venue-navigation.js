@@ -5,13 +5,14 @@
  const urls=Object.freeze({
   tokyo:'./tokyo-turf-a-elevation-rebuild.html?relief=3&model=design01&group=18&v=venues1',
   nakayama:'./nakayama-course-preview.html?group=full&v=venues1',
-  hanshin:'./nakayama-course-preview.html?venue=hanshin&group=full&v=venues1'
+  hanshin:'./nakayama-course-preview.html?venue=hanshin&group=full&v=venues2',
+  kyoto:'./nakayama-course-preview.html?venue=kyoto&group=full&v=kyoto1'
  });
- const names={tokyo:'東京',nakayama:'中山',hanshin:'阪神'};
+ const names={tokyo:'東京',nakayama:'中山',hanshin:'阪神',kyoto:'京都'};
  const valid=key=>Object.hasOwn(urls,key);
  const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
  const root=window===window.top;
- const requested=()=>location.hash.match(/^#race-venue=(tokyo|nakayama|hanshin)$/)?.[1];
+ const requested=()=>location.hash.match(/^#race-venue=(tokyo|nakayama|hanshin|kyoto)$/)?.[1];
  const routeHash=key=>'#race-venue='+key;
  const shell=root&&standalone&&!!requested();
  const embedded=!root&&new URLSearchParams(location.search).get('raceFrame')==='1';
