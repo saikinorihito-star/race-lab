@@ -1,4 +1,4 @@
-import * as geometry from './kyoto-course.mjs?v=1';
+import * as geometry from './kyoto-course.mjs?v=2';
 import {createNakayamaRace,TICK} from './nakayama-race-engine.mjs?v=24';
 export {TICK};
 export const {officialFieldCapacity,startCapacity,trialFieldCounts}=geometry;

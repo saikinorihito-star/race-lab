@@ -1,5 +1,5 @@
 // Independent analysis sessions. Never mutate the live race or saved registry.
-import {createKyotoRace} from './kyoto-race-engine.mjs?v=1';
+import {createKyotoRace} from './kyoto-race-engine.mjs?v=2';
 import {createHanshinRace} from './hanshin-race-engine.mjs?v=1';
 import {createNakayamaRace} from './nakayama-race-engine.mjs?v=23';
 import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=11';

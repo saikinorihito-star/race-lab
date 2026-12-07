@@ -1,5 +1,5 @@
 // Stylized plan based on the grandstand positions and photos in the JRA facility map.
-import {courseStrips,DIRT_SPEC,dirtAt} from './kyoto-course.mjs?v=1';
+import {courseStrips,DIRT_SPEC,dirtAt} from './kyoto-course.mjs?v=2';
 export const STAND=Object.freeze({x:100,z:94,width:356,depth:52});
 export function createKyotoScenery(THREE,{scene,groundAt,relief=1}){
  const root=new THREE.Group();root.name='Kyoto scenery (approximate)';scene.add(root);

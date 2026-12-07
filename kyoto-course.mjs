@@ -88,9 +88,10 @@ export function altitude(kind,r){
 }
 function widthBase(kind,s,rail){
  const [min,max]=railSpec(rail)[kind+'Width'],lap=SPEC[kind+'Lap'],r=lap-s;
- // Wide shared straights and starting pockets, tighter around the curves.
+ // Wide straights and pockets; smooth the estimated approach width over 300m
+ // so outside runners are not forced inward at the 3rd corner. Official extrema unchanged.
  const west=smooth(85,155,s)*smooth(aBack-15,aBack-100,s);
- const east=smooth(aSplit+25,aSplit+135,s)*smooth(SPEC[kind+'Straight']+5,SPEC[kind+'Straight']+100,r);
+ const east=smooth(aSplit-120,aSplit+180,s)*smooth(SPEC[kind+'Straight']+5,SPEC[kind+'Straight']+100,r);
  return max-(max-min)*Math.max(west,east);
 }
 export function at(kind,station,rail='A'){
@@ -159,7 +160,8 @@ export function courseStrips(rail='A',step=1,{display=false}={}){
  const pocket=COURSE_KEYS.map(k=>makeRoute(k,rail)).filter(r=>r.legs[0].kind==='pocket').sort((a,b)=>b.legs[0].length-a.legs[0].length)[0];
  if(pocket)strips.push({id:'pocket',points:points(pocket.legs[0].length,d=>routeAt(pocket,d)),closed:false});
  const chute=makeRoute('2400',rail);
- if(chute.legs[0].kind==='chute')strips.push({id:'chute',points:points(chute.legs[0].length,d=>routeAt(chute,d)),closed:false});
+ // Extend the drawn approach behind the gate, never the measured race route.
+ if(chute.legs[0].kind==='chute')strips.push({id:'chute',points:points(chute.legs[0].length+20,d=>{const p=routeAt(chute,Math.max(0,d-20));return d<20?{...p,x:p.x-p.tx*(20-d),z:p.z-p.tz*(20-d)}:p;}),closed:false});
  return strips;
 }
 export function stripEdge(p,side){const o=side==='inner'?-1:p.width-1;return {x:p.x+p.tz*o,y:p.y,z:p.z-p.tx*o};}

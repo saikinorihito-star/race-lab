@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="Race Lab">
 <link rel="manifest" href="./race-replay.webmanifest">
-<script src="./race-venue-navigation.js?v=2"></script>
+<script src="./race-venue-navigation.js?v=3"></script>
 <meta name="theme-color" content="#070b0c">
 <title>Race Lab</title>
 <style>
@@ -243,7 +243,7 @@ import {frameIndex,FRAME_COLORS,applyHorseNumber} from './nakayama-horse-number.
 import {planRaceBroadcast,leaderCameraAnchor,finishCameraActive,finishCameraPose,finishCameraEntry,blendFinishCameraPose,frameFinishLeader,finishCameraText} from './race-broadcast-plan.mjs?v=9';
 import {packMapCoordinates,packMapFrameKey} from './race-watch-pack-map.mjs?v=2';
 import {fetchChampionRun,CHAMPION_NAME} from './race-champion-audio.mjs?v=1';
-import {mountRaceBatch} from './race-batch-ui.mjs?v=7';
+import {mountRaceBatch} from './race-batch-ui.mjs?v=8';
 import {setMixerTimeIfChanged,frameDeltaAfterVisibility,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull,captureRunnerVisualState,interpolateRunnerVisualState} from './race-render-efficiency.mjs?v=4';
 import {readTokyoSettings,readTokyoEntrants,nextRaceSeed,loadNakayamaLineup,saveNakayamaLineup,swapLineupRunner} from './nakayama-tokyo-session.mjs?v=4';
 import {readRegistry,updateRegistry} from './race-horse-registry.mjs?v=1';
@@ -261,7 +261,7 @@ const requestedVenue=new URLSearchParams(location.search).get('venue');
 const isHanshin=requestedVenue==='hanshin',isKyoto=requestedVenue==='kyoto',isOtherVenue=isHanshin||isKyoto;
 const venue=isKyoto?'kyoto':isHanshin?'hanshin':'nakayama',venueName=isKyoto?'京都':isHanshin?'阪神':'中山',defaultDistance=isOtherVenue?2400:2500;
 const lineupKey=isOtherVenue?'race-lab-'+venue+'-lineup-v1':undefined;
-const [geometry,venueEngine,venueScenery]=isKyoto?await Promise.all([import('./kyoto-course.mjs?v=1'),import('./kyoto-race-engine.mjs?v=1'),import('./kyoto-scenery.mjs?v=1')]):isHanshin?await Promise.all([
+const [geometry,venueEngine,venueScenery]=isKyoto?await Promise.all([import('./kyoto-course.mjs?v=2'),import('./kyoto-race-engine.mjs?v=2'),import('./kyoto-scenery.mjs?v=2')]):isHanshin?await Promise.all([
  import('./hanshin-course.mjs?v=2'),import('./hanshin-race-engine.mjs?v=1'),import('./hanshin-scenery.mjs?v=1')
 ]):[nakayamaGeometry,nakayamaEngine,nakayamaScenery];
 const {SPEC,DISTANCES,ROUTE_LABELS,at,widthAt,makeRoute,routeAt,gradeAt,laneAt,measureRoute,courseLandmarks,DIRT_SPEC,dirtAt,railSpec,courseStrips,courseRailRuns}=geometry;
