@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="Race Lab">
 <link rel="manifest" href="./race-replay.webmanifest">
-<script src="./race-venue-navigation.js?v=13"></script>
+<script src="./race-venue-navigation.js?v=14"></script>
 <meta name="theme-color" content="#070b0c">
 <title>Race Lab</title>
 <style>
@@ -240,8 +240,8 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 import {frameIndex,FRAME_COLORS,applyHorseNumber} from './nakayama-horse-number.mjs?v=2';
-import {createBroadcastFlow} from './race-camera-flow.mjs?v=2';
-import {planRaceBroadcast,leaderCameraAnchor,finishCameraActive,finishCameraPose,finishCameraEntry,blendFinishCameraPose,frameFinishLeader,finishCameraText} from './race-broadcast-plan.mjs?v=10';
+import {createBroadcastFlow} from './race-camera-flow.mjs?v=3';
+import {planRaceBroadcast,leaderCameraAnchor,finishCameraActive,finishCameraPose,finishCameraEntry,blendFinishCameraPose,frameFinishLeader,finishCameraText} from './race-broadcast-plan.mjs?v=11';
 import {packMapCoordinates,packMapFrameKey} from './race-watch-pack-map.mjs?v=3';
 import {fetchChampionRun,CHAMPION_NAME} from './race-champion-audio.mjs?v=2';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=8';

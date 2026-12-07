@@ -9,10 +9,10 @@ function officialBroadcastStage(remaining,progress,straight=525.9){
  if(remaining>55)return {id:'closing',label:'ゴール前・追い比べ',fov:30};
  return {id:'finish',label:'ゴール・決勝線',fov:32};
 }
+export const OPENING_WIDE_METERS=110;
 export function officialOpeningFormationWide(progress,horses){
- // Preserve the gate and initial break, then let the leaders take over
- // even while the field is still spread across the starting lanes.
- return progress<36;
+ // Show the whole field through the initial contest for the lead.
+ return progress<OPENING_WIDE_METERS;
 }
 // Continuous leader anchor: do not aim halfway back to a distant third.
 // Near ties blend smoothly regardless of rank identity. Farther runners
@@ -90,7 +90,14 @@ export function planRaceBroadcast({distance,straight=525.9,leadDistance,lead,hor
   // Low tracking shot: no camera is allowed under the turf.
   outside=10.6;height=2.8;ahead=10;fov=37;
  }
- else if(focusType==='lead'){outside=8.5;height=3.15;ahead=15.5;fov=40}
+ else if(focusType==='lead'){
+  // The first part of the return to the leaders remains a medium-wide shot.
+  // Fade to the existing close-up over the following 90m, not at a cut.
+  const returning=!finalLeader&&ranked.length>1&&slot>0&&phase<180&&(696+(slot-1)*780)<=distance-400;
+  const u=returning?Math.max(0,Math.min(1,(phase-90)/90)):1;
+  const w=1-u*u*(3-2*u);
+  outside=8.5+13.5*w;height=3.15+1.85*w;ahead=15.5;fov=40+3*w;
+ }
  else{outside=9;height=3.25;ahead=17;fov=41}
  const frontOblique=['lead','third','midPack','frontPack','tailPack'].includes(focusType);
  const maxDistance=forming?88:focusType==='wide'?80:focusType==='gate'?72:

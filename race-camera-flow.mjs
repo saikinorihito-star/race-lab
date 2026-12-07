@@ -10,8 +10,8 @@ function fromPolar(target,p,fov){const h=p.radius*Math.cos(p.pitch);return {targ
 const copy=p=>({eye:point(p.eye),target:point(p.target),fov:p.fov});
 function approach(a,b,dt,response,maxRate){return a+clamp((b-a)*(1-Math.exp(-response*dt)),-maxRate*dt,maxRate*dt);}
 export function createBroadcastFlow(){
- let finish=null,focus=null,sweep=null;
- function reset(){finish=null;focus=null;sweep=null;}
+ let finish=null,focus=null,sweep=null,returnWide=null;
+ function reset(){finish=null;focus=null;sweep=null;returnWide=null;}
  function update(current,desired,{dt=0,force=false,remaining=null,focusKey=null}={}){
   if(force){reset();focus=focusKey;return copy(desired);}
   const a=polar(current),b=polar(desired);
@@ -30,6 +30,9 @@ export function createBroadcastFlow(){
   // Ease editorial focus changes without slowing ordinary forward tracking.
   if(focusKey!==null&&focusKey!==focus){
    if(focus!==null)sweep={elapsed:0,offset:delta(current.target,desired.target)};
+   // Keep the wider rear shot's camera distance while moving past the pack.
+   // Never jump the radius if a prior shot happened to be closer.
+   returnWide=focus==='tailPack'&&focusKey==='lead'?{elapsed:0,radius:Math.max(30,a.radius)}:null;
    focus=focusKey;
   }
   let aim=desired.target;
@@ -40,7 +43,13 @@ export function createBroadcastFlow(){
   }
   const d=delta(aim,current.target),len=Math.hypot(d.x,d.y,d.z),fraction=Math.min(1-Math.exp(-9*step),len>0?65*step/len:1);
   const target={x:current.target.x+d.x*fraction,y:current.target.y+d.y*fraction,z:current.target.z+d.z*fraction};
-  return fromPolar(target,{yaw:approach(a.yaw,a.yaw+angleDiff(b.yaw,a.yaw),step,2.8,Math.PI/6),pitch:approach(a.pitch,b.pitch,step,2.8,.35),radius:approach(a.radius,b.radius,step,2.8,16)},approach(current.fov,desired.fov,step,3,12));
+  let radius=b.radius;
+  if(returnWide){
+   const w=1-smooth(clamp((returnWide.elapsed-3.2)/2.4,0,1));
+   radius=Math.max(radius,mix(b.radius,returnWide.radius,w));
+   returnWide.elapsed+=step;if(returnWide.elapsed>=5.6)returnWide=null;
+  }
+  return fromPolar(target,{yaw:approach(a.yaw,a.yaw+angleDiff(b.yaw,a.yaw),step,2.8,Math.PI/6),pitch:approach(a.pitch,b.pitch,step,2.8,.35),radius:approach(a.radius,radius,step,2.8,16)},approach(current.fov,desired.fov,step,3,12));
  }
  return {update,reset};
 }

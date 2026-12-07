@@ -13,7 +13,7 @@ test('stable mid and rear pack shots have fixed framing regardless of horse rank
    assert.ok(['midPack','tailPack','wide','lead'].includes(a.focusType));
    if(a.groupShot){assert.equal(a.fov,47);assert.equal(a.outside,31);assert.equal(a.selected.length,b.selected.length);}
   }
-  assert.equal(plan(distance,36,count).shotId,'opening-lead');
+  assert.equal(plan(distance,110,count).shotId,'opening-lead');
   assert.equal(plan(distance,distance-400,count).shotId,'final-lead');
  }
  assert.equal(plan(2400,396,18).selected.length,8);
