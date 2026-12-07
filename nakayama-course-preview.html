@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="Race Lab">
 <link rel="manifest" href="./race-replay.webmanifest">
-<script src="./race-venue-navigation.js?v=12"></script>
+<script src="./race-venue-navigation.js?v=13"></script>
 <meta name="theme-color" content="#070b0c">
 <title>Race Lab</title>
 <style>
@@ -240,8 +240,8 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 import {frameIndex,FRAME_COLORS,applyHorseNumber} from './nakayama-horse-number.mjs?v=2';
-import {createBroadcastFlow} from './race-camera-flow.mjs?v=1';
-import {planRaceBroadcast,leaderCameraAnchor,finishCameraActive,finishCameraPose,finishCameraEntry,blendFinishCameraPose,frameFinishLeader,finishCameraText} from './race-broadcast-plan.mjs?v=9';
+import {createBroadcastFlow} from './race-camera-flow.mjs?v=2';
+import {planRaceBroadcast,leaderCameraAnchor,finishCameraActive,finishCameraPose,finishCameraEntry,blendFinishCameraPose,frameFinishLeader,finishCameraText} from './race-broadcast-plan.mjs?v=10';
 import {packMapCoordinates,packMapFrameKey} from './race-watch-pack-map.mjs?v=3';
 import {fetchChampionRun,CHAMPION_NAME} from './race-champion-audio.mjs?v=2';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=8';
@@ -810,7 +810,7 @@ function profile(){
  c.fillStyle='#bfd6d2';c.fillText('S',left,h-6);c.fillText('G',right-8,h-6);c.fillStyle='#ffe15c';c.beginPath();c.arc(x(travel),y(routeAt(route,travel).y),4,0,Math.PI*2);c.fill();
 }
 function applyFlowingBroadcast(shot,dt,remaining=null){
- const pose=broadcastFlow.update({eye:camera.position,target:broadcastTarget??shot.target,fov:camera.fov},shot,{dt,force:cameraSnap||!broadcastTarget,remaining});
+ const pose=broadcastFlow.update({eye:camera.position,target:broadcastTarget??shot.target,fov:camera.fov},shot,{dt,force:cameraSnap||!broadcastTarget,remaining,focusKey:shot.focusType??null});
  camera.position.set(pose.eye.x,pose.eye.y,pose.eye.z);
  if(!broadcastTarget)broadcastTarget=new THREE.Vector3();
  broadcastTarget.set(pose.target.x,pose.target.y,pose.target.z);
@@ -875,7 +875,7 @@ function broadcastView(dt){
   return broadcastCaption;
  }
  finishApproachEntry=null;finishApproachEyeY=null;
- applyFlowingBroadcast({eye,target,fov:plan.fov},dt);
+ applyFlowingBroadcast({eye,target,fov:plan.fov,focusType:plan.focusType},dt);
  broadcastShotId=plan.shotId;broadcastCaption=plan.label;
  return plan.label;
 }

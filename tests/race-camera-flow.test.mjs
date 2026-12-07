@@ -7,14 +7,14 @@ const diff=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
 test('front to side, rear to front and wraparound use an orbit, not a camera jump',()=>{
  for(const fps of [24,30,60,120])for(const [start,end] of [[0,Math.PI/2],[Math.PI/2,0],[3.1,-3.1],[0,Math.PI]]){
   const flow=createBroadcastFlow(),dt=1/fps;let p=pose(start);
-  for(let i=0;i<fps*6;i++){const next=flow.update(p,pose(end,0,32,52),{dt});assert.ok(diff(yaw(next),yaw(p))<=Math.PI/3*dt+1e-9);assert.ok(Math.abs(next.fov-p.fov)<=24*dt+1e-9);assert.ok(Math.hypot(next.eye.x-next.target.x,next.eye.z-next.target.z)>18);p=next;}
+  for(let i=0;i<fps*10;i++){const next=flow.update(p,pose(end,0,32,52),{dt});assert.ok(diff(yaw(next),yaw(p))<=Math.PI/6*dt+1e-9);assert.ok(Math.abs(next.fov-p.fov)<=12*dt+1e-9);assert.ok(Math.hypot(next.eye.x-next.target.x,next.eye.z-next.target.z)>18);p=next;}
   assert.ok(diff(yaw(p),end)<.002);assert.ok(Math.abs(p.fov-52)<.002);
  }
 });
 test('moving target and distant focus changes remain continuous; seek snaps deliberately',()=>{
  for(const fps of [24,30,60,120])for(const speed of [16,24,48]){
   const flow=createBroadcastFlow(),dt=1/fps;let p=pose(0);
-  for(let i=0;i<fps*8;i++){const time=i*dt,d=pose(time<2?0:Math.PI/2,speed*time-(time>=2&&time<4?60:0),time<2?20:34,46),q=flow.update(p,d,{dt});assert.ok(Math.hypot(q.target.x-p.target.x,q.target.y-p.target.y,q.target.z-p.target.z)<=65*dt+1e-8);assert.ok(diff(yaw(q),yaw(p))<=Math.PI/3*dt+1e-8);p=q;}
+  for(let i=0;i<fps*8;i++){const time=i*dt,d=pose(time<2?0:Math.PI/2,speed*time-(time>=2&&time<4?60:0),time<2?20:34,46),q=flow.update(p,d,{dt});assert.ok(Math.hypot(q.target.x-p.target.x,q.target.y-p.target.y,q.target.z-p.target.z)<=65*dt+1e-8);assert.ok(diff(yaw(q),yaw(p))<=Math.PI/6*dt+1e-8);p=q;}
   const seek=pose(1.4,800);assert.deepEqual(flow.update(p,seek,{dt,force:true}),seek);
  }
 });
@@ -27,3 +27,5 @@ test('finish entry starts from actual displayed pose and reaches fixed camera at
  }
 });
 test('zero elapsed frame does not move camera',()=>{const flow=createBroadcastFlow(),p=pose(0);assert.deepEqual(flow.update(p,pose(2,90),{dt:0}),p);});
+
+test('focus sweep starts without a jump and moves with the new pack over 3.2 seconds',()=>{for(const fps of [24,30,60,120]){const dt=1/fps,flow=createBroadcastFlow();let p=flow.update(pose(0),pose(0),{force:true,focusKey:'lead'});const before=p;let atHalf;for(let i=0;i<=fps*5;i++){const t=i*dt,q=flow.update(p,pose(0,16*t-40),{dt,focusKey:'midPack'});if(i===0){assert.ok(Math.hypot(q.eye.x-before.eye.x,q.eye.y-before.eye.y,q.eye.z-before.eye.z)<1e-9);assert.deepEqual(q.target,before.target);}if(i===Math.round(1.6*fps))atHalf=q.target.x-16*t;assert.ok(Math.abs(q.target.x-p.target.x)<=65*dt+1e-8);p=q;}assert.ok(atHalf<-12&&atHalf>-32);assert.ok(Math.abs(p.target.x-(80-40))<3);}});

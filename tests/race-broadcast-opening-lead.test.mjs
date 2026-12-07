@@ -16,15 +16,16 @@ test('opening preserves gate overview then tracks leading three despite wide fie
  }
 });
 
-test('leader remains primary throughout the race, every auxiliary shot is at most 120m',()=>{
- for(const distance of [1200,1400,1600,1800,2000,2200,2400,2500,2600,3000,3200,3400,3600,4000])for(const count of [1,8,14,16,18]){
-  let leadMeters=0,auxRun=0,previous='opening';
-  for(let d=0;d<distance;d++){
-   const p=plan(distance,d,count);
-   if(p.focusType==='lead'){leadMeters++;auxRun=0;assert.equal(p.selected[0].number,count);if(distance-d<=400)assert.equal(p.selected.length,1)}
-   else if(d>=36){auxRun++;assert.ok(auxRun<=120);if(previous!=='lead')assert.equal(p.focusType,previous)}
-   previous=p.focusType;
+test('leader then midfield then rear then leader; final 400m exclusively leader',()=>{
+ for(const distance of [1100,1200,1400,1600,1800,2000,2200,2400,2500,2600,3000,3200,3400,3600,4000])for(const count of [1,8,14,16,18]){
+  let leadMeters=0,previous='opening',run=0,mid=0,tail=0;
+  for(let d=36;d<distance;d++){
+   const p=plan(distance,d,count),type=p.focusType;
+   if(type==='lead'){leadMeters++;assert.equal(p.selected[0].number,count);if(distance-d<=400)assert.equal(p.selected.length,1);}
+   if(type!==previous){if(previous==='midPack'||previous==='tailPack')assert.equal(run,150);if(type==='midPack'){assert.equal(previous,'lead');mid++;}if(type==='tailPack'){assert.equal(previous,'midPack');tail++;}run=0;}
+   if(distance-d<=400)assert.equal(type,'lead');run++;previous=type;
   }
-  assert.ok(leadMeters/distance>=.72);
+  assert.equal(mid,tail);if(count>1)assert.ok(mid>=1);else assert.equal(mid,0);
+  assert.ok(leadMeters/(distance-36)>.58);
  }
 });

@@ -10,10 +10,10 @@ function fromPolar(target,p,fov){const h=p.radius*Math.cos(p.pitch);return {targ
 const copy=p=>({eye:point(p.eye),target:point(p.target),fov:p.fov});
 function approach(a,b,dt,response,maxRate){return a+clamp((b-a)*(1-Math.exp(-response*dt)),-maxRate*dt,maxRate*dt);}
 export function createBroadcastFlow(){
- let finish=null;
- function reset(){finish=null;}
- function update(current,desired,{dt=0,force=false,remaining=null}={}){
-  if(force){reset();return copy(desired);}
+ let finish=null,focus=null,sweep=null;
+ function reset(){finish=null;focus=null;sweep=null;}
+ function update(current,desired,{dt=0,force=false,remaining=null,focusKey=null}={}){
+  if(force){reset();focus=focusKey;return copy(desired);}
   const a=polar(current),b=polar(desired);
   if(Number.isFinite(remaining)){
    if(remaining<=8){finish=null;return copy(desired);}
@@ -27,9 +27,20 @@ export function createBroadcastFlow(){
   if(!step)return copy(current);
   // Pan around the moving subject in angle/radius space, not through it.
   // Limit angular and zoom speed even when the editorial target jumps.
-  const d=delta(desired.target,current.target),len=Math.hypot(d.x,d.y,d.z),fraction=Math.min(1-Math.exp(-9*step),len>0?65*step/len:1);
+  // Ease editorial focus changes without slowing ordinary forward tracking.
+  if(focusKey!==null&&focusKey!==focus){
+   if(focus!==null)sweep={elapsed:0,offset:delta(current.target,desired.target)};
+   focus=focusKey;
+  }
+  let aim=desired.target;
+  if(sweep){
+   const w=1-smooth(clamp(sweep.elapsed/3.2,0,1));
+   aim={x:aim.x+sweep.offset.x*w,y:aim.y+sweep.offset.y*w,z:aim.z+sweep.offset.z*w};
+   sweep.elapsed+=step;if(sweep.elapsed>=3.2)sweep=null;
+  }
+  const d=delta(aim,current.target),len=Math.hypot(d.x,d.y,d.z),fraction=Math.min(1-Math.exp(-9*step),len>0?65*step/len:1);
   const target={x:current.target.x+d.x*fraction,y:current.target.y+d.y*fraction,z:current.target.z+d.z*fraction};
-  return fromPolar(target,{yaw:approach(a.yaw,a.yaw+angleDiff(b.yaw,a.yaw),step,4,Math.PI/3),pitch:approach(a.pitch,b.pitch,step,4,.7),radius:approach(a.radius,b.radius,step,4,32)},approach(current.fov,desired.fov,step,5,24));
+  return fromPolar(target,{yaw:approach(a.yaw,a.yaw+angleDiff(b.yaw,a.yaw),step,2.8,Math.PI/6),pitch:approach(a.pitch,b.pitch,step,2.8,.35),radius:approach(a.radius,b.radius,step,2.8,16)},approach(current.fov,desired.fov,step,3,12));
  }
  return {update,reset};
 }
