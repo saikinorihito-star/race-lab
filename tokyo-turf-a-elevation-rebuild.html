@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="Race Lab">
 <link rel="manifest" href="./race-replay.webmanifest">
-<script src="./race-venue-navigation.js?v=6"></script>
+<script src="./race-venue-navigation.js?v=7"></script>
 <title>Race Lab</title>
 <meta name="race-lab-build" content="venues1">
 <style>
@@ -895,7 +895,7 @@ import {planRaceBroadcast,officialOpeningFormationWide,leaderCameraAnchor,finish
 import {packMapCoordinates,clampTokyoVisualLane,packMapFrameKey} from './race-watch-pack-map.mjs?v=3';
 import {fetchChampionRun} from './race-champion-audio.mjs?v=2';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=8';
-import {freezeStaticLocalTransforms,setMixerTimeIfChanged,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull} from './race-render-efficiency.mjs?v=5';
+import {createVisualFrameCache,freezeStaticLocalTransforms,setMixerTimeIfChanged,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull} from './race-render-efficiency.mjs?v=6';
 import {sceneryBuckets,finalizeSceneryBatch} from './race-scenery-batches.mjs?v=1';
 import {normalizeHorseAppearance,SIZE_FACTORS,prepareHeadZone,createAppearanceUniforms,applyAppearanceUniforms,APPEARANCE_FRAGMENT} from './horse-appearance.mjs?v=1';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
@@ -2947,6 +2947,11 @@ function officialPairVisualState(index,includeCenter=false){
  if(includeCenter)state.center=center;
  return state;
 }
+const officialPoseFrameCache=createVisualFrameCache(index=>officialPairVisualState(index,true));
+function frameOfficialPairVisualState(index,includeCenter=false){
+ const pose=officialPoseFrameCache.get(index);if(!pose||includeCenter)return pose;
+ const {center,...rest}=pose;return rest;
+}
 function raceHorsePosition(horse,center=null){
  // A visual pose may reuse the exact same course sample within this call.
  const a=center??fieldCenterAt(activePlan,horse.distance+(horse.postDistance||0));
@@ -4495,7 +4500,7 @@ async function initializeOfficialPair(source,clip){
 function updateOfficialPair(dt){
  if(!isOfficialPairTest||!installedDesign01||!activePlan)return;
  for(let i=0;i<OFFICIAL_TEST_COUNT;i++){
-  const h=officialPair[i],state=officialPairVisualState(i,true);
+  const h=officialPair[i],state=frameOfficialPairVisualState(i,true);
   if(!h||!state)continue;
   if(isOfficialEighteenTest)syncHorseAppearance(i);
   // Both the official model and following camera use this same render-time pose.
@@ -5194,7 +5199,7 @@ let runnerBubbleStep=0,runnerBubbleTime=0,runnerBubbleLastTime=-1,runnerBubbleSh
 let runnerBubbleHeld=[],runnerBubbleSelection=null;
 function rankedOfficialRunners(){
  return officialPair.map((entry,index)=>{
-  const position=officialPairVisualState(index),record=raceHorses[index];
+  const position=frameOfficialPairVisualState(index),record=raceHorses[index];
   if(!entry||!position||!record)return null;
   return {index,number:index+1,name:officialRunnerNames[index]||'試験馬'+(index+1),
    progress:position.distance+position.postDistance,
@@ -5450,7 +5455,7 @@ function officialEighteenCameraShot(which,context){
  return {eye,target,gap,focusedOnLead:blend>=.8};
 }
 function officialPairCameraShot(which='field'){
- const horses=Array.from({length:OFFICIAL_TEST_COUNT},(_,i)=>{const h=officialPairVisualState(i);return h?{...h,number:i+1}:null});
+ const horses=Array.from({length:OFFICIAL_TEST_COUNT},(_,i)=>{const h=frameOfficialPairVisualState(i);return h?{...h,number:i+1}:null});
  if(!activePlan||horses.some(h=>!h))return fieldCameraShot();
  let lead=horses[0],leadDistance=-Infinity,tailDistance=Infinity,meanLane=0;
  for(const h of horses){
@@ -5928,7 +5933,7 @@ function renderRaceWatchUI(time,force=false){
  if(horses.length!==18)return;
  // Match the same interpolated pose used by updateOfficialPair in this RAF.
  const visualHorses=horses.map((horse,i)=>{
-  const pose=officialPairVisualState(i);
+  const pose=frameOfficialPairVisualState(i);
   return {...horse,distance:pose.distance,postDistance:pose.postDistance,lane:clampTokyoVisualLane(pose.width,pose.lane),mapWidth:pose.width};
  });
  paintWatchOverview(visualHorses);
@@ -6185,7 +6190,7 @@ function updateTurfSpray(dt){
   if(turfSprayLastDistances[i]>=0&&
    horse.distance-turfSprayLastDistances[i]<interval)continue;
   turfSprayLastDistances[i]=horse.distance;
-  const pose=officialPairVisualState(i,true);
+  const pose=frameOfficialPairVisualState(i,true);
   if(!pose)continue;
   const at=raceHorsePosition(pose,pose.center);
   const side=new THREE.Vector3(at.t.z,0,-at.t.x);
@@ -6616,6 +6621,8 @@ function animate(time){
    }
   }
  }
+ officialPoseFrameCache.begin();
+ try{
  positionRunner();positionFieldHorses();updateOfficialPair(dt);
  updateTurfSpray(dt);
  updateHoofSound();
@@ -6729,6 +6736,7 @@ function animate(time){
   info.style.whiteSpace='pre-line';
   maxFrameMs=0;slowFrames=0;
  }
+ }finally{officialPoseFrameCache.end();}
 }
 function syncHorseAppearance(i){
  const h=officialPair[i];if(!h)return;

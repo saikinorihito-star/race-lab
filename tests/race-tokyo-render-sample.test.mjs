@@ -36,7 +36,7 @@ test('one exact course sample per runner, including interpolation, run-out and s
    assert.deepEqual(next,old,'must preserve exact horse world pose');
   }
  }
- assert.match(fn('updateOfficialPair'),/officialPairVisualState\(i,true\)/);
+ assert.match(fn('updateOfficialPair'),/frameOfficialPairVisualState\(i,true\)/);
  assert.match(fn('updateOfficialPair'),/raceHorsePosition\(state,state.center\)/);
  assert.match(fn('updateTurfSpray'),/raceHorsePosition\(pose,pose.center\)/);
 });

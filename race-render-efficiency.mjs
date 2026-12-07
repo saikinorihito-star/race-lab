@@ -11,7 +11,7 @@ export function frameDeltaAfterVisibility(previous,current,limit,reset=false){
 }
 
 // Stable drawing-buffer budget; never resize it dynamically during playback.
-export function raceDefaultDpr(venue,mobile){return venue==='tokyo'?(mobile?1.35:1.65):(mobile?1.20:1.45);}
+export function raceDefaultDpr(venue,mobile){return venue==='tokyo'?(mobile?1.65:2.0):(mobile?1.4:1.7);}
 export function raceOverlayInterval(mobile){return mobile?33:16;}
 
 // Root-centered conservative sphere: generous allowance for animated legs,
@@ -70,7 +70,11 @@ export function createRunnerRenderCull(THREE,{enabled=true}={}){
 
 // Presentation interpolation only; never write into authoritative race state.
 const visualKeys=['distance','postDistance','lane','pathDistance','speed','sideSpeed'];
-export function captureRunnerVisualState(horses){return horses.map(h=>Object.fromEntries(visualKeys.map(k=>[k,h[k]??0])));}
+export function captureRunnerVisualState(horses,reuse=null){
+ const out=reuse??[];out.length=horses.length;
+ for(let i=0;i<horses.length;i++){const h=horses[i],v=out[i]??(out[i]={});for(const k of visualKeys)v[k]=h[k]??0;}
+ return out;
+}
 export function interpolateRunnerVisualState(horses,previous,alpha){
  const u=Math.max(0,Math.min(1,alpha));
  return horses.map((h,i)=>{const p=previous?.[i];if(!p||u===1)return h;const v={...h};for(const k of visualKeys){const end=h[k]??0;v[k]=p[k]+(end-p[k])*u;}return v;});
@@ -83,4 +87,11 @@ export function freezeStaticLocalTransforms(root){
  let count=0;
  root.traverse(node=>{if(node.matrixAutoUpdate!==false){node.updateMatrix();node.matrixAutoUpdate=false;count++;}});
  return count;
+}
+
+// Cache pure visual samples only within a single synchronous render frame.
+// Outside a frame (seek/reset/UI input) always compute fresh. Never cache physics.
+export function createVisualFrameCache(sample){
+ let values=null;
+ return {begin(){values=new Map();},end(){values=null;},get(key){if(!values)return sample(key);if(!values.has(key))values.set(key,sample(key));return values.get(key);}};
 }
