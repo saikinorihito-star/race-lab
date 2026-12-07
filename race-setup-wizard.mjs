@@ -1,9 +1,16 @@
 // Local race drafts and named presets across venues. Horse identities are references;
 // saving a preset never rewrites the shared horse registry or another preset.
 import {readRegistry,updateRegistry} from './race-horse-registry.mjs?v=1';
+import {readTokyoEntrants} from './nakayama-tokyo-session.mjs?v=4';
 import {HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS,normalizeHorseAbility,startRiskProbability} from './race-runner-profile.mjs?v=1';
 export const SETUP_ABILITY_LABELS=Object.freeze({speed:'スピード',stamina:'スタミナ',acceleration:'瞬発力',course:'コース適性',distance:'距離適性',composure:'折り合い',traffic:'馬群対応力',going:'馬場状態適性',hill:'坂適性',start:'スタート能力',startRisk:'出遅れやすさ'});
 export const SETUP_ABILITY_KEYS=Object.freeze([...HORSE_ABILITY_KEYS,'startRisk']);
+export function readSetupAbility(storage,snapshot,id){
+ const horse=snapshot.data.horses.find(h=>h.id===id);
+ if(!horse)throw Error('登録馬が見つかりません。馬一覧を更新してください。');
+ const raw=horse.ability??readTokyoEntrants(storage,18).pool.find(h=>h.id===id)?.rating;
+ return normalizeHorseAbility(raw,id);
+}
 export function saveSetupAbility(storage,snapshot,id,ability){
  const horse=snapshot.data.horses.find(h=>h.id===id);
  if(!horse)throw Error('登録馬が見つかりません。');
@@ -34,16 +41,17 @@ export function mountRaceSetup(root,{venue,current,canApply,apply,navigate,editH
  opts(a('role'),HORSE_ROLE_OPTIONS.map(role=>[role,role]),HORSE_ROLE_OPTIONS[0]);
  let abilitySnapshot=null,abilityId=null,abilityDirty=false;
  function riskHint(){a('risk').textContent='出遅れの抽選確率：'+Math.round(startRiskProbability(Number(abilityFields.startRisk.value))*100)+'%';}
- dialog.addEventListener('input',()=>{abilityDirty=true;riskHint();a('status').textContent='未保存の変更があります。';});
+ const markAbilityDirty=()=>{abilityDirty=true;riskHint();a('status').textContent='未保存の変更があります。';};
+ dialog.addEventListener('input',markAbilityDirty);dialog.addEventListener('change',markAbilityDirty);
  function closeAbility(){if(abilityDirty&&!confirm('能力値の未保存の変更を破棄しますか？'))return;abilityDirty=false;dialog.close();}
  a('close').onclick=closeAbility;dialog.addEventListener('cancel',e=>{e.preventDefault();closeAbility();});
  window.addEventListener('beforeunload',e=>{if(dialog.open&&abilityDirty){e.preventDefault();e.returnValue='';}});
- function openAbility(id,slot){try{canApply();abilitySnapshot=readRegistry(localStorage);const horse=abilitySnapshot.data.horses.find(h=>h.id===id);if(!horse)throw Error('登録馬が見つかりません。馬一覧を更新してください。');abilityId=id;const v=normalizeHorseAbility(horse.ability,id);document.getElementById('setupAbilityHeading').textContent=(slot+1)+'番　'+horse.name;for(const k of SETUP_ABILITY_KEYS)abilityFields[k].value=String(v[k]);a('role').value=v.role;a('distance').value=String(v.preferredDistance);riskHint();abilityDirty=false;a('status').textContent='';dialog.showModal();}catch(e){say(e.message||String(e));}}
+ function openAbility(id,slot){try{canApply();abilitySnapshot=readRegistry(localStorage);const horse=abilitySnapshot.data.horses.find(h=>h.id===id);if(!horse)throw Error('登録馬が見つかりません。馬一覧を更新してください。');abilityId=id;const v=readSetupAbility(localStorage,abilitySnapshot,id);document.getElementById('setupAbilityHeading').textContent=(slot+1)+'番　'+horse.name;for(const k of SETUP_ABILITY_KEYS)abilityFields[k].value=String(v[k]);a('role').value=v.role;a('distance').value=String(v.preferredDistance);riskHint();abilityDirty=false;a('status').textContent='';dialog.showModal();}catch(e){say(e.message||String(e));}}
  a('save').onclick=()=>{let saved;try{canApply();if(!a('distance').value.trim()||!a('distance').reportValidity())return;const ability={...Object.fromEntries(SETUP_ABILITY_KEYS.map(k=>[k,Number(abilityFields[k].value)])),role:a('role').value,preferredDistance:Number(a('distance').value)};saved=saveSetupAbility(localStorage,abilitySnapshot,abilityId,ability);}catch(e){a('status').textContent=e.message||String(e);return;}abilityDirty=false;dialog.close();const horse=saved.data.horses.find(h=>h.id===saved.id);try{afterAbilitySave(saved);refreshPool();say('「'+horse.name+'」の能力を保存しました。');}catch(e){say('能力は保存済みです。画面への反映には再読み込みしてください：'+(e.message||String(e)));}};
 
  function refreshSaved(id=''){const d=readSetups(localStorage);opts(el('saved'),[['','＋ 新しいレース'],...d.races.map(p=>[p.id,p.name+'｜'+VENUES[p.venue]+' '+parseInt(p.course,10)+'m'])],id);el('update').disabled=el('delete').disabled=!el('saved').value;}
  function refreshPool(){pool=readRegistry(localStorage).data.horses;renderHorses();}
- function renderHorses(){const count=Number(el('count').value)||0,available=new Set(pool.map(h=>h.id));ids=ids.slice(0,count).map(id=>available.has(id)?id:null);while(ids.length<count){ids.push(pool.find(h=>!ids.includes(h.id))?.id??null);}const rows=el('horses');rows.replaceChildren();for(let i=0;i<count;i++){const label=document.createElement('label'),s=document.createElement('select');label.textContent=(i+1)+'番';s.setAttribute('aria-label',(i+1)+'番の馬名');opts(s,[['','馬を選択してください'],...pool.map(h=>[h.id,h.name+'（ID '+h.id+'）'])],ids[i]??'');s.onchange=()=>{ids=s.value===''?ids.map((id,j)=>j===i?null:id):swapEntry(ids,i,Number(s.value));renderHorses();};label.append(s);const edit=document.createElement('button');edit.type='button';edit.className='setup-ability-button';edit.textContent='能力編集';edit.setAttribute('aria-label',(i+1)+'番の能力を編集');edit.disabled=ids[i]===null;edit.onclick=()=>openAbility(ids[i],i);label.append(edit);rows.append(label);}}
+ function renderHorses(){const count=Number(el('count').value)||0,available=new Set(pool.map(h=>h.id));ids=ids.slice(0,count).map(id=>available.has(id)?id:null);while(ids.length<count){ids.push(pool.find(h=>!ids.includes(h.id))?.id??null);}const rows=el('horses');rows.replaceChildren();for(let i=0;i<count;i++){const row=document.createElement('div'),label=document.createElement('label'),s=document.createElement('select');row.className='setup-horse-cell';label.textContent=(i+1)+'番';s.setAttribute('aria-label',(i+1)+'番の馬名');opts(s,[['','馬を選択してください'],...pool.map(h=>[h.id,h.name+'（ID '+h.id+'）'])],ids[i]??'');s.onchange=()=>{ids=s.value===''?ids.map((id,j)=>j===i?null:id):swapEntry(ids,i,Number(s.value));renderHorses();};label.append(s);const edit=document.createElement('button');edit.type='button';edit.className='setup-ability-button';edit.textContent='能力編集';edit.setAttribute('aria-label',(i+1)+'番の能力を編集');edit.disabled=ids[i]===null;edit.onclick=()=>openAbility(ids[i],i);row.append(label,edit);rows.append(row);}}
  function counts(wanted){const allowed=cat.counts(el('course').value,el('rail').value);opts(el('count'),allowed.map(n=>[n,n+'頭']),allowed.includes(wanted)?wanted:allowed.at(-1));renderHorses();}
  async function chooseVenue(v,desired={}){const ticket=++generation;busy=true;el('venue').value=v;el('course').replaceChildren();el('rail').replaceChildren();el('count').replaceChildren();el('horses').replaceChildren();try{const model=await venueCatalog(v);if(ticket!==generation)return;cat=model;opts(el('course'),cat.courses.map(c=>[c.key,c.label]),desired.course??'2400');opts(el('rail'),cat.rails.map(r=>[r,r+'コース']),desired.rail??'A');counts(desired.ids?.length);say(ids.includes(null)?'登録馬が見つからない枠があります。選択し直してください。':'');}catch(e){if(ticket===generation)say(e.message);}finally{if(ticket===generation)busy=false;}}
  function readDraft(id){if(busy)throw Error('コースを読み込み中です。');return {id,name:el('name').value.trim(),venue:el('venue').value,course:el('course').value,rail:el('rail').value,ids:ids.slice()};}
