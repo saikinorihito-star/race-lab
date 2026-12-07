@@ -6,6 +6,9 @@ export const RAILS=Object.freeze({A:SPEC,B:Object.freeze({...SPEC,offset:3,inner
 export const COURSE_KEYS=['1200','1400','1400-outer','1600','1800','2000','2200','2400','2600','3000','3200'];
 export const ROUTE_LABELS=Object.freeze({1200:'内回り',1400:'内回り','1400-outer':'外回り',1600:'外回り',1800:'外回り',2000:'内回り',2200:'内回り',2400:'外回り',2600:'外回り',3000:'内回り',3200:'外→内'});
 export const DISTANCES=COURSE_KEYS;
+// Extra turf beyond the modeled running line, not an official JRA width change.
+export const DISPLAY_OUTER_MARGIN=1.25;
+export const displayTurfPoint=p=>({...p,width:p.width+DISPLAY_OUTER_MARGIN});
 export const DIRT_SPEC=Object.freeze({lap:1517.6,straight:352.7,relief:1.6,widthMin:22,widthMax:25});
 const lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mod=(x,m)=>(x%m+m)%m;
 const straight=(a,b)=>[a,b];
@@ -140,10 +143,10 @@ export function courseLandmarks(value,rail='A'){
 const inner=LOOPS.inner;
 const dirt=arc(Array.from({length:1701},(_,i)=>{const p=sample(inner,inner.length*i/1700);return [p.x-p.tz*26,p.z+p.tx*26];}));
 export function dirtAt(station){const s=mod(station,DIRT_SPEC.lap),p=sample(dirt,s/DIRT_SPEC.lap*dirt.length);return {...p,kind:'dirt',station:s,width:23,y:profile([[0,0],[70,0],[190,-1.6],[400,-1.1],[900,0],[1517.6,0]],DIRT_SPEC.lap-s)};}
-export function courseStrips(rail='A',step=1){
+export function courseStrips(rail='A',step=1,{display=false}={}){
  if(!(step>0&&step<=3))throw Error('invalid strip step');
  const sp=railSpec(rail),s=railSections(rail);
- const points=(length,fn)=>{const n=Math.ceil(length/step);return Array.from({length:n+1},(_,i)=>fn(length*i/n));};
+ const points=(length,fn)=>{const n=Math.ceil(length/step);return Array.from({length:n+1},(_,i)=>{const p=fn(length*i/n);return display?displayTurfPoint(p):p;});};
  const strips=[{id:'inner',points:points(sp.innerLap,d=>at('inner',d,rail)),closed:true},
   {id:'outer',points:points(s.mergeOuter-s.split,d=>at('outer',s.split+d,rail)),closed:false}];
  for(const [id,key] of [['pocket','1400'],['chute','2200']]){
@@ -157,8 +160,8 @@ export function stripEdge(p,side){
  const o=side==='inner'?-1:p.width-1;
  return {x:p.x+p.tz*o,y:p.y,z:p.z-p.tx*o};
 }
-export function courseRailRuns(rail='A'){
- const strips=courseStrips(rail,.75),cellSize=8,grid=new Map();
+export function courseRailRuns(rail='A',options){
+ const strips=courseStrips(rail,.75,options),cellSize=8,grid=new Map();
  const key=(x,z)=>x+','+z,index=x=>Math.floor(x/cellSize);
  for(const strip of strips)for(let i=1;i<strip.points.length;i++){
   const a=strip.points[i-1],b=strip.points[i];

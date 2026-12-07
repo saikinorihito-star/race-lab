@@ -254,7 +254,7 @@ const isHanshin=new URLSearchParams(location.search).get('venue')==='hanshin';
 const venue=isHanshin?'hanshin':'nakayama',venueName=isHanshin?'阪神':'中山',defaultDistance=isHanshin?2400:2500;
 const lineupKey=isHanshin?'race-lab-hanshin-lineup-v1':undefined;
 const [geometry,venueEngine,venueScenery]=isHanshin?await Promise.all([
- import('./hanshin-course.mjs?v=1'),import('./hanshin-race-engine.mjs?v=1'),import('./hanshin-scenery.mjs?v=1')
+ import('./hanshin-course.mjs?v=2'),import('./hanshin-race-engine.mjs?v=1'),import('./hanshin-scenery.mjs?v=1')
 ]):[nakayamaGeometry,nakayamaEngine,nakayamaScenery];
 const {SPEC,DISTANCES,ROUTE_LABELS,at,widthAt,makeRoute,routeAt,gradeAt,laneAt,measureRoute,courseLandmarks,DIRT_SPEC,dirtAt,railSpec,courseStrips,courseRailRuns}=geometry;
 const {startCapacity,trialFieldCounts,officialFieldCapacity,TICK:RACE_TICK}=venueEngine;
@@ -265,7 +265,7 @@ for(const d of DISTANCES)$('distance').add(new Option(Number.parseInt(d,10)+'m�
 $('distance').value=String(defaultDistance);
 if(isHanshin){
  document.title='Race Lab｜阪神競馬場';
- document.querySelector('meta[name="race-lab-build"]').content='hanshin1';
+ document.querySelector('meta[name="race-lab-build"]').content='hanshin1-width';
  $('watchRaceName').textContent='阪神レース';
  $('watchCourse').textContent='阪神 芝A 2400m（外回り）';
  $('watchSlopeTitle').textContent='阪神芝A 全周';
@@ -275,7 +275,7 @@ if(isHanshin){
  $('rail').querySelector('option[value="B"]').textContent='B（直線3m・曲線4m外）';
  $('venueNakayama').disabled=false;$('venueNakayama').classList.remove('primary');$('venueNakayama').setAttribute('aria-pressed','false');
  $('venueHanshin').disabled=true;$('venueHanshin').classList.add('primary');$('venueHanshin').setAttribute('aria-pressed','true');
- $('venueSourceText').textContent='右回り・芝A/B。A内1689.0m／外2089.0m、直線356.5／473.6m、高低差1.9／2.4m。B内1713.2m／外2113.2m、直線359.1／476.3m。最後の急坂は約120mで1.8m上昇。距離・頭数はJRA公表値、平面座標・幅員分布・坂の途中の高さ・景観は公式図と写真からの近似。ダートは景観のみ、障害競走は対象外。';
+ $('venueSourceText').textContent='右回り・芝A/B。A内1689.0m／外2089.0m、直線356.5／473.6m、高低差1.9／2.4m。B内1713.2m／外2113.2m、直線359.1／476.3m。最後の急坂は約120mで1.8m上昇。距離・頭数はJRA公表値、平面座標・幅員分布・坂の途中の高さ・景観は公式図と写真からの近似。外ラチには表示上の余白を追加（走行範囲は変更なし）。ダートは景観のみ、障害競走は対象外。';
  $('venueSourceLink').href='https://www.jra.go.jp/facilities/race/hanshin/course/';$('venueSourceLink').textContent='JRA公式 阪神競馬場コース紹介';
  const head=document.createElement('a');head.href='https://www.jra.go.jp/keiba/program/2026/pdf/bangumi_ippan.pdf#page=14';head.textContent='JRA公式 出走可能頭数';head.target='_blank';head.rel='noopener';$('venueSourceLink').after(' ／ ',head);
  $('lineupPanel').querySelector('p').textContent='東京・中山と登録馬を共有。阪神で保存した枠順は阪神専用で、東京・中山の枠順は変更しません。';
@@ -298,7 +298,8 @@ scene.add(new THREE.HemisphereLight(0xe7f7ff,0x5b744a,2.2));const sun=new THREE.
 // all running surfaces floating above a plane at -15m.
 const groundGeometry=new THREE.PlaneGeometry(2400,1800,120,90);
 groundGeometry.rotateX(-Math.PI/2);groundGeometry.translate(30,0,-120);
-const permanentCoursePoints=courseStrips('A',3).flatMap(s=>s.points);
+const turfView={display:isHanshin},turfPoint=geometry.displayTurfPoint??(p=>p);
+const permanentCoursePoints=courseStrips('A',3,turfView).flatMap(s=>s.points);
 const hanshinExtent=isHanshin?permanentCoursePoints.reduce((q,p)=>({minX:Math.min(q.minX,p.x-p.width),maxX:Math.max(q.maxX,p.x+p.width),minZ:Math.min(q.minZ,p.z-p.width),maxZ:Math.max(q.maxZ,p.z+p.width)}),{minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity}):null;
 const terrainSamples=[...permanentCoursePoints,
  ...Array.from({length:499},(_,i)=>dirtAt(DIRT_SPEC.lap*i/499))].map(p=>{
@@ -601,7 +602,7 @@ $('watchModelPick').onclick=()=>$('modelFile').click();
 $('watchModelRetry').onclick=loadCached;
 $('watchModelTokyo').onclick=()=>$('venueTokyo').click();
 function xyz(p,lateral=0,lift=0){return new THREE.Vector3(p.x-p.tz*lateral,p.y*relief+lift,p.z+p.tx*lateral)}
-const permanentRailRuns=courseRailRuns('A');
+const permanentRailRuns=courseRailRuns('A',turfView);
 const fenceWhite=new THREE.MeshStandardMaterial({color:0xf5f5eb,roughness:.64});
 const fenceGreen=new THREE.MeshStandardMaterial({color:0x538a73,roughness:.72});
 const markerRed=new THREE.MeshStandardMaterial({color:0xb52c31,roughness:.55});
@@ -671,7 +672,7 @@ function finishBoard(){
    for(let i=0;i<8;i++)box(g,x,.45+i*.53,0,.25,.53,.29,i%2?fenceWhite:markerRed);
   }
   sign(g,'HANSHIN',0,2.14,.18,1.68,.35,'#ac1b2a','#ffffff');
-  const outside=courseFixture(p,-widthAt('inner',0,'A')-2.4);outside.name='finish-camera-side-pole';
+  const outside=courseFixture(p,-turfPoint(p).width-2.4);outside.name='finish-camera-side-pole';
   box(outside,0,4.7,0,.34,9.4,.34,fenceWhite);return;
  }
  box(g,0,.23,0,2.5,.46,.9,fenceWhite);
@@ -715,17 +716,17 @@ function stripe(p,material){const w=p.width||widthAt(p.kind,p.station),v=[xyz(p,
 function rebuild(){
  dispose(course);dispose(marks);updateGround();ensureScenery();
  // Permanent A turf remains the same when the temporary rails move.
- const strips=courseStrips('A',1.5);
+ const strips=courseStrips('A',1.5,turfView);
  for(const strip of strips)meshStrip(strip.points,grass,null,strip.id==='outer'?.065:.04);
  // Dirt is a visual-only inward strip.
  const dirt=Array.from({length:Math.ceil(DIRT_SPEC.lap/3)+1},(_,i)=>dirtAt(DIRT_SPEC.lap*i/Math.ceil(DIRT_SPEC.lap/3)));meshStrip(dirt,dirtMat,null,-.03);
  // Geometry-derived continuous boundaries, rather than fixed 65m omissions.
  surfaceSkirts(permanentRailRuns);
- createFences(railChoice==='A'?permanentRailRuns:courseRailRuns(railChoice));
+ createFences(railChoice==='A'?permanentRailRuns:courseRailRuns(railChoice,turfView));
  const spec=railSpec(railChoice);
  // Goal equipment and markers stay outside the permanent A turf and
  // are shared by every selected race distance. At common points dedupe.
- finishBoard();surfaceStripe({...at('inner',0,'A'),width:widthAt('inner',0,'A')},0xfffce9,course);
+ finishBoard();surfaceStripe(turfPoint({...at('inner',0,'A'),width:widthAt('inner',0,'A')}),0xfffce9,course);
  const placed=[];
  for(const kind of ['inner','outer'])for(const remain of [200,400,600]){
   const lap=SPEC[kind+'Lap'],p=at(kind,lap-remain,'A');
@@ -914,7 +915,7 @@ $('lane').onchange=()=>{lane=$('lane').value==='center'?'center':Number($('lane'
 $('risk').onchange=rebuildRun;$('seed').onchange=rebuildRun;$('fieldCount').onchange=reset;
 for(const id of ['raceFlowMode','racePaceMode','raceGoing'])$(id).onchange=reset;
 $('venueTokyo').onclick=()=>{if(editorDirty){alert('編集中の馬を保存するか、再読み込みして変更を破棄してください。');return;}if(elapsed>0&&!confirm('現在のレースを終了して東京競馬場に切り替えますか？'))return;location.href='./tokyo-turf-a-elevation-rebuild.html?relief=3&model=design01&group=18&v=smooth1';};
-for(const [id,target,name] of [['venueHanshin','./nakayama-course-preview.html?venue=hanshin&group=full&v=hanshin1','阪神'],['venueNakayama','./nakayama-course-preview.html?group=full&v=hanshin1','中山']])$(id).onclick=()=>{
+for(const [id,target,name] of [['venueHanshin','./nakayama-course-preview.html?venue=hanshin&group=full&v=hanshin1-width','阪神'],['venueNakayama','./nakayama-course-preview.html?group=full&v=hanshin1','中山']])$(id).onclick=()=>{
  if(editorDirty){alert('編集中の馬を保存するか、再読み込みして変更を破棄してください。');return;}
  if(elapsed>0&&!confirm('現在のレースを終了して'+name+'競馬場に切り替えますか？'))return;
  location.href=target;

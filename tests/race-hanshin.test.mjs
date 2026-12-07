@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {COURSE_KEYS,makeRoute,routeAt,laneAt,railSpec,at,altitude,courseStrips,courseRailRuns,measureRoute} from '../hanshin-course.mjs';
+import {COURSE_KEYS,makeRoute,routeAt,laneAt,railSpec,at,altitude,courseStrips,courseRailRuns,measureRoute,stripEdge,DISPLAY_OUTER_MARGIN,displayTurfPoint} from '../hanshin-course.mjs';
 import {createHanshinRace,officialFieldCapacity,startCapacity} from '../hanshin-race-engine.mjs';
 import {auditNakayamaRace,auditOptions} from './nakayama-race-audit.mjs';
 import {buildPath,buildRun,runAt} from '../nakayama-single-run.mjs';
@@ -45,7 +45,26 @@ test('right-hand orientation, official elevation spans and continuous shared hom
   assert.ok(runs.length>=6&&runs.every(x=>x.points.length>=2&&x.points.every(p=>Number.isFinite(p.x+p.y+p.z))));
  }
 });
-const permanent=Object.fromEntries(['A','B'].map(rail=>[rail,courseRailRuns(rail)]));
+test('display turf adds outer space without moving the start, horses, or inner edge',()=>{
+ assert.equal(DISPLAY_OUTER_MARGIN,1.25);
+ for(const rail of ['A','B']){
+  const base=courseStrips(rail,2),turf=courseStrips(rail,2,{display:true});
+  for(const [i,strip] of base.entries())for(const [j,p] of strip.points.entries()){
+   const view=turf[i].points[j],oldEdge=stripEdge(p,'outer'),newEdge=stripEdge(view,'outer');
+   coincident(stripEdge(p,'inner'),stripEdge(view,'inner'));
+   near(newEdge.x-oldEdge.x,p.tz*DISPLAY_OUTER_MARGIN);
+   near(newEdge.z-oldEdge.z,-p.tx*DISPLAY_OUTER_MARGIN);
+  }
+  for(const courseKey of COURSE_KEYS){
+   const route=makeRoute(courseKey,rail),p=routeAt(route,0),view=displayTurfPoint(p);
+   const race=createHanshinRace({distance:route.distance,courseKey,rail,count:officialFieldCapacity(route),seed:47});
+   const outermost=Math.max(...race.horses.map(h=>race.position(h).outward));
+   assert.ok(p.width-1-outermost>0);
+   near((view.width-1-outermost)-(p.width-1-outermost),DISPLAY_OUTER_MARGIN);
+  }
+ }
+});
+const permanent=Object.fromEntries(['A','B'].map(rail=>[rail,courseRailRuns(rail,{display:true})]));
 test('no model fence lies across sampled race midlines',()=>{
  const gap=(p,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/Math.max(1e-9,dx*dx+dz*dz)));return Math.hypot(p.x-a.x-t*dx,p.z-a.z-t*dz);};
  for(const rail of ['A','B'])for(const key of COURSE_KEYS){const r=makeRoute(key,rail);
