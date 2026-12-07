@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="Race Lab">
 <link rel="manifest" href="./race-replay.webmanifest">
-<script src="./race-venue-navigation.js?v=4"></script>
+<script src="./race-venue-navigation.js?v=5"></script>
 <meta name="theme-color" content="#070b0c">
 <title>Race Lab</title>
 <style>
@@ -234,7 +234,7 @@ html.race-venue-shell body>:not(#raceVenueFrame){display:none!important}
 <div class="metrics"><div class="metric"><span>経過時間</span><strong id="elapsed">0.00秒</strong></div><div class="metric"><span>走行速度</span><strong id="velocity">0.0 km/h</strong></div><div class="metric"><span>出遅れ</span><strong id="delay">—</strong></div><div class="metric"><span>コース</span><strong id="type">—</strong></div><div class="metric"><span>残り距離</span><strong id="remain">—</strong></div><div class="metric"><span>相対高度（近似）</span><strong id="alt">—</strong></div><div class="metric"><span>勾配（近似）</span><strong id="grade">—</strong></div></div>
 <div class="metrics" style="margin-top:8px"><div class="metric"><span>ライン全長（水平距離）</span><strong id="laneLength">—</strong></div><div class="metric"><span>基準線との差</span><strong id="laneExtra">—</strong></div><div class="metric"><span>累積上昇量</span><strong id="ascent">—</strong></div></div><p id="landmarks"></p><canvas id="profile" aria-label="距離別高低断面図"></canvas><p id="raceOrder" hidden aria-live="off"></p><p id="passStats" role="status"></p><p>追い抜き成立の定義：進路変更の対象馬より125m以内に5m以上前へ出た場合。対象不明・判定中は成立率から除外します。自然な速度差による追い抜き全体の数ではありません。</p>
 <details><summary>コースの仕様・出典</summary><p id="venueSourceText">右回り、内1667.1m／外1839.7m、直線310m、全体高低差5.3m、残り180〜70mの急坂2.2m・最大勾配2.24%。平面座標、分岐点の距離、幅員分布、各坂の細部は公式図から推定した再構築値。発走用の直線延長とポケットは公式図に基づく近似です。1200mの約4.4mの下りは4コーナー出口までと解釈して校正。ダートは1周1493m・直線308m・高低差4.5m・幅員20〜25mに校正した景観用モデルです。B/Cは内柵を3/6m外へ移動し、公式の周回距離で距離目盛を校正。各仮柵での発走位置・コーナー境界はモデル上の近似です。ダート・障害競走は対象外です。</p><p><a id="venueSourceLink" href="https://www.jra.go.jp/facilities/race/nakayama/course/" target="_blank" rel="noopener">JRA公式 中山競馬場コース紹介</a></p></details>
-<details><summary>音量・BGM設定</summary><label>足音 <input id="hoofSoundVolume" type="range" min="0" max="100" value="65"> <span id="hoofSoundVolumeValue">65%</span></label><div class="controls"><label>BGM音源 <input id="watchBgmFile" type="file" accept="audio/*"></label><label>音量 <input id="watchBgmVolume" type="range" min="0" max="100" value="25"></label></div><p id="watchBgmStatus">Champion Run（6番）の共通音源を確認中。</p></details></section></main><script type="module">
+<details><summary>音量・BGM設定</summary><label>足音 <input id="hoofSoundVolume" type="range" min="0" max="100" value="65"> <span id="hoofSoundVolumeValue">65%</span></label><div class="controls"><label>BGM音源 <input id="watchBgmFile" type="file" accept="audio/*"></label><label>音量 <input id="watchBgmVolume" type="range" min="0" max="100" value="10"></label></div><p id="watchBgmStatus">Champion Run（6番）の共通音源を確認中。</p></details></section></main><script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -242,7 +242,7 @@ import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 import {frameIndex,FRAME_COLORS,applyHorseNumber} from './nakayama-horse-number.mjs?v=2';
 import {planRaceBroadcast,leaderCameraAnchor,finishCameraActive,finishCameraPose,finishCameraEntry,blendFinishCameraPose,frameFinishLeader,finishCameraText} from './race-broadcast-plan.mjs?v=9';
 import {packMapCoordinates,packMapFrameKey} from './race-watch-pack-map.mjs?v=3';
-import {fetchChampionRun,CHAMPION_NAME} from './race-champion-audio.mjs?v=1';
+import {fetchChampionRun,CHAMPION_NAME} from './race-champion-audio.mjs?v=2';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=8';
 import {setMixerTimeIfChanged,frameDeltaAfterVisibility,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull,captureRunnerVisualState,interpolateRunnerVisualState} from './race-render-efficiency.mjs?v=4';
 import {readTokyoSettings,readTokyoEntrants,nextRaceSeed,loadNakayamaLineup,saveNakayamaLineup,swapLineupRunner} from './nakayama-tokyo-session.mjs?v=4';

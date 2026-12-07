@@ -3,10 +3,10 @@
 (()=>{
  'use strict';
  const urls=Object.freeze({
-  tokyo:'./tokyo-turf-a-elevation-rebuild.html?relief=3&model=design01&group=18&v=map3',
-  nakayama:'./nakayama-course-preview.html?group=full&v=map3',
-  hanshin:'./nakayama-course-preview.html?venue=hanshin&group=full&v=map3',
-  kyoto:'./nakayama-course-preview.html?venue=kyoto&group=full&v=map3'
+  tokyo:'./tokyo-turf-a-elevation-rebuild.html?relief=3&model=design01&group=18&v=bgm2',
+  nakayama:'./nakayama-course-preview.html?group=full&v=bgm2',
+  hanshin:'./nakayama-course-preview.html?venue=hanshin&group=full&v=bgm2',
+  kyoto:'./nakayama-course-preview.html?venue=kyoto&group=full&v=bgm2'
  });
  const names={tokyo:'東京',nakayama:'中山',hanshin:'阪神',kyoto:'京都'};
  const valid=key=>Object.hasOwn(urls,key);

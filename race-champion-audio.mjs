@@ -7,7 +7,7 @@ export async function fetchChampionRun(){
  if(pending)return pending;
  pending=(async()=>{
   try{
-   const response=await fetch('./'+CHAMPION_NAME,{cache:'force-cache'});
+   const response=await fetch('./'+CHAMPION_NAME,{cache:'no-cache'});
    if(!response.ok)return null;
    const buffer=await response.arrayBuffer();
    if(buffer.byteLength!==CHAMPION_BYTES||!globalThis.crypto?.subtle)return null;

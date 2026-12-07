@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="Race Lab">
 <link rel="manifest" href="./race-replay.webmanifest">
-<script src="./race-venue-navigation.js?v=4"></script>
+<script src="./race-venue-navigation.js?v=5"></script>
 <title>Race Lab</title>
 <meta name="race-lab-build" content="venues1">
 <style>
@@ -893,7 +893,7 @@ import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=11';
 import {EIGHTEEN_PACE_PROFILES,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS,baseForRegisteredHorse,defaultHorseAbility,normalizeHorseAbility,makeRaceFlow,nextRaceSeed,validFlowSeed,flowHash,startRiskProbability,sampleStartDelay,runnerFlow,effectiveHorseProfile} from './race-runner-profile.mjs?v=1';
 import {planRaceBroadcast,officialOpeningFormationWide,leaderCameraAnchor,finishCameraActive,finishCameraPose,finishCameraEntry,blendFinishCameraPose,frameFinishLeader,finishCameraText} from './race-broadcast-plan.mjs?v=9';
 import {packMapCoordinates,clampTokyoVisualLane,packMapFrameKey} from './race-watch-pack-map.mjs?v=3';
-import {fetchChampionRun} from './race-champion-audio.mjs?v=1';
+import {fetchChampionRun} from './race-champion-audio.mjs?v=2';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=8';
 import {setMixerTimeIfChanged,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull} from './race-render-efficiency.mjs?v=4';
 import {sceneryBuckets,finalizeSceneryBatch} from './race-scenery-batches.mjs?v=1';
@@ -6299,11 +6299,12 @@ function loadRememberedRaceBgm(){
    for(const [key,blob] of raceBgmPending)persistRaceBgm(blob,key);raceBgmPending.clear();
    const champion=raceBgmDB.transaction('tracks','readonly').objectStore('tracks').get(CHAMPION_BGM_DB_KEY);
    champion.onsuccess=()=>{if(champion.result&&!championBgmBlob)championBgmBlob=champion.result;if(raceBgmSource.value==='champion'&&!raceBgmLoaded){if(championBgmBlob)installRaceBgmBlob(championBgmBlob,true);else prepareChampionBgm()}};
+   champion.onerror=()=>{if(raceBgmSource.value==='champion')prepareChampionBgm()};
    const get=raceBgmDB.transaction('tracks','readonly').objectStore('tracks').get(RACE_BGM_DB_KEY);
    get.onsuccess=()=>{if(get.result){rememberedBgmBlob=get.result;if(raceBgmSource.value==='custom'&&!raceBgmLoaded)installRaceBgmBlob(get.result,true)}};
   };
   req.onerror=()=>{if(raceBgmSource.value==='champion')prepareChampionBgm();else raceBgmStatus.textContent='音源を選択できます（端末への保存は利用できません）'};
- }catch(error){console.warn('BGM保存領域を開けません',error)}
+ }catch(error){console.warn('BGM保存領域を開けません',error);if(raceBgmSource.value==='champion')prepareChampionBgm()}
 }
 function seekRaceBgm(force=false){
  if(!raceBgmLoaded)return;
