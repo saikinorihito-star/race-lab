@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="Race Lab">
 <link rel="manifest" href="./race-replay.webmanifest">
-<script src="./race-venue-navigation.js?v=11"></script>
+<script src="./race-venue-navigation.js?v=12"></script>
 <title>Race Lab</title>
 <meta name="race-lab-build" content="venues1">
 <style>
@@ -891,6 +891,7 @@ import {raceTacticalContext,tacticalRaceTarget,tacticalEnergyCost,resolveRacePac
 import {passAuditText} from './race-pass-audit.mjs?v=1';
 import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=11';
 import {EIGHTEEN_PACE_PROFILES,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS,baseForRegisteredHorse,defaultHorseAbility,normalizeHorseAbility,makeRaceFlow,nextRaceSeed,validFlowSeed,flowHash,startRiskProbability,sampleStartDelay,runnerFlow,effectiveHorseProfile} from './race-runner-profile.mjs?v=1';
+import {createBroadcastFlow} from './race-camera-flow.mjs?v=1';
 import {planRaceBroadcast,officialOpeningFormationWide,leaderCameraAnchor,finishCameraActive,finishCameraPose,finishCameraEntry,blendFinishCameraPose,frameFinishLeader,finishCameraText} from './race-broadcast-plan.mjs?v=9';
 import {packMapCoordinates,clampTokyoVisualLane,packMapFrameKey} from './race-watch-pack-map.mjs?v=3';
 import {fetchChampionRun} from './race-champion-audio.mjs?v=2';
@@ -4737,150 +4738,17 @@ function updateCamera18AutoReturn(now){
 const broadcastCameraLabel=document.querySelector('#broadcastCameraLabel');
 let lastBroadcastShotId=null,lastBroadcastFocusNumbers=[];
 let finishApproachEntry=null,finishApproachEyeY=null;
-let broadcastTransition=null,broadcastTransitionCanvas=null,broadcastTracking=null;
-const BROADCAST_PAN_MS=680,BROADCAST_DISSOLVE_MS=320;
-// Critically damped tracking: exact time-domain update, no frame-count dependence.
-function smoothBroadcastVector(current,desired,velocity,dt,omega=18){
- const elapsed=Math.max(0,Math.min(.05,dt));
- const decay=Math.exp(-omega*elapsed);
- for(const axis of ['x','y','z']){
-  const error=current[axis]-desired[axis],v=velocity[axis];
-  const c=v+omega*error;
-  current[axis]=desired[axis]+(error+c*elapsed)*decay;
-  velocity[axis]=(v-omega*c*elapsed)*decay;
- }
-}
-function newBroadcastTracking(){
- return {eye:{x:0,y:0,z:0},target:{x:0,y:0,z:0}};
-}
-function broadcastTransitionMode(eye,target,shot){
- const a=target.clone().sub(eye),b=shot.target.clone().sub(shot.eye);
- // Only interpolate nearby, similarly oriented views; distant cameras
- // cut in place so their flight never crosses grandstands or the horses.
- const cosine=a.dot(b)/Math.max(.001,a.length()*b.length());
- return eye.distanceTo(shot.eye)<=18&&target.distanceTo(shot.target)<=12&&
-  cosine>=.82?'pan':'dissolve';
-}
-function resetBroadcastTransition(preserveTracking=false){
- broadcastTransition=null;
- if(!preserveTracking)broadcastTracking=null;
- if(broadcastTransitionCanvas){
-  broadcastTransitionCanvas.hidden=true;
-  broadcastTransitionCanvas.style.opacity='0';
- }
-}
-function captureBroadcastTransitionFrame(){
- if(broadcastTransition?.mode!=='capture')return;
- // Capture once, synchronously after the normal scene render. No second
- // WebGL render, no preserveDrawingBuffer, no per-frame GPU readback.
- broadcastTransition.mode='ready';
- try{
-  if(!broadcastTransitionCanvas){
-   broadcastTransitionCanvas=document.createElement('canvas');
-   broadcastTransitionCanvas.id='broadcastTransitionFrame';
-   broadcastTransitionCanvas.hidden=true;
-   broadcastTransitionCanvas.setAttribute('aria-hidden','true');
-   stage.appendChild(broadcastTransitionCanvas);
-  }
-  const source=renderer.domElement;
-  if(!source.width||!source.height)return;
-  const scale=Math.min(1,960/Math.max(source.width,source.height));
-  const w=Math.max(1,Math.round(source.width*scale)),h=Math.max(1,Math.round(source.height*scale));
-  if(broadcastTransitionCanvas.width!==w)broadcastTransitionCanvas.width=w;
-  if(broadcastTransitionCanvas.height!==h)broadcastTransitionCanvas.height=h;
-  const ctx=broadcastTransitionCanvas.getContext('2d');
-  if(!ctx)return;
-  ctx.clearRect(0,0,w,h);
-  ctx.drawImage(source,0,0,w,h);
-  // Reject blank/black captures rather than introducing an iOS flash.
-  const sample=ctx.getImageData(Math.floor(w/2),Math.floor(h/4),1,1).data;
-  broadcastTransition.captured=sample[3]>0&&(sample[0]+sample[1]+sample[2]>18);
- }catch(error){broadcastTransition.captured=false}
-}
-function updateBroadcastDissolve(time){
- if(broadcastTransition?.mode!=='dissolve')return;
- const u=Math.max(0,Math.min(1,(time-broadcastTransition.started)/BROADCAST_DISSOLVE_MS));
- if(u>=1){resetBroadcastTransition(true);return}
- const eased=u*u*u*(u*(u*6-15)+10);
- if(broadcastTransitionCanvas)broadcastTransitionCanvas.style.opacity=String(1-eased);
-}
-function applyBroadcastCameraShot(shot,time,dt,force,allowSnapshot=true){
- const previousFov=camera.fov;
- if(shot.broadcastShotId==='finish-line'){
-  if(lastBroadcastShotId!=='finish-line')resetBroadcastTransition();
-  camera.position.copy(shot.eye);controls.target.copy(shot.target);
-  if(camera.fov!==shot.fov){camera.fov=shot.fov;camera.updateProjectionMatrix()}
-  lastBroadcastShotId='finish-line';lastBroadcastFocusNumbers=shot.focusNumbers||[];
-  broadcastCameraLabel.textContent='📺 中継：'+shot.broadcastLabel;
-  return;
- }
+const broadcastFlow=createBroadcastFlow();
+function resetBroadcastTransition(){broadcastFlow.reset();}
+function applyBroadcastCameraShot(shot,time,dt,force){
  const cut=shot.broadcastShotId!==lastBroadcastShotId;
- if(force||lastBroadcastShotId===null){
-  resetBroadcastTransition();
-  camera.position.copy(shot.eye);controls.target.copy(shot.target);
-  camera.fov=shot.fov;
- }else if(cut){
-  if(broadcastTransition?.mode==='ready'){
-   const captured=broadcastTransition.captured;
-   resetBroadcastTransition();
-   camera.position.copy(shot.eye);controls.target.copy(shot.target);
-   camera.fov=shot.fov;
-   if(captured&&broadcastTransitionCanvas){
-    broadcastTransition={mode:'dissolve',started:time};
-    broadcastTransitionCanvas.style.opacity='1';
-    broadcastTransitionCanvas.hidden=false;
-   }
-  }else if(broadcastTransitionMode(camera.position,controls.target,shot)==='pan'){
-   resetBroadcastTransition();
-   broadcastTransition={mode:'pan',started:time,
-    eyeOffset:camera.position.clone().sub(shot.eye),
-    targetOffset:controls.target.clone().sub(shot.target),fovOffset:camera.fov-shot.fov};
-  }else if(!allowSnapshot){
-   // A direct editorial cut avoids a WebGL-to-Canvas copy/readback on touch
-   // devices. Nearby cameras still pan, and the finish camera is unchanged.
-   resetBroadcastTransition();
-   camera.position.copy(shot.eye);controls.target.copy(shot.target);
-   camera.fov=shot.fov;
-  }else{
-   resetBroadcastTransition();
-   // Hold the previous camera for ONE render; capture its image then cut
-   // on the next frame. The normal race simulation continues unchanged.
-   broadcastTransition={mode:'capture',captured:false};
-   return;
-  }
- }
- if(broadcastTransition?.mode==='pan'){
-  const t=broadcastTransition;
-  const u=Math.max(0,Math.min(1,(time-t.started)/BROADCAST_PAN_MS));
-  const eased=u*u*u*(u*(u*6-15)+10);
-  // Decay the initial offset relative to the MOVING destination, rather than
-  // repeatedly lerping from a fixed world position towards a running horse.
-  const oldEye=camera.position.clone(),oldTarget=controls.target.clone();
-  camera.position.copy(shot.eye).addScaledVector(t.eyeOffset,1-eased);
-  controls.target.copy(shot.target).addScaledVector(t.targetOffset,1-eased);
-  camera.fov=shot.fov+t.fovOffset*(1-eased);
-  if(u>=1){
-   broadcastTracking=newBroadcastTracking();
-   const elapsed=Math.max(.001,Math.min(.05,dt));
-   for(const axis of ['x','y','z']){
-    broadcastTracking.eye[axis]=Math.max(-70,Math.min(70,(camera.position[axis]-oldEye[axis])/elapsed));
-    broadcastTracking.target[axis]=Math.max(-70,Math.min(70,(controls.target[axis]-oldTarget[axis])/elapsed));
-   }
-   resetBroadcastTransition(true);
-  }
- }else if(!cut&&!force){
-  if(!broadcastTracking)broadcastTracking=newBroadcastTracking();
-  const trackingOmega=shot.groupShot?8:18;
-  smoothBroadcastVector(camera.position,shot.eye,broadcastTracking.eye,dt,trackingOmega);
-  smoothBroadcastVector(controls.target,shot.target,broadcastTracking.target,dt,trackingOmega);
-  const alpha=1-Math.exp(-Math.max(0,Math.min(.05,dt))*10);
-  camera.fov+=(shot.fov-camera.fov)*alpha;
- }
- if(cut){lastBroadcastShotId=shot.broadcastShotId;broadcastLabelCutAt=time}
+ const pose=broadcastFlow.update({eye:camera.position,target:controls.target,fov:camera.fov},shot,{dt,force:force||lastBroadcastShotId===null,remaining:shot.finishRemaining??null});
+ camera.position.set(pose.eye.x,pose.eye.y,pose.eye.z);
+ controls.target.set(pose.target.x,pose.target.y,pose.target.z);
+ if(camera.fov!==pose.fov){camera.fov=pose.fov;camera.updateProjectionMatrix();}
+ if(cut){lastBroadcastShotId=shot.broadcastShotId;broadcastLabelCutAt=time;}
  lastBroadcastFocusNumbers=shot.focusNumbers||[];
  broadcastCameraLabel.textContent='📺 中継：'+shot.broadcastLabel;
- if(camera.fov!==previousFov)camera.updateProjectionMatrix();
- updateBroadcastDissolve(time);
 }
 const camera18Follow=document.querySelector('#cam18Follow');
 let camera18LatestAnchor=null,camera18FixedAnchor=null;
@@ -5189,7 +5057,7 @@ function officialBroadcastCameraShot(context){
   const focus=fieldCenterAt(activePlan,Math.min(activePlan.distance,lead.distance+(lead.postDistance||0)));
   const center=focus.p.clone().addScaledVector(new THREE.Vector3(focus.t.z,0,-focus.t.x).normalize(),lead.lane);
   const pose=frameFinishLeader({pose:basePose,center,tangent:focus.t,aspect:stage.clientWidth/Math.max(1,stage.clientHeight),remaining});
-  return {eye:new THREE.Vector3(pose.eye.x,pose.eye.y,pose.eye.z),target:new THREE.Vector3(pose.target.x,pose.target.y,pose.target.z),gap,groupShot:true,focusedOnLead:true,focusNumbers:context.horses.filter(h=>h.distance>=activePlan.distance-45).map(h=>h.number),fov:pose.fov,broadcastShotId:'finish-line',broadcastLabel:pose.blend<1?'ゴール前・横カメラへ移行 [finish4]':'決勝線・固定横カメラ [finish4]'};
+  return {eye:new THREE.Vector3(pose.eye.x,pose.eye.y,pose.eye.z),target:new THREE.Vector3(pose.target.x,pose.target.y,pose.target.z),gap,groupShot:true,focusedOnLead:true,focusNumbers:context.horses.filter(h=>h.distance>=activePlan.distance-45).map(h=>h.number),fov:pose.fov,finishRemaining:remaining,broadcastShotId:'finish-line',broadcastLabel:pose.blend<1?'ゴール前・横カメラへ移行 [finish4]':'決勝線・固定横カメラ [finish4]'};
  }
  finishApproachEntry=null;finishApproachEyeY=null;
  return {eye,target,gap,groupShot,focusedOnLead:focusType==='lead',focusNumbers:selected.map(h=>h.number),fov,broadcastShotId:plan.shotId,broadcastLabel:plan.label};
@@ -6644,7 +6512,7 @@ function animate(time){
    const shot=officialPairCameraShot(view);
    const onBroadcast=isOfficialEighteenTest&&view==='broadcast';
    if(onBroadcast){
-    applyBroadcastCameraShot(shot,time,dt,camera18CutPending,!mobileRaceDevice);
+    applyBroadcastCameraShot(shot,time,dt,camera18CutPending);
    }else{
     if(isOfficialEighteenTest&&camera.fov!==43){
      camera.fov=43;camera.updateProjectionMatrix();
@@ -6693,7 +6561,6 @@ function animate(time){
  renderLiveRaceMonitor(time);
  renderer.render(scene,camera);
  runnerRenderCull.record(time,renderer.info.render);
- if(isOfficialEighteenTest)captureBroadcastTransitionFrame();
  fpsCount++;
  if(time-lastTime>1200){
   fps=fpsCount*1000/(time-lastTime||1);fpsCount=0;lastTime=time;
