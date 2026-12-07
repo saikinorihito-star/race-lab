@@ -19,3 +19,8 @@ test('frame cache invalidates on tick, post-finish, selection, resize, rewind an
  for(const altered of [{...h,distance:100.01},{...h,distance:90},{...h,postDistance:.1},{...h,lane:3.1},{...h,mapWidth:31},{...h,number:2}])assert.ok(base!==key(altered));
  for(const k of [key(h,400),key(h,390,44),key(h,390,54,1),key(h,390,54,2,0)])assert.ok(base!==k);
 });
+
+test('map cache includes running direction',()=>{
+ const horses=[{number:1,idx:0,distance:100,lane:3,mapWidth:30}];
+ assert.notEqual(packMapFrameKey(horses,390,54,2,null,'ltr'),packMapFrameKey(horses,390,54,2,null,'rtl'));
+});

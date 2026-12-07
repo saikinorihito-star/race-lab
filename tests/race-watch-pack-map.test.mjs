@@ -24,3 +24,13 @@ test('actual relative rail positions and post-finish progress survive width chan
  assert.ok(points[0].x<points[1].x);
  assert.equal(map([]).points.length,0);
 });
+
+test('right-handed venue map mirrors only x and keeps leader left, including post-finish',()=>{
+ for(const w of [320,390,430,874,1280])for(const h of [44,54,62])for(const spread of [0,5,40,120,400]){
+  const horses=Array.from({length:18},(_,i)=>horse(i+1,100+spread*i/17,2+i*.3,30,i===17?2:0));
+  const a=packMapCoordinates(horses,w,h,x=>x.width,'ltr'),b=packMapCoordinates(horses,w,h,x=>x.width,'rtl');
+  assert.equal(a.spread,b.spread);
+  for(let i=0;i<a.points.length;i++){assert.equal(a.points[i].horse,b.points[i].horse);assert.equal(a.points[i].y,b.points[i].y);assert.ok(Math.abs(a.points[i].x+b.points[i].x-w)<1e-8);assert.ok(b.points[i].x>=12&&b.points[i].x<=w-12);}
+  assert.ok(b.points.at(-1).x<b.points[0].x);
+ }
+});

@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="Race Lab">
 <link rel="manifest" href="./race-replay.webmanifest">
-<script src="./race-venue-navigation.js?v=3"></script>
+<script src="./race-venue-navigation.js?v=4"></script>
 <meta name="theme-color" content="#070b0c">
 <title>Race Lab</title>
 <style>
@@ -241,7 +241,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 import {frameIndex,FRAME_COLORS,applyHorseNumber} from './nakayama-horse-number.mjs?v=2';
 import {planRaceBroadcast,leaderCameraAnchor,finishCameraActive,finishCameraPose,finishCameraEntry,blendFinishCameraPose,frameFinishLeader,finishCameraText} from './race-broadcast-plan.mjs?v=9';
-import {packMapCoordinates,packMapFrameKey} from './race-watch-pack-map.mjs?v=2';
+import {packMapCoordinates,packMapFrameKey} from './race-watch-pack-map.mjs?v=3';
 import {fetchChampionRun,CHAMPION_NAME} from './race-champion-audio.mjs?v=1';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=8';
 import {setMixerTimeIfChanged,frameDeltaAfterVisibility,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull,captureRunnerVisualState,interpolateRunnerVisualState} from './race-render-efficiency.mjs?v=4';
@@ -1247,11 +1247,11 @@ function watchOverview(horses){
  const canvas=$('watchOverviewCanvas');
  if(!canvas.clientWidth||!canvas.clientHeight)return;
  const frame=horses.map(horse=>({...horse,mapWidth:multiRace?multiRace.position(horse).width:routeAt(route,horse.distance).width}));
- const key=packMapFrameKey(frame,canvas.clientWidth,canvas.clientHeight,devicePixelRatio||1,watchSelected);
+ const key=packMapFrameKey(frame,canvas.clientWidth,canvas.clientHeight,devicePixelRatio||1,watchSelected,'rtl');
  if(key===lastWatchMapKey)return;
  const out=watchContext(canvas);if(!out)return;lastWatchMapKey=key;const {ctx,w,h}=out;
  ctx.fillStyle='#243c32';ctx.fillRect(0,0,w,h);ctx.fillStyle='#6c805d';ctx.fillRect(4,4,w-8,h-8);ctx.strokeStyle='#dce4d1';ctx.strokeRect(4.5,4.5,w-9,h-9);ctx.setLineDash([5,6]);ctx.strokeStyle='#a1b197';ctx.beginPath();ctx.moveTo(4,h/2);ctx.lineTo(w-4,h/2);ctx.stroke();ctx.setLineDash([]);
- const {points,spread}=packMapCoordinates(frame,w,h,horse=>horse.mapWidth);
+ const {points,spread}=packMapCoordinates(frame,w,h,horse=>horse.mapWidth,'rtl');
  const isSelected=p=>p.horse.number===watchSelected;
  const drawOrder=[...points.filter(p=>!isSelected(p)),...points.filter(isSelected)];
  for(const {horse,x,y} of drawOrder){

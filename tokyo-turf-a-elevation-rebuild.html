@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="Race Lab">
 <link rel="manifest" href="./race-replay.webmanifest">
-<script src="./race-venue-navigation.js?v=3"></script>
+<script src="./race-venue-navigation.js?v=4"></script>
 <title>Race Lab</title>
 <meta name="race-lab-build" content="venues1">
 <style>
@@ -892,7 +892,7 @@ import {passAuditText} from './race-pass-audit.mjs?v=1';
 import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=11';
 import {EIGHTEEN_PACE_PROFILES,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS,baseForRegisteredHorse,defaultHorseAbility,normalizeHorseAbility,makeRaceFlow,nextRaceSeed,validFlowSeed,flowHash,startRiskProbability,sampleStartDelay,runnerFlow,effectiveHorseProfile} from './race-runner-profile.mjs?v=1';
 import {planRaceBroadcast,officialOpeningFormationWide,leaderCameraAnchor,finishCameraActive,finishCameraPose,finishCameraEntry,blendFinishCameraPose,frameFinishLeader,finishCameraText} from './race-broadcast-plan.mjs?v=9';
-import {packMapCoordinates,clampTokyoVisualLane,packMapFrameKey} from './race-watch-pack-map.mjs?v=2';
+import {packMapCoordinates,clampTokyoVisualLane,packMapFrameKey} from './race-watch-pack-map.mjs?v=3';
 import {fetchChampionRun} from './race-champion-audio.mjs?v=1';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=8';
 import {setMixerTimeIfChanged,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull} from './race-render-efficiency.mjs?v=4';
@@ -5812,7 +5812,7 @@ function watchCanvasContext(canvas){
  return {ctx,w,h};
 }
 function paintWatchOverview(horses){
- const key=packMapFrameKey(horses,watchOverviewCanvas.clientWidth,watchOverviewCanvas.clientHeight,window.devicePixelRatio||1,watchSelectedHorseIndex);
+ const key=packMapFrameKey(horses,watchOverviewCanvas.clientWidth,watchOverviewCanvas.clientHeight,window.devicePixelRatio||1,watchSelectedHorseIndex,'ltr');
  if(key===lastWatchMapKey)return;
  const out=watchCanvasContext(watchOverviewCanvas);
  if(!out||!horses.length)return;
@@ -5827,7 +5827,7 @@ function paintWatchOverview(horses){
  ctx.beginPath();ctx.moveTo(4,h/2);ctx.lineTo(w-4,h/2);ctx.stroke();
  ctx.setLineDash([]);
  // Display the actual occupied band with deliberate marker overlap.
- const {points,spread:fieldSpread}=packMapCoordinates(horses,w,h,horse=>horse.mapWidth);
+ const {points,spread:fieldSpread}=packMapCoordinates(horses,w,h,horse=>horse.mapWidth,'ltr');
  const isSelected=p=>p.horse.idx===watchSelectedHorseIndex;
  const drawOrder=[...points.filter(p=>!isSelected(p)),...points.filter(isSelected)];
  for(const {horse,x,y} of drawOrder){
