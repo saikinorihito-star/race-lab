@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="Race Lab">
 <link rel="manifest" href="./race-replay.webmanifest">
-<script src="./race-venue-navigation.js?v=7"></script>
+<script src="./race-venue-navigation.js?v=8"></script>
 <title>Race Lab</title>
 <meta name="race-lab-build" content="venues1">
 <style>
@@ -465,13 +465,13 @@ html.race-venue-shell body>:not(#raceVenueFrame){display:none!important}
 @media(max-height:700px){#watchMapLegend #watchVenuePicker{min-height:31px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.173.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.173.0/examples/jsm/"}}</script>
-</head>
+<style>#raceSetupPanel{margin:10px 12px;padding:12px;border:1px solid #537c80;border-radius:11px;background:#142b36;color:#e1f5f2;display:grid;gap:10px;box-sizing:border-box}#raceSetupPanel label{display:grid;gap:4px;font-size:13px;min-width:0}#raceSetupPanel select,#raceSetupPanel input,#raceSetupPanel button{min-height:44px;box-sizing:border-box;max-width:100%}#raceSetupPanel select,#raceSetupPanel input{width:100%}#raceSetupPanel .setup-course,#raceSetupPanel .setup-horses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#raceSetupPanel .setup-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px}#raceSetupPanel p{margin:0;color:#d8eebb}#raceSetupPanel[hidden]{display:none!important}</style></head>
 <body><script>if(navigator.standalone===true)document.documentElement.classList.add('ios-standalone');</script>
 <header>
 <h1>東京芝A｜コース地形・坂の再構築</h1>
 <div class="subtitle">JRA公式の芝・ダート資料を参照。外側の芝A、内側の砂の走路、二段ラチ、坂、ターフビジョンを同時に表示します。</div>
 </header>
-<main>
+<main><section id="raceSetupPanel" hidden></section>
 <div class="pillrow"><span class="pill">芝A｜1周2,083.1m／幅31～41m</span><span class="pill">芝直線525.9m／高低差2.7m</span><span class="pill">ダート｜1周1,899m／幅25m</span><span class="pill">ダート直線501.6m／高低差2.5m</span><span class="pill">左回り</span></div>
 <section id="raceWatchHeader" hidden aria-label="レース名と全体像">
 <div class="watchHeadLine"><strong id="watchRaceName">レースシミュレーション</strong><strong id="watchCourse">東京 芝A 2400m</strong><span id="watchRemain">残り2400m</span></div>
@@ -700,7 +700,7 @@ html.race-venue-shell body>:not(#raceVenueFrame){display:none!important}
  <p>同じ同期アカウントでログインしてください。初回は未編集の試験馬だけなら自動受信します。登録済みの内容がある場合は受信・送信の選択が必要です。登録内容は本人のみアクセス可能です。音源ファイル・画質は端末別です。</p>
 </details>
 <details id="racePresetPanel" hidden style="margin:9px 12px;padding:12px;background:#142b36;border:1px solid #537c80;border-radius:11px">
- <summary>🏆 レースの登録・呼び出し <span id="racePresetActive"></span></summary>
+ <summary>旧・東京18頭レースの登録・呼び出し <span id="racePresetActive"></span></summary>
  <div style="display:grid;gap:10px;max-width:660px;margin-top:12px">
   <label for="racePresetName">レース名（例：ジャパンカップ 2026）</label>
   <input id="racePresetName" maxlength="60" type="text" placeholder="レース名を入力" style="min-height:44px;width:100%;box-sizing:border-box"/>
@@ -895,6 +895,7 @@ import {planRaceBroadcast,officialOpeningFormationWide,leaderCameraAnchor,finish
 import {packMapCoordinates,clampTokyoVisualLane,packMapFrameKey} from './race-watch-pack-map.mjs?v=3';
 import {fetchChampionRun} from './race-champion-audio.mjs?v=2';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=8';
+import {mountRaceSetup} from './race-setup-wizard.mjs?v=1';
 import {createVisualFrameCache,freezeStaticLocalTransforms,setMixerTimeIfChanged,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull} from './race-render-efficiency.mjs?v=6';
 import {sceneryBuckets,finalizeSceneryBatch} from './race-scenery-batches.mjs?v=1';
 import {normalizeHorseAppearance,SIZE_FACTORS,prepareHeadZone,createAppearanceUniforms,applyAppearanceUniforms,APPEARANCE_FRAGMENT} from './horse-appearance.mjs?v=1';
@@ -6918,7 +6919,7 @@ if(isOfficialEighteenTest){
    if(id&&archive().races.some(r=>r.id===id))select.value=id;
    const active=archive().races.find(r=>r.id===archive().activeId);
    byId('racePresetActive').textContent=active?'｜'+active.name:'';
-   const watchName=byId('watchRaceName');watchName.textContent=active?.name||'レースシミュレーション';watchName.title=watchName.textContent;
+   const watchName=byId('watchRaceName');watchName.textContent=watchName.dataset.setupName||active?.name||'レースシミュレーション';watchName.title=watchName.textContent;
    refreshPreview();
   };
   const safeEdit=()=>{
@@ -6994,6 +6995,14 @@ if(isOfficialEighteenTest){
    logout:byId('cloudLogout'),send:byId('cloudSend'),receive:byId('cloudReceive'),refresh:byId('cloudRefresh')}
   });
  }).catch(e=>{byId('cloudSyncStatus').textContent='同期機能を読み込めません：'+String(e?.message||e)+'。再読み込みしてください。端末保存は継続します。';console.warn(e)});
+}
+
+if(isOfficialEighteenTest){
+ const root=document.getElementById('raceSetupPanel');root.hidden=false;
+ mountRaceSetup(root,{venue:'tokyo',current:()=>({course:String(activeDistance),rail:'A',ids:horseIdentityBySlot.slice()}),
+ canApply:()=>{if(playing||raceElapsed!==0||balanceAuditBusy||!registryIsCurrent()||document.querySelector('#abilityStatus')?.textContent.startsWith('未保存')||document.querySelector('#appearanceStatus')?.textContent.startsWith('未保存')||document.querySelector('#libraryName')?.value.trim())throw Error('発馬機へ戻り、編集中の馬を保存してください。');},
+ apply:p=>{const old=horseIdentityBySlot.slice(),oldNames=officialRunnerNames.slice();horseIdentityBySlot.splice(0,18,...p.ids);officialRunnerNames.splice(0,18,...p.ids.map(id=>libraryHorse(id)?.name));if(!persistRunnerLineup()){horseIdentityBySlot.splice(0,18,...old);officialRunnerNames.splice(0,18,...oldNames);throw Error('出走馬の保存に失敗しました。');}document.querySelectorAll('#raceNameInputs input').forEach((x,i)=>x.value=officialRunnerNames[i]);refreshRunnerSelectors();refreshReserveAbilityOptions();raceSelector.value=p.course;selectRace();const title=document.getElementById('watchRaceName');title.dataset.setupName=p.name;title.textContent=p.name;title.title=p.name;},
+ navigate:target=>raceVenueNavigation.select(target),editHorses:()=>{const p=document.getElementById('horseLibraryPanel');p.open=true;p.scrollIntoView({block:'start',behavior:'smooth'});}});
 }
 }
 </script>
