@@ -1,11 +1,13 @@
 <!doctype html>
-<html lang="ja"><head><meta name="race-lab-build" content="smooth1"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="ja"><head><meta name="race-lab-build" content="venues1"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" type="image/png" sizes="180x180" href="./race-lab-sunset-icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./race-lab-sunset-icon.png">
 <meta name="apple-mobile-web-app-title" content="Race Lab">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="Race Lab">
+<link rel="manifest" href="./race-replay.webmanifest">
+<script src="./race-venue-navigation.js?v=1"></script>
 <meta name="theme-color" content="#070b0c">
 <title>Race Lab</title>
 <style>
@@ -126,7 +128,6 @@ body.n-watch #watchMapLegend{display:grid;grid-template-columns:repeat(6,minmax(
 body.n-watch #watchMapLegend>button,body.n-watch #watchMapLegend>span,body.n-watch #watchMapLegend #watchCameraToggle{display:flex;align-items:center;justify-content:center;min-width:0;width:100%;min-height:36px;height:auto;font-size:9px;line-height:1.2;padding:3px 2px;white-space:normal;text-align:center;border:1px solid #52646a;border-radius:7px;overflow-wrap:anywhere}
 body.n-watch #watchMapLegend>span{background:#1d2930;color:#f2ffff}
 body.n-watch #watchMapLegend #watchEditToggle{background:#1d2930;color:#f2ffff}
-body.n-watch #watchMapLegend #watchVenueTokyo{background:#274653;color:#f2ffff}
 body.n-watch #watchCameraPanel{position:fixed;left:7px;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 87px);max-height:min(55dvh,calc(100dvh - 120px));z-index:40;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 body.n-watch-editing #raceWatchFooter{position:sticky;top:calc(env(safe-area-inset-top,0px) + 31px);z-index:24}
 body.n-watch-editing #watchTopOverview{display:none}
@@ -192,6 +193,11 @@ body.n-watch #watchOverviewCanvas{display:block;width:100%;height:100%}
  body.n-watch .watchHorseRow{height:18px;font-size:11px}
  body.n-watch #watchPlaybackGroup button,body.n-watch #watchMapLegend>button,body.n-watch #watchMapLegend>span,body.n-watch #watchMapLegend #watchCameraToggle{min-height:30px!important}
 }
+html.race-venue-shell,html.race-venue-shell body{margin:0;overflow:hidden;background:#070b0c}
+html.race-venue-shell body>:not(#raceVenueFrame){display:none!important}
+#raceVenueFrame{position:fixed;top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px);display:block;width:calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));height:calc(100% - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border:0;background:#070b0c}
+#watchMapLegend #watchVenuePicker{display:block;align-self:stretch;width:100%;min-width:0;min-height:36px;margin:0;padding:3px 2px;appearance:none;-webkit-appearance:none;border:1px solid #52646a;border-radius:7px;background:#274653;color:#f2ffff;font-size:10px;font-weight:750;text-align:center;text-align-last:center;padding-right:10px;background-image:linear-gradient(45deg,transparent 50%,#f2ffff 50%),linear-gradient(135deg,#f2ffff 50%,transparent 50%);background-size:3px 3px;background-position:right 6px center,right 3px center;background-repeat:no-repeat}
+@media(max-height:700px){#watchMapLegend #watchVenuePicker{min-height:31px}}
 </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.173.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.173.0/examples/jsm/"}}</script></head>
 <body class="n-watch"><script>if(navigator.standalone===true)document.documentElement.classList.add("ios-standalone");</script><main><section id="raceWatchHeader" aria-label="レース名と全体像">
 <div class="watchHeadLine"><strong id="watchRaceName">中山レース</strong><strong id="watchCourse">中山 芝A 2500m</strong><span id="watchRemain">残り 2500m</span></div>
@@ -202,7 +208,7 @@ body.n-watch #watchOverviewCanvas{display:block;width:100%;height:100%}
 <div id="finishCameraNotice" hidden style="position:absolute;right:8px;top:8px;z-index:14;max-width:48%;padding:6px 9px;border-radius:5px;background:#10251de8;color:#fff3ba;font-size:clamp(11px,2.8vw,15px);font-weight:800;text-align:right;pointer-events:none" aria-live="polite"></div>
 <div class="hud" id="hud">読み込み中</div><div id="watchHorseBubble" hidden></div><div id="watchModelRecovery" role="status"><strong id="watchModelHeading">正式馬モデルを確認中</strong><p id="watchModelMessage">このアプリ内の保存データを確認しています。</p><p id="watchModelDetail"></p><div class="controls"><button type="button" class="primary" id="watchModelPick">正式GLBを選択</button><button type="button" id="watchModelRetry">再読込</button><button type="button" id="watchModelTokyo">東京で確認</button></div></div></div>
 <section id="raceWatchRoster"><div class="watchRosterTitle"><span id="watchRosterTitle">現在順位｜出走馬</span><span id="watchRosterStatus">馬番をタップして強調</span></div><div id="watchRosterGrid"></div></section>
-<section id="raceWatchFooter" aria-label="レース操作と設定"><div id="watchDockSlot"><div id="watchPlaybackGroup"><button id="watchSpeed" type="button">1倍</button><button id="watchBack" type="button">↶10秒</button><button id="watchPlay" class="primary" type="button" disabled>読込中</button><button id="watchForward" type="button">10秒↷</button></div></div><div id="watchMapLegend"><button id="watchCameraToggle" type="button" aria-expanded="false">📷 視点・画質</button><button id="hoofSoundToggle" type="button" aria-pressed="true">🔊 足音</button><span id="raceConditionWatchLabel">芝／良</span><button id="watchBgm" type="button" aria-pressed="false">♫ BGM未設定</button><button id="watchEditToggle" type="button" aria-expanded="false">⚙ 設定・編集</button><button id="watchVenueTokyo" type="button">東京へ</button></div><div id="watchCameraPanel" hidden><strong>視点・画質</strong><div class="controls" id="watchCameraChoices"></div><label>画質 <select id="watchQuality"><option value="1">軽量</option><option value="auto" selected>快適・標準</option><option value="1.7">標準高画質</option><option value="2">高画質</option></select></label></div></section><section id="settingsPanel"><header><h1 id="venueTitle">中山競馬場｜芝Aコース</h1><a href="./jss50-gate-preview.html?venue=nakayama">発馬機を確認</a> <a href="./turf-vision-preview.html?venue=nakayama&amp;v=2" target="_blank" rel="noopener">ターフビジョンを確認</a></header>
+<section id="raceWatchFooter" aria-label="レース操作と設定"><div id="watchDockSlot"><div id="watchPlaybackGroup"><button id="watchSpeed" type="button">1倍</button><button id="watchBack" type="button">↶10秒</button><button id="watchPlay" class="primary" type="button" disabled>読込中</button><button id="watchForward" type="button">10秒↷</button></div></div><div id="watchMapLegend"><button id="watchCameraToggle" type="button" aria-expanded="false">📷 視点・画質</button><button id="hoofSoundToggle" type="button" aria-pressed="true">🔊 足音</button><span id="raceConditionWatchLabel">芝／良</span><button id="watchBgm" type="button" aria-pressed="false">♫ BGM未設定</button><button id="watchEditToggle" type="button" aria-expanded="false">⚙ 設定・編集</button><select id="watchVenuePicker" aria-label="競馬場を切り替え"><option value="tokyo">東京</option><option value="nakayama">中山</option><option value="hanshin">阪神</option></select></div><div id="watchCameraPanel" hidden><strong>視点・画質</strong><div class="controls" id="watchCameraChoices"></div><label>画質 <select id="watchQuality"><option value="1">軽量</option><option value="auto" selected>快適・標準</option><option value="1.7">標準高画質</option><option value="2">高画質</option></select></label></div></section><section id="settingsPanel"><header><h1 id="venueTitle">中山競馬場｜芝Aコース</h1><a href="./jss50-gate-preview.html?venue=nakayama">発馬機を確認</a> <a href="./turf-vision-preview.html?venue=nakayama&amp;v=2" target="_blank" rel="noopener">ターフビジョンを確認</a></header>
 <p id="venueIntro">東京版と共通のレースAI・登録馬設定で中山芝を走行します。出走頭数はフルゲートが初期設定です。</p>
 <div class="controls" id="venueDistanceControls"><span>競馬場</span><button type="button" id="venueTokyo">東京</button><button type="button" id="venueNakayama" class="primary" aria-pressed="true" disabled>中山</button><button type="button" id="venueHanshin">阪神</button><label>距離 <select id="distance"></select></label><label>仮柵 <select id="rail"><option value="A">A（基準）</option><option value="B">B（3m外）</option><option value="C">C（6m外）</option></select></label></div><div class="controls"><button id="broadcast" class="primary">自動中継</button><button id="overhead">全体・上空</button><button id="angle">斜め全景</button><button id="stand">スタンド</button><button id="follow">真横（外側）</button><button id="front">斜め前（外側）</button><button id="rear">後方追尾</button><label>坂の表示 <select id="relief"><option value="1" selected>実寸</option><option value="3">3倍（確認用）</option></select></label></div>
 
@@ -250,6 +256,7 @@ import {loadApprovedGate} from './jss50-gate.mjs?v=2';
 import {createRaceGate,stallCenter,measureGateHorseBounds} from './jss50-race-gate.mjs?v=6';
 import {buildPath,buildRun,runAt,timeAtDistance,START_RISK} from './nakayama-single-run.mjs?v=3';
 import * as nakayamaGeometry from './nakayama-course.mjs?v=7';
+if(!raceVenueNavigation.shell){
 const isHanshin=new URLSearchParams(location.search).get('venue')==='hanshin';
 const venue=isHanshin?'hanshin':'nakayama',venueName=isHanshin?'阪神':'中山',defaultDistance=isHanshin?2400:2500;
 const lineupKey=isHanshin?'race-lab-hanshin-lineup-v1':undefined;
@@ -265,7 +272,7 @@ for(const d of DISTANCES)$('distance').add(new Option(Number.parseInt(d,10)+'m�
 $('distance').value=String(defaultDistance);
 if(isHanshin){
  document.title='Race Lab｜阪神競馬場';
- document.querySelector('meta[name="race-lab-build"]').content='hanshin1-width';
+ document.querySelector('meta[name="race-lab-build"]').content='venues1-hanshin';
  $('watchRaceName').textContent='阪神レース';
  $('watchCourse').textContent='阪神 芝A 2400m（外回り）';
  $('watchSlopeTitle').textContent='阪神芝A 全周';
@@ -914,12 +921,14 @@ $('relief').onchange=()=>{relief=Number($('relief').value);rebuild();positionGat
 $('lane').onchange=()=>{lane=$('lane').value==='center'?'center':Number($('lane').value);rebuildRun()};
 $('risk').onchange=rebuildRun;$('seed').onchange=rebuildRun;$('fieldCount').onchange=reset;
 for(const id of ['raceFlowMode','racePaceMode','raceGoing'])$(id).onchange=reset;
-$('venueTokyo').onclick=()=>{if(editorDirty){alert('編集中の馬を保存するか、再読み込みして変更を破棄してください。');return;}if(elapsed>0&&!confirm('現在のレースを終了して東京競馬場に切り替えますか？'))return;location.href='./tokyo-turf-a-elevation-rebuild.html?relief=3&model=design01&group=18&v=smooth1';};
-for(const [id,target,name] of [['venueHanshin','./nakayama-course-preview.html?venue=hanshin&group=full&v=hanshin1-width','阪神'],['venueNakayama','./nakayama-course-preview.html?group=full&v=hanshin1','中山']])$(id).onclick=()=>{
+const venueNames={tokyo:'東京',nakayama:'中山',hanshin:'阪神'};
+function openRaceVenue(target){
  if(editorDirty){alert('編集中の馬を保存するか、再読み込みして変更を破棄してください。');return;}
- if(elapsed>0&&!confirm('現在のレースを終了して'+name+'競馬場に切り替えますか？'))return;
- location.href=target;
-};
+ if(elapsed>0&&!confirm('現在のレースを終了して'+venueNames[target]+'競馬場に切り替えますか？'))return;
+ raceVenueNavigation.select(target);
+}
+for(const target of Object.keys(venueNames))$('venue'+target[0].toUpperCase()+target.slice(1)).onclick=()=>openRaceVenue(target);
+raceVenueNavigation.bindPicker($('watchVenuePicker'),venue,openRaceVenue);
 for(const name of ['broadcast','overhead','angle','stand','follow','front','rear'])$(name).onclick=()=>{setView(name);updateHorse()};
 $('play').onclick=()=>{if(!modelReady||!run)return;if(multiRace?multiRace.finished:elapsed>=run.duration)reset();if(!playing&&elapsed===0&&multiRace&&['real','chaos'].includes($('raceFlowMode').value)){$('seed').value=String(nextRaceSeed($('seed').value));newMultiRace();positionGate();}playing=!playing;$('play').textContent=playing?'一時停止':'再開'};
 $('reset').onclick=reset;
@@ -1266,7 +1275,7 @@ function updateWatchBubble(){
  node.textContent=horse.number+'番 '+horse.name;node.style.left=((p.x+1)*stage.clientWidth/2)+'px';node.style.top=((1-p.y)*stage.clientHeight/2)+'px';
 }
 function toggleWatchSettings(){const editing=document.body.classList.toggle('n-watch-editing');$('watchEditToggle').textContent=editing?'↩ 観戦画面へ':'⚙ 設定・編集';$('watchEditToggle').setAttribute('aria-expanded',String(editing));$('watchCameraPanel').hidden=true;$('raceWatchSlope').hidden=false;$('watchCameraToggle').setAttribute('aria-expanded','false');window.scrollTo(0,0);requestAnimationFrame(()=>{resize();cameraSnap=true;update()})}
-$('watchEditToggle').onclick=toggleWatchSettings;$('watchVenueTokyo').onclick=()=>$('venueTokyo').click();
+$('watchEditToggle').onclick=toggleWatchSettings;
 $('watchPlay').onclick=()=>{unlockHoofAudio();$('play').click();updateWatchAudio(true);renderWatch()};
 $('watchBack').onclick=()=>{$('back10').click();updateWatchAudio();renderWatch()};$('watchForward').onclick=()=>{$('forward10').click();updateWatchAudio();renderWatch()};
 $('watchSpeed').onclick=()=>{const v=['1','1.5','2','3'];$('speed').value=v[(v.indexOf($('speed').value)+1)%v.length];renderWatch()};
@@ -1287,4 +1296,5 @@ mountRaceBatch($('raceBatchPanel'),()=>{
 loadApprovedGate(new GLTFLoader()).then(source=>{
  gateSource=source;positionGate();updateHorse();
 }).catch(e=>console.warn('JSS50発馬機を取得できません、簡易発馬機を維持',e));
+}
 </script></body></html>

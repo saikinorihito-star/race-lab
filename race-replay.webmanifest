@@ -1,0 +1,12 @@
+{
+  "id": "./tokyo-turf-a-elevation-rebuild.html",
+  "name": "Race Lab",
+  "short_name": "Race Lab",
+  "lang": "ja",
+  "start_url": "./tokyo-turf-a-elevation-rebuild.html?relief=3&model=design01&group=18&v=venues1",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070b0c",
+  "theme_color": "#070b0c",
+  "icons": [{"src":"./race-lab-sunset-icon.png","sizes":"180x180","type":"image/png"}]
+}

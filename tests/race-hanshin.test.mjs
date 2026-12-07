@@ -91,9 +91,10 @@ test('single-run, same-seed replay and outer 1400 retained in separate batch',()
 });
 test('both venues point to shared Hanshin viewer without replacing their own entry points',()=>{
  const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
- assert.match(read('tokyo-turf-a-elevation-rebuild.html'),/venue=hanshin&group=full/);
+ assert.match(read('race-venue-navigation.js'),/venue=hanshin&group=full/);
+ assert.match(read('tokyo-turf-a-elevation-rebuild.html'),/raceVenueNavigation\.bindPicker/);
  const right=read('nakayama-course-preview.html');
- assert.match(right,/venue=hanshin&group=full/);assert.match(right,/race-lab-hanshin-lineup-v1/);assert.match(right,/createVenueRace\(raceOptions\)/);
+ assert.match(right,/raceVenueNavigation\.bindPicker/);assert.match(right,/race-lab-hanshin-lineup-v1/);assert.match(right,/createVenueRace\(raceOptions\)/);
 });
 test('high pace, heavy going and mixed ratings complete at key starts and transitions',()=>{
  for(const rail of ['A','B'])for(const courseKey of ['1400','1400-outer','2200','3200']){

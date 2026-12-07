@@ -11,8 +11,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="Race Lab">
+<link rel="manifest" href="./race-replay.webmanifest">
+<script src="./race-venue-navigation.js?v=1"></script>
 <title>Race Lab</title>
-<meta name="race-lab-build" content="smooth3">
+<meta name="race-lab-build" content="venues1">
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
@@ -386,7 +388,6 @@ body.official18.race-watch-portrait #watchMapLegend{display:grid;grid-template-c
 body.official18.race-watch-portrait #watchMapLegend>button,body.official18.race-watch-portrait #watchMapLegend>span,body.official18.race-watch-portrait #watchMapLegend #cameraAdjustToggle{display:flex;align-items:center;justify-content:center;min-width:0;width:100%;min-height:36px;height:auto;font-size:9px;line-height:1.2;padding:3px 2px;white-space:normal;text-align:center;border:1px solid #52646a;border-radius:7px;overflow-wrap:anywhere}
 body.official18.race-watch-portrait #watchMapLegend>span{background:#1d2930;color:#f2ffff}
 body.official18.race-watch-portrait #watchMapLegend #watchEditToggle{background:#1d2930;color:#f2ffff}
-body.official18.race-watch-portrait #watchMapLegend #watchVenueNakayama{background:#274653;color:#f2ffff}
 body.official18.race-watch-portrait #cameraAdjustPanel{position:fixed;left:7px;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 87px);max-height:min(55dvh,calc(100dvh - 120px));z-index:40;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 body.official18.race-watch-portrait.race-watch-editing #raceWatchFooter{position:sticky;top:calc(env(safe-area-inset-top,0px) + 31px);z-index:24}
 body.official18.race-watch-portrait.race-watch-editing #watchTopOverview{display:none}
@@ -457,6 +458,11 @@ body.official18.race-watch-portrait #watchOverviewCanvas{display:block;width:100
  body.official18.race-watch-portrait .watchHorseRow{height:18px;font-size:11px}
  body.official18.race-watch-portrait #watchPlaybackGroup button,body.official18.race-watch-portrait #watchMapLegend>button,body.official18.race-watch-portrait #watchMapLegend>span,body.official18.race-watch-portrait #watchMapLegend #cameraAdjustToggle{min-height:30px!important}
 }
+html.race-venue-shell,html.race-venue-shell body{margin:0;overflow:hidden;background:#070b0c}
+html.race-venue-shell body>:not(#raceVenueFrame){display:none!important}
+#raceVenueFrame{position:fixed;top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px);display:block;width:calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));height:calc(100% - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border:0;background:#070b0c}
+#watchMapLegend #watchVenuePicker{display:block;align-self:stretch;width:100%;min-width:0;min-height:36px;margin:0;padding:3px 2px;appearance:none;-webkit-appearance:none;border:1px solid #52646a;border-radius:7px;background:#274653;color:#f2ffff;font-size:10px;font-weight:750;text-align:center;text-align-last:center;padding-right:10px;background-image:linear-gradient(45deg,transparent 50%,#f2ffff 50%),linear-gradient(135deg,#f2ffff 50%,transparent 50%);background-size:3px 3px;background-position:right 6px center,right 3px center;background-repeat:no-repeat}
+@media(max-height:700px){#watchMapLegend #watchVenuePicker{min-height:31px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.173.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.173.0/examples/jsm/"}}</script>
 </head>
@@ -576,7 +582,7 @@ body.official18.race-watch-portrait #watchOverviewCanvas{display:block;width:100
  <div class="watchRosterTitle"><span>現在順位｜出走馬18頭</span><span id="watchRosterStatus">1位から順に表示</span></div>
  <div id="watchRosterGrid" role="list"></div>
 </section>
-<section id="raceWatchFooter" hidden aria-label="レース操作と設定"><div id="watchDockSlot"></div><div id="watchMapLegend"><div id="watchCameraSlot"></div><button id="hoofSoundToggle" type="button" aria-pressed="true" aria-label="馬の足音を消す">🔊 足音</button><span id="raceConditionWatchLabel">☀ 晴／良</span><button id="raceBgmToggle" type="button" aria-pressed="false" aria-label="BGMを選ぶ">♫ BGM未設定</button><button type="button" id="watchEditToggle" aria-expanded="false">⚙ 設定・編集</button><button type="button" id="watchVenueNakayama" aria-label="中山競馬場へ切り替え">中山へ</button></div></section>
+<section id="raceWatchFooter" hidden aria-label="レース操作と設定"><div id="watchDockSlot"></div><div id="watchMapLegend"><div id="watchCameraSlot"></div><button id="hoofSoundToggle" type="button" aria-pressed="true" aria-label="馬の足音を消す">🔊 足音</button><span id="raceConditionWatchLabel">☀ 晴／良</span><button id="raceBgmToggle" type="button" aria-pressed="false" aria-label="BGMを選ぶ">♫ BGM未設定</button><button type="button" id="watchEditToggle" aria-expanded="false">⚙ 設定・編集</button><select id="watchVenuePicker" aria-label="競馬場を切り替え"><option value="tokyo">東京</option><option value="nakayama">中山</option><option value="hanshin">阪神</option></select></div></section>
 <div class="tools" id="views">
 <button data-view="broadcast" hidden>📺 自動中継（自動切替）</button>
 <button data-view="all" class="selected">全景</button>
@@ -895,6 +901,7 @@ import {normalizeHorseAppearance,SIZE_FACTORS,prepareHeadZone,createAppearanceUn
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
 import {createRaceGate,measureGateHorseBounds} from './jss50-race-gate.mjs?v=3';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
+if(!raceVenueNavigation.shell){
 
 const stage=document.querySelector('#stage'),info=document.querySelector('#telemetry'),msg=document.querySelector('#message');
 const demoBtn=document.querySelector('#demo'),rate=document.querySelector('#rate'),checkLabels=document.querySelector('#labels');
@@ -5669,17 +5676,15 @@ function selectRace(){
   setView(fieldMode.value!=='single'?'start':(isDesign01Review?'side':'all'));
 }
 raceSelector.addEventListener('change',selectRace);
-function openNakayamaVenue(){
+function openRaceVenue(target){
  if(playing||document.querySelector('#abilityStatus')?.textContent.startsWith('未保存')||document.querySelector('#appearanceStatus')?.textContent.startsWith('未保存')||document.querySelector('#libraryName')?.value.trim()||document.querySelector('#racePresetName')?.value.trim()){alert('レースを停止し、編集中の馬・レースを保存してから切り替えてください。');return;}
- if(raceElapsed>0&&!confirm('現在のレースを終了して中山競馬場に切り替えますか？'))return;
- location.href='./nakayama-course-preview.html?group=full&v=smooth1';
+ const name=target==='hanshin'?'阪神':'中山';
+ if(raceElapsed>0&&!confirm('現在のレースを終了して'+name+'競馬場に切り替えますか？'))return;
+ raceVenueNavigation.select(target);
 }
-for(const id of ['venueNakayama','watchVenueNakayama'])document.getElementById(id).addEventListener('click',openNakayamaVenue);
-document.getElementById('venueHanshin').addEventListener('click',()=>{
- if(playing||document.querySelector('#abilityStatus')?.textContent.startsWith('未保存')||document.querySelector('#appearanceStatus')?.textContent.startsWith('未保存')||document.querySelector('#libraryName')?.value.trim()||document.querySelector('#racePresetName')?.value.trim()){alert('レースを停止し、編集中の馬・レースを保存してから切り替えてください。');return;}
- if(raceElapsed>0&&!confirm('現在のレースを終了して阪神競馬場に切り替えますか？'))return;
- location.href='./nakayama-course-preview.html?venue=hanshin&group=full&v=hanshin1';
-});
+document.getElementById('venueNakayama').addEventListener('click',()=>openRaceVenue('nakayama'));
+document.getElementById('venueHanshin').addEventListener('click',()=>openRaceVenue('hanshin'));
+raceVenueNavigation.bindPicker(document.getElementById('watchVenuePicker'),'tokyo',openRaceVenue);
 fieldMode.addEventListener('change',()=>{selectRace();updateDesign01Panel();if(fieldMode.value!=='single')setView('start')});
 document.querySelector('#startView').addEventListener('click',()=>setView('start'));
 function resetDemo(){
@@ -6976,6 +6981,7 @@ if(isOfficialEighteenTest){
    logout:byId('cloudLogout'),send:byId('cloudSend'),receive:byId('cloudReceive'),refresh:byId('cloudRefresh')}
   });
  }).catch(e=>{byId('cloudSyncStatus').textContent='同期機能を読み込めません：'+String(e?.message||e)+'。再読み込みしてください。端末保存は継続します。';console.warn(e)});
+}
 }
 </script>
 </body></html>
