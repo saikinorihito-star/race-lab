@@ -25,18 +25,15 @@ function bisect(build,target,lo,hi){if(arc(build(lo)).length>target||arc(build(h
 function sample(loop,s){const a=loop.samples;let lo=0,hi=a.length-1;s=clamp(s,0,loop.length);while(hi-lo>1){const m=(lo+hi)>>1;if(a[m].s<s)lo=m;else hi=m;}const p=a[lo],q=a[hi],ds=q.s-p.s,u=clamp((s-p.s)/ds,0,1);return {x:lerp(p.x,q.x,u),z:lerp(p.z,q.z,u),tx:(q.x-p.x)/ds,tz:(q.z-p.z)/ds};}
 // Finish at (0,0); home runs toward negative X. Common first/second turns and
 // oblique back straight; the third turn forks and the fourth turn merges.
-const G=[0,0],P=[-85,0],T=[-105,-263],S=[310,-338],I=[328.4,0],O=[403.7,0];
-const rawWest=join(straight(G,P),cubic(P,[-245,0],[-260,-235],T));
+const G=[0,0],P=[-85,0],T=[-105,-263],S=[439,-338],I=[328.4,0],O=[403.7,0];
+const rawWest=join(straight(G,P),cubic(P,[-245,0],[-260,-241.63051470588235],T));
 const rawPre=join(rawWest,straight(T,S));
-const rawInner=join(cubic(S,[475,-367.82],[538,-235],[527,-139]),cubic([527,-139],[516,-43],[432,0],I));
+const rawInner=join(cubic(S,[514,-348.34007352941177],[538,-235],[527,-139]),cubic([527,-139],[516,-43],[432,0],I));
 const rawPost=straight(I,G);
 const scaled=(pts,k)=>pts.map(([x,z])=>[x,z*k]);
 const scale=bisect(k=>scaled(join(rawPre,rawInner,rawPost),k),SPEC.innerLap,.2,3);
 const west=scaled(rawWest,scale),pre=scaled(rawPre,scale),inn=scaled(rawInner,scale),post=scaled(rawPost,scale);
-function rawOuter(extra){
- const top=[385,-370],edge=[550+extra,-205],mid=[550+extra,-105];
- return join(cubic(S,[340,-343.42],[350,-370],top),cubic(top,[510+extra*.2,-370],[550+extra,-310],edge),cubic(edge,[550+extra,-170],[550+extra,-140],mid),cubic(mid,[550+extra,-45],[485,0],O),straight(O,I));
-}
+function rawOuter(extra){const mid=[555+extra,-146];return join(cubic(S,[524,-349.71875],[mid[0],-291],mid),cubic(mid,[mid[0],-43],[O[0]+95,0],O),straight(O,I));}
 const common=arc(pre).length+arc(post).length;
 const extra=bisect(k=>scaled(rawOuter(k),scale),SPEC.outerLap-common,-80,400);
 const out=scaled(rawOuter(extra),scale);
@@ -82,10 +79,9 @@ const commonProfile=[[0,0],[250,-.3],[400,0]];
 const innerR=SPEC.innerLap-aSplit,outerR=SPEC.outerLap-aSplit;
 // Common elevation at the fork; independent crests on both branches. The
 // chart is distance-to-finish (read right to left in running direction).
-const splitY=1.5;
-const innerPeakR=Math.min(850,innerR-12),outerPeakR=Math.min(830,outerR-12);
-const innerProfile=[...commonProfile,[600,.2],[innerPeakR,2.8],[Math.min(innerPeakR+50,innerR-1),2.8],[innerR,splitY],[Math.max(innerR+30,1090),.1],[1200,0],[SPEC.innerLap,0]].sort((a,b)=>a[0]-b[0]);
-const outerProfile=[...commonProfile,[680,.5],[outerPeakR,4],[outerR,splitY]].sort((a,b)=>a[0]-b[0]);
+const innerProfile=[...commonProfile,[600,.2],[770,2.8],[900,2.8],[1090,.1],[1200,0],[SPEC.innerLap,0]];
+const splitY=profile(innerProfile,innerR);
+const outerProfile=[...commonProfile,[680,.5],[830,4],[outerR,splitY]].sort((a,b)=>a[0]-b[0]);
 export function altitude(kind,r){
  r=mod(r,SPEC[kind+'Lap']);
  return kind==='inner'?profile(innerProfile,r):r>=outerR?profile(innerProfile,r-(SPEC.outerLap-SPEC.innerLap)):profile(outerProfile,r);

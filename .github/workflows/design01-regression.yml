@@ -46,3 +46,14 @@ jobs:
           tests/nakayama-race-engine.test.mjs tests/nakayama-horse-number.test.mjs
           tests/nakayama-scenery.test.mjs tests/nakayama-tokyo-session.test.mjs
           tests/tokyo-mobile-camera-cut.test.mjs
+
+  validate-kyoto-turf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Validate Kyoto course and full-field races
+        run: node --test tests/kyoto-course.test.mjs tests/kyoto-race.test.mjs
