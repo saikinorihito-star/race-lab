@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="Race Lab">
 <link rel="manifest" href="./race-replay.webmanifest">
-<script src="./race-venue-navigation.js?v=9"></script>
+<script src="./race-venue-navigation.js?v=10"></script>
 <title>Race Lab</title>
 <meta name="race-lab-build" content="venues1">
 <style>
@@ -465,7 +465,7 @@ html.race-venue-shell body>:not(#raceVenueFrame){display:none!important}
 @media(max-height:700px){#watchMapLegend #watchVenuePicker{min-height:31px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.173.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.173.0/examples/jsm/"}}</script>
-<style>#raceSetupPanel{margin:10px 12px;padding:12px;border:1px solid #537c80;border-radius:11px;background:#142b36;color:#e1f5f2;display:grid;gap:10px;box-sizing:border-box}#raceSetupPanel label{display:grid;gap:4px;font-size:13px;min-width:0}#raceSetupPanel select,#raceSetupPanel input,#raceSetupPanel button{min-height:44px;box-sizing:border-box;max-width:100%}#raceSetupPanel select,#raceSetupPanel input{width:100%}#raceSetupPanel .setup-course,#raceSetupPanel .setup-horses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#raceSetupPanel .setup-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px}#raceSetupPanel p{margin:0;color:#d8eebb}#raceSetupPanel[hidden]{display:none!important}</style></head>
+<style>#raceSetupPanel{margin:10px 12px;padding:12px;border:1px solid #537c80;border-radius:11px;background:#142b36;color:#e1f5f2;display:grid;gap:10px;box-sizing:border-box}#raceSetupPanel label{display:grid;gap:4px;font-size:13px;min-width:0}#raceSetupPanel select,#raceSetupPanel input,#raceSetupPanel button{min-height:44px;box-sizing:border-box;max-width:100%}#raceSetupPanel select,#raceSetupPanel input{width:100%}#raceSetupPanel .setup-course,#raceSetupPanel .setup-horses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#raceSetupPanel .setup-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px}#raceSetupPanel p{margin:0;color:#d8eebb}#raceSetupPanel[hidden]{display:none!important}</style><style>#raceSetupPanel .setup-ability-button{min-height:38px;font-size:12px;background:#284e59;color:#e8f6f5;border:1px solid #63858a;border-radius:7px}#setupAbilityDialog{width:min(92vw,520px);max-width:calc(100% - 24px);max-height:85dvh;box-sizing:border-box;overflow:auto;padding:16px;border:1px solid #78949a;border-radius:12px;background:#142b36;color:#edf6f4}#setupAbilityDialog::backdrop{background:rgba(0,0,0,.68)}#setupAbilityDialog .setup-ability-head{display:flex;align-items:center;justify-content:space-between;gap:8px}#setupAbilityHeading{font-size:17px;margin:0;overflow-wrap:anywhere}#setupAbilityDialog .setup-ability-note{font-size:12px;line-height:1.6;margin:9px 0;color:#d5e2e2}#setupAbilityDialog .setup-ability-ratings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}#setupAbilityDialog label{display:grid;gap:4px;min-width:0}#setupAbilityDialog select,#setupAbilityDialog input,#setupAbilityDialog button{min-height:44px;font-size:16px;box-sizing:border-box}#setupAbilityDialog .setup-ability-save{width:100%;background:#b6ef55;color:#192b21;font-weight:800;border-radius:8px;margin-top:10px}</style></head>
 <body><script>if(navigator.standalone===true)document.documentElement.classList.add('ios-standalone');</script>
 <header>
 <h1>東京芝A｜コース地形・坂の再構築</h1>
@@ -895,7 +895,7 @@ import {planRaceBroadcast,officialOpeningFormationWide,leaderCameraAnchor,finish
 import {packMapCoordinates,clampTokyoVisualLane,packMapFrameKey} from './race-watch-pack-map.mjs?v=3';
 import {fetchChampionRun} from './race-champion-audio.mjs?v=2';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=8';
-import {mountRaceSetup} from './race-setup-wizard.mjs?v=2';
+import {mountRaceSetup} from './race-setup-wizard.mjs?v=3';
 import {createVisualFrameCache,freezeStaticLocalTransforms,setMixerTimeIfChanged,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull} from './race-render-efficiency.mjs?v=6';
 import {sceneryBuckets,finalizeSceneryBatch} from './race-scenery-batches.mjs?v=1';
 import {normalizeHorseAppearance,SIZE_FACTORS,prepareHeadZone,createAppearanceUniforms,applyAppearanceUniforms,APPEARANCE_FRAGMENT} from './horse-appearance.mjs?v=1';
@@ -6862,7 +6862,7 @@ if(isOfficialEighteenTest){
    !document.querySelector('#abilityStatus')?.textContent.startsWith('未保存')&&
    !document.querySelector('#appearanceStatus')?.textContent.startsWith('未保存')&&
    !document.querySelector('#libraryName')?.value.trim()&&
-   !document.querySelector('#racePresetName')?.value.trim();
+   !document.querySelector('#racePresetName')?.value.trim()&&!document.getElementById('setupAbilityDialog')?.open;
  }
  function applyRemoteHorseAppearance(changes){
   // Keep the race itself and all other local settings untouched.
@@ -7002,6 +7002,7 @@ if(isOfficialEighteenTest){
  mountRaceSetup(root,{venue:'tokyo',current:()=>({course:String(activeDistance),rail:'A',ids:horseIdentityBySlot.slice()}),
  canApply:()=>{if(playing||raceElapsed!==0||balanceAuditBusy||!registryIsCurrent()||document.querySelector('#abilityStatus')?.textContent.startsWith('未保存')||document.querySelector('#appearanceStatus')?.textContent.startsWith('未保存')||document.querySelector('#libraryName')?.value.trim())throw Error('発馬機へ戻り、編集中の馬を保存してください。');},
  apply:p=>{const old=horseIdentityBySlot.slice(),oldNames=officialRunnerNames.slice();horseIdentityBySlot.splice(0,18,...p.ids);officialRunnerNames.splice(0,18,...p.ids.map(id=>libraryHorse(id)?.name));if(!persistRunnerLineup()){horseIdentityBySlot.splice(0,18,...old);officialRunnerNames.splice(0,18,...oldNames);throw Error('出走馬の保存に失敗しました。');}document.querySelectorAll('#raceNameInputs input').forEach((x,i)=>x.value=officialRunnerNames[i]);refreshRunnerSelectors();refreshReserveAbilityOptions();raceSelector.value=p.course;selectRace();const title=document.getElementById('watchRaceName');title.dataset.setupName=p.name;title.textContent=p.name;title.title=p.name;},
+ afterAbilitySave:saved=>{registryReadToken=saved.raw;const h=libraryHorse(saved.id),updated=saved.data.horses.find(x=>x.id===saved.id);if(!h||!updated)throw Error('登録馬の再読込が必要です。');h.ability=updated.ability;horseAbilities[saved.id]=normalizeHorseAbility(updated.ability,saved.id);if(activePlan)initRaceHorses();document.querySelector('#abilityHorseSelect')?.dispatchEvent(new Event('change'));},
  navigate:target=>raceVenueNavigation.select(target),editHorses:()=>{const p=document.getElementById('horseLibraryPanel');p.open=true;p.scrollIntoView({block:'start',behavior:'smooth'});}});
 }
 }
