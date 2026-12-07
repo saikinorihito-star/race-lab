@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="Race Lab">
 <link rel="manifest" href="./race-replay.webmanifest">
-<script src="./race-venue-navigation.js?v=5"></script>
+<script src="./race-venue-navigation.js?v=6"></script>
 <title>Race Lab</title>
 <meta name="race-lab-build" content="venues1">
 <style>
@@ -883,7 +883,7 @@ html.race-venue-shell body>:not(#raceVenueFrame){display:none!important}
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {createRaceVisionSystem} from './turf-vision-race.mjs?v=7';
+import {createRaceVisionSystem} from './turf-vision-race.mjs?v=perf1';
 import {planVenueScenery,installVenueScenery} from './race-venue-scenery.mjs?v=1';
 import {addRaceDayStandDetail} from './race-stand-crowd.mjs?v=1';
 import {installDistantTown} from './race-distant-town.mjs?v=1';
@@ -895,7 +895,7 @@ import {planRaceBroadcast,officialOpeningFormationWide,leaderCameraAnchor,finish
 import {packMapCoordinates,clampTokyoVisualLane,packMapFrameKey} from './race-watch-pack-map.mjs?v=3';
 import {fetchChampionRun} from './race-champion-audio.mjs?v=2';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=8';
-import {setMixerTimeIfChanged,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull} from './race-render-efficiency.mjs?v=4';
+import {freezeStaticLocalTransforms,setMixerTimeIfChanged,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull} from './race-render-efficiency.mjs?v=5';
 import {sceneryBuckets,finalizeSceneryBatch} from './race-scenery-batches.mjs?v=1';
 import {normalizeHorseAppearance,SIZE_FACTORS,prepareHeadZone,createAppearanceUniforms,applyAppearanceUniforms,APPEARANCE_FRAGMENT} from './horse-appearance.mjs?v=1';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
@@ -6032,13 +6032,15 @@ function renderLiveRaceMonitor(time){
   const single=fieldMode.value==='single',competitive=fieldMode.value==='race18';
   const count=isOfficialPairTest?OFFICIAL_TEST_COUNT:FIELD_COUNT;
   const ready=single?!!runner?.visible:isOfficialPairTest?!!installedDesign01&&officialPair.length>=count:!isDesign01Review;
-  const horses=!ready?[]:single?[{number:1,name:'',distance:travel,finished:travel>=activePlan.distance,finishTime:travel/16.7}]:
+  let horses;
+  raceVision.update(time,camera,()=>{
+  horses=!ready?[]:single?[{number:1,name:'',distance:travel,finished:travel>=activePlan.distance,finishTime:travel/16.7}]:
    competitive?raceHorses.slice(0,count).map(h=>({...h,name:officialRunnerNames[h.idx]||'試験馬'+h.number})):
    Array.from({length:count},(_,i)=>({number:i+1,name:officialRunnerNames[i]||'試験馬'+(i+1),distance:travel,finished:travel>=activePlan.distance,finishTime:travel/16.7}));
   const elapsed=ready?(competitive&&!single?raceElapsed:travel/16.7):0;
   const phase=ready&&horses.length&&horses.every(h=>h.finished)?'finish':elapsed>0?'race':'before';
-  raceVision.update(time,camera,{ready,phase,playing:ready&&playing,elapsed,distance:activePlan.distance,
-   remaining:Math.max(0,activePlan.distance-travel),horses,fps:auto18ObservedFps||fps,single},feedCamera=>{
+  return {ready,phase,playing:ready&&playing,elapsed,distance:activePlan.distance,
+   remaining:Math.max(0,activePlan.distance-travel),horses,fps:auto18ObservedFps||fps,single};},feedCamera=>{
    const pool=horses.filter(h=>!h.finished);
    const byProgress=[...(pool.length?pool:horses)].sort((a,b)=>b.distance-a.distance||a.number-b.number);
    const leader=byProgress[0];if(!leader)return;
@@ -6568,7 +6570,7 @@ function updateRaceRain(time){
   ctx.stroke();
  }
 }
-let resumeFrameClock=false;
+let resumeFrameClock=false,staticTrackTransformsReady=false;
 document.addEventListener('visibilitychange',()=>{
  resumeFrameClock=true;
  if(document.hidden){
@@ -6579,6 +6581,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 function animate(time){
  requestAnimationFrame(animate);
+ if(!staticTrackTransformsReady){for(const root of [fullOuterRail,dirtRailGroup,goalBoard,raceForest])freezeStaticLocalTransforms(root);staticTrackTransformsReady=true;}
  // Browsers may still dispatch a few animation callbacks in a hidden tab.
  if(document.hidden){clock.getDelta();runnerRenderCull.reset();return;}
  if(resumeFrameClock){

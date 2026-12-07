@@ -20,8 +20,9 @@ function runMonitorMock(source,assert){
  const camera={position:new V(0,10,200),updateMatrixWorld(){},projectionMatrix:{},matrixWorldInverse:{}},aim=()=>{};
  const state={ready:true,phase:'race',playing:true,distance:2400,remaining:2000,elapsed:20,fps:60,horses:[{number:1,name:'A',distance:400}]};
  paints=0;draws=0;
- assert.equal(sys.update(100,camera,state,aim),false);assert.equal(draws,0);assert.equal(paints,0);
- inView=new Set([115]);assert.equal(sys.update(200,camera,state,aim),true);assert.equal(draws,1);assert.equal(paints,1);
+ let stateReads=0;const lazy=()=>{stateReads++;return state};
+ assert.equal(sys.update(100,camera,lazy,aim),false);assert.equal(stateReads,0);assert.equal(draws,0);assert.equal(paints,0);
+ inView=new Set([115]);assert.equal(sys.update(200,camera,lazy,aim),true);assert.equal(stateReads,1);assert.equal(draws,1);assert.equal(paints,1);
  inView.add(-115);state.elapsed=20.1;assert.equal(sys.update(210,camera,state,aim),true);assert.equal(draws,1);assert.equal(paints,2);
  assert.equal(sys.update(220,camera,state,aim),false);assert.equal(draws,1);assert.equal(paints,2);
  inView=new Set([115]);assert.equal(sys.update(500,camera,state,aim),true);assert.equal(draws,2);assert.equal(paints,3);

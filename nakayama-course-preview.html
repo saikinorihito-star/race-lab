@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="Race Lab">
 <link rel="manifest" href="./race-replay.webmanifest">
-<script src="./race-venue-navigation.js?v=5"></script>
+<script src="./race-venue-navigation.js?v=6"></script>
 <meta name="theme-color" content="#070b0c">
 <title>Race Lab</title>
 <style>
@@ -244,13 +244,13 @@ import {planRaceBroadcast,leaderCameraAnchor,finishCameraActive,finishCameraPose
 import {packMapCoordinates,packMapFrameKey} from './race-watch-pack-map.mjs?v=3';
 import {fetchChampionRun,CHAMPION_NAME} from './race-champion-audio.mjs?v=2';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=8';
-import {setMixerTimeIfChanged,frameDeltaAfterVisibility,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull,captureRunnerVisualState,interpolateRunnerVisualState} from './race-render-efficiency.mjs?v=4';
+import {freezeStaticLocalTransforms,setMixerTimeIfChanged,frameDeltaAfterVisibility,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull,captureRunnerVisualState,interpolateRunnerVisualState} from './race-render-efficiency.mjs?v=5';
 import {readTokyoSettings,readTokyoEntrants,nextRaceSeed,loadNakayamaLineup,saveNakayamaLineup,swapLineupRunner} from './nakayama-tokyo-session.mjs?v=4';
 import {readRegistry,updateRegistry} from './race-horse-registry.mjs?v=1';
 import {normalizeHorseAbility,defaultHorseAbility,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS} from './race-runner-profile.mjs?v=1';
 import {passAuditText} from './race-pass-audit.mjs?v=1';
 import * as nakayamaEngine from './nakayama-race-engine.mjs?v=24';
-import {createRaceVisionSystem} from './turf-vision-race.mjs?v=8';
+import {createRaceVisionSystem} from './turf-vision-race.mjs?v=perf1';
 import * as nakayamaScenery from './nakayama-scenery.mjs?v=3';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
 import {createRaceGate,stallCenter,measureGateHorseBounds} from './jss50-race-gate.mjs?v=6';
@@ -359,6 +359,7 @@ function ensureScenery(){
  if(scenery&&sceneryRelief===relief)return;
  scenery?.dispose();
  scenery=createVenueScenery(THREE,{scene,groundAt:sceneryGroundAt,relief});
+ freezeStaticLocalTransforms(scenery.root);
  sceneryRelief=relief;
 }
 const raceVision=createRaceVisionSystem(THREE,{scene,renderer,venue,mobile:mobileRaceDevice,economical:true});
@@ -766,6 +767,7 @@ function rebuild(){
  const measured=measureRoute(route,lane);$('laneLength').textContent=measured.horizontal.toFixed(1)+'m';$('laneExtra').textContent=(measured.extra>=.05?'+':'')+(Math.abs(measured.extra)<.05?0:measured.extra).toFixed(1)+'m';$('ascent').textContent=measured.ascent.toFixed(2)+'m';
  $('landmarks').textContent='芝'+railChoice+'｜内1周 '+spec.innerLap.toFixed(1)+'m・外1周 '+spec.outerLap.toFixed(1)+'m｜'+courseLandmarks(route.key??route.distance,railChoice).map(m=>m.name+'：発走後 '+m.distance.toFixed(1)+'m（'+m.source+'）').join(' / ');
  for(const d of [200,400,600]){const p=routeAt(route,route.distance-d);label(String(d),p,'#3c584a')}
+ freezeStaticLocalTransforms(course);freezeStaticLocalTransforms(marks);
 
 }
 let broadcastTarget=null,broadcastShotId='',broadcastCaption='',returnToBroadcastAt=null;
@@ -1001,7 +1003,7 @@ function animate(t){
  }
  frameRunnerVisual=multiRace&&playing?interpolateRunnerVisualState(multiRace.horses,previousRunnerVisual,multiAccumulator/RACE_TICK):null;
  if(playing&&returnToBroadcastAt!==null&&elapsed>=returnToBroadcastAt)setView('broadcast');
- updateHorse(dt);
+ const frameFocus=updateHorse(dt);
  // Map positions are sampled in the same RAF as the model, independently of roster updates.
  const paintOverlay=t-lastWatchOverlayPaint>=raceOverlayInterval(mobileRaceDevice);
  if(paintOverlay){lastWatchOverlayPaint=t;if(run)watchOverview(watchHorses());}
@@ -1009,9 +1011,9 @@ function animate(t){
  if(orbit.enabled)orbit.update();
  runnerRenderCull.begin(camera,multiRace&&modelReady?multiModels:[]);
  if(run){
-  const p=focusState(),finished=multiRace?multiRace.finished:elapsed>=run.duration;
-  raceVision.update(t,camera,{ready:modelReady,single:!multiRace,phase:finished?'finish':elapsed>0?'race':'before',playing,elapsed,distance:route.distance,remaining:route.distance-(multiRace?multiLeadDistance():p.d),
-   horses:modelReady?(multiRace?multiRace.horses.map(h=>({number:h.number,name:h.name,distance:h.distance,finished:h.finished,finishTime:h.finishTime})): [{number:1,name:'走行テスト',distance:p.d,finished,finishTime:run.duration}]):[],fps:dt>0?1/dt:0},feedCamera=>{
+  const p=frameFocus??focusState(),finished=multiRace?multiRace.finished:elapsed>=run.duration;
+  raceVision.update(t,camera,()=>({ready:modelReady,single:!multiRace,phase:finished?'finish':elapsed>0?'race':'before',playing,elapsed,distance:route.distance,remaining:route.distance-(multiRace?multiLeadDistance():p.d),
+   horses:modelReady?(multiRace?multiRace.horses.map(h=>({number:h.number,name:h.name,distance:h.distance,finished:h.finished,finishTime:h.finishTime})): [{number:1,name:'走行テスト',distance:p.d,finished,finishTime:run.duration}]):[],fps:dt>0?1/dt:0}),feedCamera=>{
    const focus=new THREE.Vector3(p.x,p.y*relief+1.4,p.z);
    feedCamera.position.copy(focus).addScaledVector(new THREE.Vector3(p.tz,0,-p.tx),12).addScaledVector(new THREE.Vector3(p.tx,0,p.tz),5).add(new THREE.Vector3(0,2.8,0));
    feedCamera.lookAt(focus);

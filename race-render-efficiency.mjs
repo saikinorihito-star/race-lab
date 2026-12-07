@@ -11,7 +11,7 @@ export function frameDeltaAfterVisibility(previous,current,limit,reset=false){
 }
 
 // Stable drawing-buffer budget; never resize it dynamically during playback.
-export function raceDefaultDpr(venue,mobile){return venue==='tokyo'?(mobile?1.65:2.0):(mobile?1.4:1.7);}
+export function raceDefaultDpr(venue,mobile){return venue==='tokyo'?(mobile?1.35:1.65):(mobile?1.20:1.45);}
 export function raceOverlayInterval(mobile){return mobile?33:16;}
 
 // Root-centered conservative sphere: generous allowance for animated legs,
@@ -74,4 +74,13 @@ export function captureRunnerVisualState(horses){return horses.map(h=>Object.fro
 export function interpolateRunnerVisualState(horses,previous,alpha){
  const u=Math.max(0,Math.min(1,alpha));
  return horses.map((h,i)=>{const p=previous?.[i];if(!p||u===1)return h;const v={...h};for(const k of visualKeys){const end=h[k]??0;v[k]=p[k]+(end-p[k])*u;}return v;});
+}
+
+// Immutable local transforms only. Visibility and instanced matrices may still change.
+// Keep world-matrix propagation enabled; never call on animated horse/gate hierarchies.
+export function freezeStaticLocalTransforms(root){
+ if(!root)return 0;
+ let count=0;
+ root.traverse(node=>{if(node.matrixAutoUpdate!==false){node.updateMatrix();node.matrixAutoUpdate=false;count++;}});
+ return count;
 }

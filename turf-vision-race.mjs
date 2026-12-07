@@ -126,6 +126,8 @@ export function createRaceVisionSystem(THREE,{scene,renderer,venue,mobile=false,
  function update(time,camera,state,aim,prepareFeed){
   const inView=visible(camera);
   if(!inView.length){lastVisible=false;return false}
+  // Lazily sample race state only when a board can actually be seen.
+  if(typeof state==='function')state=state();
   // Reuse the same frame for a newly visible board without an extra render.
   if(lastVisible&&state.playing&&time-lastPaint<(economical?economicalMonitorInterval(state.fps,mobile):monitorInterval(state.fps,mobile))&&lastFrame&&state.ready===lastFrame.state.ready&&state.phase===lastFrame.state.phase)return paintVisible(inView,lastFrame);
   const rank=monitorRank(state.horses||[]),key=JSON.stringify([state.distance,state.phase,monitorTime(state.elapsed),state.ready,state.remaining,state.single,rank.map(h=>[h.number,h.name||''])]);
