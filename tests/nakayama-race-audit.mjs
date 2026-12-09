@@ -1,7 +1,11 @@
 // Headless race integration audit; not a mesh collision or JRA calibration.
 import {createNakayamaRace,TICK} from '../nakayama-race-engine.mjs';
-export function auditNakayamaRace(options,createRace=createNakayamaRace){
+export function auditNakayamaRace(options,createRace=createNakayamaRace,onContact){
  const race=createRace(options);let ticks=0,body=0,worldBody=0,railBad=0,low=0,stop=0,nonfinite=0,back=0,delay=0,sideBad=0,minInner=Infinity,minOuter=Infinity,minSpeed=Infinity,minWorld=Infinity;
+ const contact=(kind,a,b,dx,dy,width,ratio)=>onContact?.({
+  kind,tick:ticks,elapsed:race.elapsed,ratio,dx,dy,width,
+  horses:[a,b].map(h=>({number:h.idx+1,distance:h.distance,lane:h.lane,speed:h.speed,sideSpeed:h.sideSpeed??0}))
+ });
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
  while(!race.finished&&ticks++<32000){
   const old=race.horses.map(h=>[h.distance,h.lane,race.position(h).width]);race.step();
@@ -22,11 +26,15 @@ export function auditNakayamaRace(options,createRace=createNakayamaRace){
    if(Math.min(a.distance,b.distance)<30)continue;
    const yaw=h=>Math.sin(Math.atan(clamp((h.sideSpeed||0)/Math.max(.5,h.speed),-.3,.3)));
    const width=1.15+1.6*(Math.abs(yaw(a))+Math.abs(yaw(b)));
-   if(dx<3.6&&Math.hypot(dx/3.2,dy/width)<1)body++;
+   if(dx<3.6){
+    const ratio=Math.hypot(dx/3.2,dy/width);
+    if(ratio<1){body++;contact('body',a,b,dx,dy,width,ratio);}
+   }
    if(ticks%6===0){
     const p=positions[a.idx],q=positions[b.idx],x=q.x-p.x,z=q.z-p.z,world=Math.hypot(x,z);
     minWorld=Math.min(minWorld,world);
-    if(Math.hypot((x*p.tx+z*p.tz)/3.2,(x*p.tz-z*p.tx)/width)<1)worldBody++;
+    const along=x*p.tx+z*p.tz,across=x*p.tz-z*p.tx,ratio=Math.hypot(along/3.2,across/width);
+    if(ratio<1){worldBody++;contact('worldBody',a,b,along,across,width,ratio);}
    }
   }
  }

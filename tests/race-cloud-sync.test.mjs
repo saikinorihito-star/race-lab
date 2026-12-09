@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {runInNewContext} from 'node:vm';
 import {stable,validPayload,canAutoReceiveInitial,syncDecision,validRacePreset,validRaceArchive,makeRacePreset,saveRacePreset,restoreRacePreset,RACE_ARCHIVE_LIMIT} from '../race-cloud-sync.mjs';
 const sample=()=>({version:1,library:{version:1,nextId:18,lineup:Array.from({length:18},(_,i)=>i),horses:Array.from({length:18},(_,id)=>({id,name:'馬'+id,ability:{speed:5}}))},settings:{distance:2400,weather:'sunny'}});
 test('payload validates, and duplicate identities, bad lineup, bad names and oversize library are rejected',()=>{
@@ -24,16 +26,45 @@ test('only one-sided edits sync automatically; conflicting edits never overwrite
  assert.equal(syncDecision(b,'A',local,{revision:2,payload:local}),'ack');
 });
 test('server JSONB key reordering does not create a change',()=>assert.equal(stable({b:1,a:{y:2,x:3}}),stable({a:{x:3,y:2},b:1})));
-test('existing UI integration parses, has gate protection and backs up before receiving',()=>{
- const html=readFileSync(new URL('../tokyo-turf-a-elevation-rebuild.html',import.meta.url),'utf8');
+const tokyoHtml=readFileSync(new URL('../tokyo-turf-a-elevation-rebuild.html',import.meta.url),'utf8');
+const tokyoModule=tokyoHtml.match(/<script\s+type="module">([\s\S]*?)<\/script>/)?.[1];
+function cloudIntegration(){
+ assert.ok(tokyoModule,'Tokyo inline module must exist');
+ const marker=tokyoModule.indexOf('// Optional cloud sync');
+ assert.notEqual(marker,-1,'Cloud integration must exist in the module');
+ return tokyoModule.slice(marker);
+}
+test('Tokyo inline module parses as browser ESM, including cloud and setup',()=>{
+ cloudIntegration();
+ const checked=spawnSync(process.execPath,['--input-type=module','--check'],{input:tokyoModule,encoding:'utf8'});
+ assert.ifError(checked.error);
+ assert.equal(checked.status,0,checked.stderr);
+});
+test('existing UI integration has gate protection and backs up before receiving',()=>{
  const source=readFileSync(new URL('../race-cloud-sync.mjs',import.meta.url),'utf8');
- const integration=html.slice(html.indexOf('// Optional cloud sync'),html.lastIndexOf('</script>'));
- assert.doesNotThrow(()=>new Function(integration));
+ const integration=cloudIntegration();
  assert.match(integration,/!playing&&raceElapsed===0&&!balanceAuditBusy/);
  assert.match(integration,/localStorage.setItem\(RUNNER_LIBRARY_KEY/);
  assert.match(source,/localStorage.setItem\(BACKUP/);
  assert.match(source,/\.eq\('revision',remote.revision\)/);
  assert.doesNotMatch(source,/sb_secret_|service_role/);
+});
+test('Tokyo cloud receive blocks running races, unsaved edits and an open ability dialog',()=>{
+ const source=cloudIntegration();
+ const begin=source.indexOf('function safeCloudReceive(){');
+ const end=source.indexOf('function applyRemoteHorseAppearance',begin);
+ assert.ok(begin>=0&&end>begin,'Tokyo receive guard must exist');
+ const guard=source.slice(begin,end)+'\nsafeCloudReceive()';
+ const canReceive=({playing=false,raceElapsed=0,balanceAuditBusy=false,current=true,focus=false,selector='',node,open=false}={})=>runInNewContext(guard,{
+  registryIsCurrent:()=>current,playing,raceElapsed,balanceAuditBusy,
+  document:{activeElement:{matches:()=>focus},querySelector:id=>id===selector?node:null,getElementById:()=>({open})}
+ });
+ assert.equal(canReceive(),true);
+ for(const state of [{playing:true},{raceElapsed:1},{balanceAuditBusy:true},{current:false},{focus:true},{open:true},
+  {selector:'#abilityStatus',node:{textContent:'未保存'}},{selector:'#appearanceStatus',node:{textContent:'未保存'}},
+  {selector:'#libraryName',node:{value:'編集中'}},{selector:'#racePresetName',node:{value:'入力中'}}]){
+  assert.equal(canReceive(state),false,JSON.stringify(state));
+ }
 });
 
 const raceAbility=(speed=5)=>({speed,stamina:5,acceleration:5,course:5,distance:5,composure:5,traffic:5,going:5,hill:5,start:5,role:'先行',preferredDistance:2400});
@@ -91,9 +122,7 @@ test('30 races fit the existing cloud payload limit even with 100 registered hor
  assert.ok(Buffer.byteLength(JSON.stringify(p),'utf8')<=230000);
 });
 test('race archive is transmitted, persisted, and guarded on recall',()=>{
- const html=readFileSync(new URL('../tokyo-turf-a-elevation-rebuild.html',import.meta.url),'utf8');
- const code=html.slice(html.indexOf('// Optional cloud sync'),html.lastIndexOf('</script>'));
- assert.doesNotThrow(()=>new Function(code));
+ const code=cloudIntegration();
  assert.match(code,/raceArchive\?\{raceArchive\}/);
  assert.match(code,/localStorage.setItem\(RACE_PRESET_BACKUP/);
  assert.match(code,/api.restoreRacePreset/);

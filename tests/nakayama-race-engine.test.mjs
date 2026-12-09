@@ -114,3 +114,20 @@ for(const rail of ['A','B','C'])test('official full gate for every '+rail+' rout
 for(const [rail,distance,count] of [['A',1800,16],['B',2000,18],['B',2200,18],['B',2600,13],['C',2000,18],['C',2200,18],['C',3200,14]])test('full gate stress '+rail+' '+distance,()=>{
  for(const seed of [47,1,83,731]){const opt={...auditOptions(rail,distance,seed),count};if(seed===731)Object.assign(opt,{pace:'high',going:'heavy',ratings:Array.from({length:count},(_,i)=>({preferredDistance:distance,speed:1+i%10,stamina:10-i%10,startRisk:1+(i*3)%10,traffic:1+(i*7)%10,role:['逃げ','先行','中団','差し','追込'][i%5]}))});const x=auditNakayamaRace(opt);assert.ok(x.finished);assert.equal(x.done,count);for(const k of ['body','worldBody','railBad','low','stop','nonfinite','back','delay','sideBad'])assert.equal(x[k],0,rail+' '+distance+' '+seed+' '+k);}
 });
+
+test('contact reporting preserves audit totals and locates the offending pair',()=>{
+ const create=()=>({
+  count:2,finished:false,elapsed:0,
+  horses:[{idx:0,distance:41,lane:0,speed:10,energy:1},{idx:1,distance:40,lane:0,speed:10,energy:1}],
+  position(h){return {x:h.distance,y:0,z:h.lane,width:20,tx:1,tz:0};},
+  step(){this.elapsed++;for(const h of this.horses)h.distance++;if(this.elapsed===7){this.finished=true;for(const h of this.horses)h.finished=true;}}
+ });
+ const options={rail:'B',distance:3600,seed:47};
+ const events=[],traced=auditNakayamaRace(options,create,event=>events.push(event));
+ assert.deepEqual(traced,auditNakayamaRace(options,create));
+ assert.equal(traced.body,6);
+ assert.equal(traced.worldBody,1);
+ assert.deepEqual(events.find(x=>x.kind==='worldBody').horses.map(h=>h.number),[1,2]);
+ assert.equal(events.find(x=>x.kind==='worldBody').tick,6);
+ assert.equal(events[0].ratio,1/3.2);
+});
