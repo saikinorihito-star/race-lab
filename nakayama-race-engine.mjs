@@ -4,7 +4,7 @@
 // Positive lateral lane always means toward the inner rail, on either turn.
 import {makeRoute,routeAt,at,widthAt,curvatureAt,railSpec,DISTANCES,SPEC} from './nakayama-course.mjs?v=7';
 import {summarizePassAudit} from './race-pass-audit.mjs?v=1';
-import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=11';
+import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=12';
 import {EIGHTEEN_PACE_PROFILES,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS,baseForRegisteredHorse,defaultHorseAbility,normalizeHorseAbility,makeRaceFlow,nextRaceSeed,validFlowSeed,flowHash,startRiskProbability,sampleStartDelay,runnerFlow,effectiveHorseProfile} from './race-runner-profile.mjs?v=1';
 const NAKAYAMA_GEOMETRY={makeRoute,routeAt,at,widthAt};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -140,7 +140,7 @@ function cornerPathFactor(distance,lane){
  return THREE.MathUtils.clamp(
   1+data.kappa*(data.referenceLane-lane)*afterGate,.80,1.30);
 }
-function eighteenHorseSafeStep(h,snapshot,dt,targetSpeed){return sharedSafeStep(h,snapshot,dt,targetSpeed,{THREE,activePlan,fieldCenterAt,fourHorseInnerLane,cornerPacePenalty,cornerPathFactor,cornerDataAt,EIGHTEEN_PACE_PROFILES,balanceWeights,raceFlowAtStart,FOUR_INWARD_RATE,FOUR_MAX_LATERAL_PER_FORWARD,EIGHTEEN_SPACING_FROM,EIGHTEEN_MIN_ROLL_BASE,launchAssist,passDiagnostics,finalStraightLength:route.straight??SPEC.straight});}
+function eighteenHorseSafeStep(h,snapshot,dt,targetSpeed){return sharedSafeStep(h,snapshot,dt,targetSpeed,{THREE,activePlan,fieldCenterAt,fourHorseInnerLane,cornerPacePenalty,cornerPathFactor,cornerDataAt,EIGHTEEN_PACE_PROFILES,balanceWeights,raceFlowAtStart,FOUR_INWARD_RATE,FOUR_MAX_LATERAL_PER_FORWARD,EIGHTEEN_SPACING_FROM,EIGHTEEN_MIN_ROLL_BASE,launchAssist,anticipateOutsideMerge:!adapter,passDiagnostics,finalStraightLength:route.straight??SPEC.straight});}
 function stepOfficialPair(tick){return sharedRaceTick(tick,{THREE,activePlan,raceFinished,OFFICIAL_TEST_COUNT,raceHorses,isOfficialEighteenTest,isOfficialMultiTest,isOfficialEightTest,raceFlowAtStart,raceGoingAtStart,GOING_SEVERITY,DISPLAY_RELIEF,EIGHTEEN_PACE_PROFILES,balanceWeights,fieldCenterAt,cornerPathFactor,cornerDataAt,fourHorseInnerLane,PAIR_LANE_SPACING,eighteenHorseSafeStep,captureRaceAnalysis,raceElapsed,setElapsed:value=>{raceElapsed=value},postFinishWidthCorrection:true});}
 
 

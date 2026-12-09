@@ -29,6 +29,15 @@ for(const rail of ['A','B','C'])test('all ten '+rail+' routes pass the mixed-rat
   for(const k of ['body','worldBody','railBad','low','stop','nonfinite','back','delay','sideBad'])assert.equal(x[k],0,rail+' '+distance+' '+k);
  }
 });
+test('Nakayama B3600 outside pass leaves room for a merging third runner',()=>{
+ const x=auditNakayamaRace({...auditOptions('B',3600,47),count:18});
+ assert.equal(x.done,18);
+ assert.equal(x.body,0,'route-coordinate body envelope');
+ assert.equal(x.worldBody,0,'sampled world-coordinate body envelope');
+ assert.equal(x.low,0,'avoid the abrupt drop below 8 m/s beyond the opening stalls');
+ assert.equal(x.stop,0);
+ assert.equal(x.sideBad,0,'stay within the existing steering budget');
+});
 test('fixed seed reproduces the same 60Hz state and the preview retains the original model',()=>{
  const a=createNakayamaRace(auditOptions('A',2500,47)),b=createNakayamaRace(auditOptions('A',2500,47));
  for(let i=0;i<1200;i++){a.step();b.step()}assert.deepEqual(a.horses,b.horses);

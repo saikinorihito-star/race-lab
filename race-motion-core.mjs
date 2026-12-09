@@ -12,7 +12,7 @@ export function passingOuterLimit(activePlan,fieldCenterAt,distance,width){
  return width/2-futureWidth+2.0;
 }
 export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
- const {THREE,activePlan,fieldCenterAt,fourHorseInnerLane,cornerPacePenalty,cornerPathFactor,cornerDataAt,EIGHTEEN_PACE_PROFILES,balanceWeights,raceFlowAtStart,launchAssist=false,finalStraightLength=310,FOUR_INWARD_RATE,FOUR_MAX_LATERAL_PER_FORWARD,EIGHTEEN_SPACING_FROM,EIGHTEEN_MIN_ROLL_BASE}=context;
+ const {THREE,activePlan,fieldCenterAt,fourHorseInnerLane,cornerPacePenalty,cornerPathFactor,cornerDataAt,EIGHTEEN_PACE_PROFILES,balanceWeights,raceFlowAtStart,launchAssist=false,anticipateOutsideMerge=false,finalStraightLength=310,FOUR_INWARD_RATE,FOUR_MAX_LATERAL_PER_FORWARD,EIGHTEEN_SPACING_FROM,EIGHTEEN_MIN_ROLL_BASE}=context;
  const finalStraight=activePlan.distance-h.distance<=finalStraightLength;
  // Snapshot widths are sampled once per tick, rather than for every runner.
  // Standalone callers without the enriched snapshot retain exact lookup behavior.
@@ -319,6 +319,18 @@ export function sharedSafeStep(h,snapshot,dt,targetSpeed,context){
   const length=1.10+envelope*(3.20-1.10);
   const breadth=1.10+envelope*(.05+1.60*(Math.abs(Math.sin(ownYaw))+Math.abs(Math.sin(otherYaw))));
   const sideRequired=x=>Math.hypot(longitudinal/length,x/breadth)<1;
+  // During an outside pass, yield the lateral move early if a different
+  // runner is coming inward from that side. Holding the current lane buys
+  // time without a late, abrupt loss of forward speed for either runner.
+  const mergeLookahead=.10;
+  if(anticipateOutsideMerge&&envelope===1&&passTarget&&passing&&lane<railHoldingLane-.001&&other.idx!==passTarget.idx&&otherLane<railHoldingLane&&other.sideSpeed>.6){
+   const projectedAlong=longitudinal+(speed-other.speed)*mergeLookahead;
+   const projectedSide=side-other.sideSpeed*mergeLookahead;
+   if(Math.hypot(projectedAlong/length,Math.max(0,projectedSide)/breadth)<1){
+    lane=railHoldingLane;
+    side=lane-otherLane;
+   }
+  }
   if(!sideRequired(side))continue;
   const originalSide=railHoldingLane-otherLane;
   if(Math.abs(originalSide)>Math.abs(side)+.001){

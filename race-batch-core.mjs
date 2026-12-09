@@ -1,7 +1,7 @@
 // Independent analysis sessions. Never mutate the live race or saved registry.
 import {createKyotoRace} from './kyoto-race-engine.mjs?v=2';
 import {createHanshinRace} from './hanshin-race-engine.mjs?v=1';
-import {createNakayamaRace} from './nakayama-race-engine.mjs?v=23';
+import {createNakayamaRace} from './nakayama-race-engine.mjs?v=25';
 import {sharedSafeStep,sharedRaceTick} from './race-motion-core.mjs?v=11';
 import {EIGHTEEN_PACE_PROFILES,effectiveHorseProfile,makeRaceFlow,sampleStartDelay,runnerFlow,validFlowSeed} from './race-runner-profile.mjs?v=1';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;

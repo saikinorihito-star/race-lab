@@ -1,4 +1,4 @@
-import {batchSeed,createBatchTotals,addBatchResult,summarizeBatch,runBatchRace} from './race-batch-core.mjs?v=kyoto2';
+import {batchSeed,createBatchTotals,addBatchResult,summarizeBatch,runBatchRace} from './race-batch-core.mjs?v=merge1';
 self.onmessage=({data})=>{
  let totals=null;
  try{
