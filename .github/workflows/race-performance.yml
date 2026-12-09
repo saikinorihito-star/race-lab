@@ -1,0 +1,39 @@
+name: Race Lab performance comparison
+
+on:
+  pull_request:
+    paths:
+      - '**.mjs'
+      - '.github/workflows/race-performance.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  paired-simulation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Test metrics
+        run: node --test tests/race-perf-metrics.test.mjs tests/race-browser-perf.test.mjs
+      - name: Compare PR merge candidate with its base on the same runner
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/race-base" "$BASE_SHA"
+          node scripts/race-perf.mjs "$RUNNER_TEMP/race-base" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/race-perf"
+          cat "$RUNNER_TEMP/race-perf/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the timing report and raw samples
+        uses: actions/upload-artifact@v4
+        with:
+          name: race-perf
+          path: ${{ runner.temp }}/race-perf
+          if-no-files-found: error
+          retention-days: 14
