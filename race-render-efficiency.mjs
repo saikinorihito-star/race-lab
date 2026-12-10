@@ -89,6 +89,39 @@ export function freezeStaticLocalTransforms(root){
  return count;
 }
 
+// Opt in only for fixed scenery. The renderer still walks this subtree for
+// visibility and draw submission, but skips rebuilding unchanged world matrices.
+// Call again after rebuilding geometry. For deliberate edits to frozen local
+// transforms, also commit the affected local matrix with node.updateMatrix().
+const fixedWorldRoots=new WeakMap();
+export function cacheStaticWorldTransforms(root){
+ if(!root)return 0;
+ const count=freezeStaticLocalTransforms(root);
+ let state=fixedWorldRoots.get(root);
+ if(!state){
+  const original=root.updateMatrixWorld;
+  state={parent:null,matrix:null,dirty:true};
+  fixedWorldRoots.set(root,state);
+  root.updateMatrixWorld=function(){
+   const parent=this.parent;
+   if(!state.dirty&&!this.matrixWorldNeedsUpdate&&parent===state.parent&&
+     (!parent||state.matrix.equals(parent.matrixWorld)))return;
+   original.call(this,true);
+   state.parent=parent;
+   if(parent){
+    if(state.matrix)state.matrix.copy(parent.matrixWorld);
+    else state.matrix=parent.matrixWorld.clone();
+   }
+   state.dirty=false;
+  };
+ }
+ // Prime from the current parent (not a stale matrix from the previous route).
+ root.parent?.updateWorldMatrix(true,false);
+ state.dirty=true;
+ root.updateMatrixWorld();
+ return count;
+}
+
 // Cache pure visual samples only within a single synchronous render frame.
 // Outside a frame (seek/reset/UI input) always compute fresh. Never cache physics.
 export function createVisualFrameCache(sample){

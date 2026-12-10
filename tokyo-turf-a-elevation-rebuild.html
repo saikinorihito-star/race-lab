@@ -897,11 +897,11 @@ import {packMapCoordinates,clampTokyoVisualLane,packMapFrameKey} from './race-wa
 import {fetchChampionRun} from './race-champion-audio.mjs?v=2';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=8';
 import {mountRaceSetup} from './race-setup-wizard.mjs?v=4';
-import {createVisualFrameCache,freezeStaticLocalTransforms,setMixerTimeIfChanged,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull} from './race-render-efficiency.mjs?v=6';
+import {createVisualFrameCache,cacheStaticWorldTransforms,setMixerTimeIfChanged,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull} from './race-render-efficiency.mjs?v=7';
 import {sceneryBuckets,finalizeSceneryBatch} from './race-scenery-batches.mjs?v=1';
 import {normalizeHorseAppearance,SIZE_FACTORS,prepareHeadZone,createAppearanceUniforms,applyAppearanceUniforms,APPEARANCE_FRAGMENT} from './horse-appearance.mjs?v=1';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
-import {createRaceGate,measureGateHorseBounds} from './jss50-race-gate.mjs?v=3';
+import {createRaceGate,measureGateHorseBounds} from './jss50-race-gate.mjs?v=4';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 if(!raceVenueNavigation.shell){
 
@@ -6455,7 +6455,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 function animate(time){
  requestAnimationFrame(animate);
- if(!staticTrackTransformsReady){for(const root of [fullOuterRail,dirtRailGroup,goalBoard,raceForest])freezeStaticLocalTransforms(root);staticTrackTransformsReady=true;}
+ if(!staticTrackTransformsReady){for(const root of [fullOuterRail,dirtRailGroup,goalBoard,raceForest,...stadiumGroups.map(item=>item.group)])cacheStaticWorldTransforms(root);staticTrackTransformsReady=true;}
  // Browsers may still dispatch a few animation callbacks in a hidden tab.
  if(document.hidden){clock.getDelta();runnerRenderCull.reset();return;}
  if(resumeFrameClock){
