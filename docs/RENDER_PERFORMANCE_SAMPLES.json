@@ -1,0 +1,426 @@
+[
+  {
+    "venue": "tokyo",
+    "field": 18,
+    "idle": {
+      "visits": 1738,
+      "objects": 2145,
+      "identicalWorldTransforms": true,
+      "timings": [
+        {
+          "withoutCache": 0.6313333333334109,
+          "withCache": 0.5209999999997672
+        },
+        {
+          "withoutCache": 0.5856666666665115,
+          "withCache": 0.48866666666658903
+        },
+        {
+          "withoutCache": 0.40300000000007763,
+          "withCache": 0.3160000000001552
+        },
+        {
+          "withoutCache": 0.5283333333333333,
+          "withCache": 0.3209999999997672
+        },
+        {
+          "withoutCache": 0.7136666666665891,
+          "withCache": 0.485
+        },
+        {
+          "withoutCache": 0.5590000000002329,
+          "withCache": 0.4553333333332557
+        },
+        {
+          "withoutCache": 0.3519999999999224,
+          "withCache": 0.3269999999999224
+        },
+        {
+          "withoutCache": 0.518666666666589,
+          "withCache": 0.3356666666668995
+        },
+        {
+          "withoutCache": 0.4296666666667443,
+          "withCache": 0.34566666666651147
+        },
+        {
+          "withoutCache": 0.3803333333336438,
+          "withCache": 0.3189999999998448
+        },
+        {
+          "withoutCache": 0.4096666666663562,
+          "withCache": 0.5053333333332557
+        }
+      ]
+    },
+    "moving": {
+      "visits": 1738,
+      "objects": 2145,
+      "identicalWorldTransforms": true,
+      "timings": [
+        {
+          "withoutCache": 0.3606666666668995,
+          "withCache": 0.2896666666663562
+        },
+        {
+          "withoutCache": 0.34100000000015523,
+          "withCache": 0.29233333333356615
+        },
+        {
+          "withoutCache": 0.35833333333333334,
+          "withCache": 0.28833333333333333
+        },
+        {
+          "withoutCache": 0.3403333333332557,
+          "withCache": 0.2906666666665114
+        },
+        {
+          "withoutCache": 0.41433333333348854,
+          "withCache": 0.28566666666651147
+        },
+        {
+          "withoutCache": 0.3576666666664338,
+          "withCache": 0.33900000000023284
+        },
+        {
+          "withoutCache": 0.4076666666668219,
+          "withCache": 0.295
+        },
+        {
+          "withoutCache": 0.3806666666668995,
+          "withCache": 0.4443333333331005
+        },
+        {
+          "withoutCache": 0.4533333333333333,
+          "withCache": 0.3883333333333333
+        },
+        {
+          "withoutCache": 0.3726666666668219,
+          "withCache": 0.4776666666668219
+        },
+        {
+          "withoutCache": 0.35399999999984477,
+          "withCache": 0.30633333333341095
+        }
+      ]
+    }
+  },
+  {
+    "venue": "nakayama",
+    "field": 16,
+    "idle": {
+      "visits": 1091,
+      "objects": 1271,
+      "identicalWorldTransforms": true,
+      "timings": [
+        {
+          "withoutCache": 0.3069999999999224,
+          "withCache": 0.2469999999999224
+        },
+        {
+          "withoutCache": 0.3543333333331005,
+          "withCache": 0.2630000000000776
+        },
+        {
+          "withoutCache": 0.3820000000003104,
+          "withCache": 0.2173333333331781
+        },
+        {
+          "withoutCache": 0.3173333333331781,
+          "withCache": 0.29
+        },
+        {
+          "withoutCache": 0.24200000000031044,
+          "withCache": 0.17833333333333334
+        },
+        {
+          "withoutCache": 0.23166666666666666,
+          "withCache": 0.1819999999999224
+        },
+        {
+          "withoutCache": 0.2189999999998448,
+          "withCache": 0.23466666666674427
+        },
+        {
+          "withoutCache": 0.20766666666682188,
+          "withCache": 0.21133333333341095
+        },
+        {
+          "withoutCache": 0.2493333333331005,
+          "withCache": 0.1936666666669771
+        },
+        {
+          "withoutCache": 0.29833333333333334,
+          "withCache": 0.1793333333331005
+        },
+        {
+          "withoutCache": 0.3283333333333333,
+          "withCache": 0.22833333333333333
+        }
+      ]
+    },
+    "moving": {
+      "visits": 1091,
+      "objects": 1271,
+      "identicalWorldTransforms": true,
+      "timings": [
+        {
+          "withoutCache": 0.3219999999999224,
+          "withCache": 0.34899999999984477
+        },
+        {
+          "withoutCache": 0.3380000000000776,
+          "withCache": 0.25766666666643384
+        },
+        {
+          "withoutCache": 0.37466666666674425,
+          "withCache": 0.32599999999976714
+        },
+        {
+          "withoutCache": 0.3773333333331781,
+          "withCache": 0.3086666666669771
+        },
+        {
+          "withoutCache": 0.35933333333348855,
+          "withCache": 0.23
+        },
+        {
+          "withoutCache": 0.20466666666674427,
+          "withCache": 0.21466666666635623
+        },
+        {
+          "withoutCache": 0.23699999999992238,
+          "withCache": 0.18266666666682188
+        },
+        {
+          "withoutCache": 0.23099999999976717,
+          "withCache": 0.20466666666674427
+        },
+        {
+          "withoutCache": 0.21166666666666667,
+          "withCache": 0.21700000000031044
+        },
+        {
+          "withoutCache": 0.2569999999999224,
+          "withCache": 0.2683333333333333
+        },
+        {
+          "withoutCache": 0.22,
+          "withCache": 0.2543333333331005
+        }
+      ]
+    }
+  },
+  {
+    "venue": "hanshin",
+    "field": 18,
+    "idle": {
+      "visits": 1198,
+      "objects": 1288,
+      "identicalWorldTransforms": true,
+      "timings": [
+        {
+          "withoutCache": 0.26366666666697713,
+          "withCache": 0.3223333333331781
+        },
+        {
+          "withoutCache": 0.2673333333331781,
+          "withCache": 0.24700000000031044
+        },
+        {
+          "withoutCache": 0.21333333333333335,
+          "withCache": 0.2130000000000776
+        },
+        {
+          "withoutCache": 0.3473333333331781,
+          "withCache": 0.20866666666658906
+        },
+        {
+          "withoutCache": 0.36,
+          "withCache": 0.2876666666668219
+        },
+        {
+          "withoutCache": 0.30966666666674425,
+          "withCache": 0.23300000000007762
+        },
+        {
+          "withoutCache": 0.3393333333331005,
+          "withCache": 0.255
+        },
+        {
+          "withoutCache": 0.32766666666643385,
+          "withCache": 0.20100000000015522
+        },
+        {
+          "withoutCache": 0.3223333333335662,
+          "withCache": 0.3039999999998448
+        },
+        {
+          "withoutCache": 0.3476666666668219,
+          "withCache": 0.34833333333333333
+        },
+        {
+          "withoutCache": 0.3906666666668995,
+          "withCache": 0.3606666666665114
+        }
+      ]
+    },
+    "moving": {
+      "visits": 1198,
+      "objects": 1288,
+      "identicalWorldTransforms": true,
+      "timings": [
+        {
+          "withoutCache": 0.39600000000015523,
+          "withCache": 0.27099999999976715
+        },
+        {
+          "withoutCache": 0.41433333333348854,
+          "withCache": 0.3333333333333333
+        },
+        {
+          "withoutCache": 0.3883333333333333,
+          "withCache": 0.33099999999976715
+        },
+        {
+          "withoutCache": 0.23,
+          "withCache": 0.3286666666669771
+        },
+        {
+          "withoutCache": 0.3113333333330229,
+          "withCache": 0.3153333333336438
+        },
+        {
+          "withoutCache": 0.395,
+          "withCache": 0.3913333333330229
+        },
+        {
+          "withoutCache": 0.38266666666682186,
+          "withCache": 0.3180000000000776
+        },
+        {
+          "withoutCache": 0.2119999999999224,
+          "withCache": 0.21533333333325572
+        },
+        {
+          "withoutCache": 0.2106666666668995,
+          "withCache": 0.19266666666643384
+        },
+        {
+          "withoutCache": 0.2113333333330229,
+          "withCache": 0.22200000000031045
+        },
+        {
+          "withoutCache": 0.20400000000023283,
+          "withCache": 0.2139999999998448
+        }
+      ]
+    }
+  },
+  {
+    "venue": "kyoto",
+    "field": 18,
+    "idle": {
+      "visits": 1183,
+      "objects": 1260,
+      "identicalWorldTransforms": true,
+      "timings": [
+        {
+          "withoutCache": 0.22633333333341094,
+          "withCache": 0.19366666666658905
+        },
+        {
+          "withoutCache": 0.2936666666665891,
+          "withCache": 0.265
+        },
+        {
+          "withoutCache": 0.22933333333348854,
+          "withCache": 0.1926666666668219
+        },
+        {
+          "withoutCache": 0.27566666666651146,
+          "withCache": 0.24566666666651144
+        },
+        {
+          "withoutCache": 0.23033333333325573,
+          "withCache": 0.19
+        },
+        {
+          "withoutCache": 0.20533333333325574,
+          "withCache": 0.23199999999992238
+        },
+        {
+          "withoutCache": 0.36833333333333335,
+          "withCache": 0.19299999999968956
+        },
+        {
+          "withoutCache": 0.20966666666674427,
+          "withCache": 0.22333333333333333
+        },
+        {
+          "withoutCache": 0.20633333333341095,
+          "withCache": 0.21166666666666667
+        },
+        {
+          "withoutCache": 0.24166666666666667,
+          "withCache": 0.19399999999984477
+        },
+        {
+          "withoutCache": 0.23766666666682187,
+          "withCache": 0.33399999999984475
+        }
+      ]
+    },
+    "moving": {
+      "visits": 1183,
+      "objects": 1260,
+      "identicalWorldTransforms": true,
+      "timings": [
+        {
+          "withoutCache": 0.2403333333332557,
+          "withCache": 0.20599999999976717
+        },
+        {
+          "withoutCache": 0.3160000000001552,
+          "withCache": 0.22
+        },
+        {
+          "withoutCache": 0.28,
+          "withCache": 0.2006666666668995
+        },
+        {
+          "withoutCache": 0.23966666666674427,
+          "withCache": 0.19866666666658905
+        },
+        {
+          "withoutCache": 0.36033333333325573,
+          "withCache": 0.20233333333356615
+        },
+        {
+          "withoutCache": 0.24633333333341095,
+          "withCache": 0.19733333333317812
+        },
+        {
+          "withoutCache": 0.24733333333356616,
+          "withCache": 0.22633333333341094
+        },
+        {
+          "withoutCache": 0.27800000000007763,
+          "withCache": 0.24966666666635623
+        },
+        {
+          "withoutCache": 0.23433333333348855,
+          "withCache": 0.32566666666651145
+        },
+        {
+          "withoutCache": 0.355,
+          "withCache": 0.3656666666668995
+        },
+        {
+          "withoutCache": 0.44166666666666665,
+          "withCache": 0.3589999999998448
+        }
+      ]
+    }
+  }
+]
