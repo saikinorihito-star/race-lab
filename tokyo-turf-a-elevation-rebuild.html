@@ -6455,7 +6455,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 let tokyoTrees=null;
 if(isOfficialEighteenTest&&qs.get('scenery')!=='classic'){
- import('./tokyo-scenery.mjs?v=1')
+ import('./tokyo-scenery.mjs?v=2')
   .then(({installTokyoScenery})=>installTokyoScenery(THREE,new GLTFLoader(),scene,stadiumGroups[0].group,
     raceTreeOcclusionRecords,raceTreeHiddenMatrix,TURN_RADIUS))
   .then(system=>{tokyoTrees=system})
