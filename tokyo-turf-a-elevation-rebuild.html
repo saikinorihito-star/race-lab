@@ -2245,7 +2245,7 @@ if(isOfficialEighteenTest){
     return original;
    });
    raceTreeOcclusionRecords.push({
-    meshes,index:slot,originalMatrices,hidden:false,holdUntil:0,
+    meshes,keyakiScale:type===0?scale:0,keyakiAngle:i*2.2,index:slot,originalMatrices,hidden:false,holdUntil:0,
     center:new THREE.Vector3(p.x,sceneryGroundY+(spec.trunk+4.2)*scale,p.z),
     radius:(type===1?8.5:11)*scale
    });
@@ -6453,6 +6453,14 @@ document.addEventListener('visibilitychange',()=>{
   if(isOfficialEighteenTest)resetBroadcastTransition();
  }
 });
+let tokyoTrees=null;
+if(isOfficialEighteenTest&&qs.get('scenery')!=='classic'){
+ import('./tokyo-scenery.mjs?v=1')
+  .then(({installTokyoScenery})=>installTokyoScenery(THREE,new GLTFLoader(),scene,stadiumGroups[0].group,
+    raceTreeOcclusionRecords,raceTreeHiddenMatrix,TURN_RADIUS))
+  .then(system=>{tokyoTrees=system})
+  .catch(e=>console.warn('東京の追加景観を省略',e));
+}
 function animate(time){
  requestAnimationFrame(animate);
  if(!staticTrackTransformsReady){for(const root of [fullOuterRail,dirtRailGroup,goalBoard,raceForest])freezeStaticLocalTransforms(root);staticTrackTransformsReady=true;}
@@ -6538,6 +6546,10 @@ function animate(time){
  if(!pairTracking)controls.update();
  runnerRenderCull.begin(camera,isOfficialEighteenTest&&installedDesign01?officialPair:[]);
  updateRaceTreeOcclusion(time);
+ if(tokyoTrees){
+  try{tokyoTrees.update(time,camera,'auto')}
+  catch(e){console.warn('ケヤキ表示を停止',e);tokyoTrees=null}
+ }
  updateRunnerNameLabels(time);
  // ピンチ操作で屋根や床の内部に入ったときは、障害物の模型だけ一時的に隠す。
  for(const item of stadiumGroups){
