@@ -899,6 +899,7 @@ import {mountRaceBatch} from './race-batch-ui.mjs?v=8';
 import {mountRaceSetup} from './race-setup-wizard.mjs?v=4';
 import {createVisualFrameCache,freezeStaticLocalTransforms,setMixerTimeIfChanged,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull} from './race-render-efficiency.mjs?v=6';
 import {sceneryBuckets,finalizeSceneryBatch} from './race-scenery-batches.mjs?v=1';
+import {blackTackFragment} from './race-black-tack.mjs';
 import {normalizeHorseAppearance,SIZE_FACTORS,prepareHeadZone,createAppearanceUniforms,applyAppearanceUniforms,APPEARANCE_FRAGMENT} from './horse-appearance.mjs?v=1';
 import {loadApprovedGate} from './jss50-gate.mjs?v=2';
 import {createRaceGate,measureGateHorseBounds} from './jss50-race-gate.mjs?v=3';
@@ -4402,6 +4403,7 @@ function tintOriginalHelmetAndCloth(model,horseNumber,numberTexture){
     '#include <common>',
     '#include <common>\nuniform vec3 raceFrameTint;\nuniform sampler2D raceNumberMap;\nuniform vec3 raceCoat;\nuniform float raceCoatEnabled;\nuniform vec4 raceHeadBounds;\nuniform float raceHeadWidth;\nuniform float raceGearAvailable;\nuniform vec3 raceGear;\nvarying float vRaceHeadZone;\nvarying float vRaceTintZone;\nvarying vec3 vRaceBindPos;')
     .replace('#include <color_fragment>',`#include <color_fragment>
+    ${blackTackFragment('vRaceBindPos')}
     ${APPEARANCE_FRAGMENT}
      if(vRaceTintZone>.30){
      // Recolour the complete cap area of the approved GLB's shared atlas.
@@ -4431,7 +4433,7 @@ function tintOriginalHelmetAndCloth(model,horseNumber,numberTexture){
      diffuseColor.rgb=numColor;
     }`);
   };
-  mat.customProgramCacheKey=()=> 'race-skinned-number-appearance-v4';
+  mat.customProgramCacheKey=()=> 'race-skinned-number-appearance-v5';
   mat.needsUpdate=true;
   node.material=mat;
  });

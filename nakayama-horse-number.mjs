@@ -2,6 +2,8 @@
 // The original atlas, mesh topology, bones, coat and gallop are never replaced.
 // JRA racing regulations, Annex (4), p.80: fill extra horses from the outer frames.
 // https://www.jra.go.jp/company/about/law/pdf/07.pdf
+import {blackTackFragment} from './race-black-tack.mjs';
+
 export const FRAME_COLORS=Object.freeze([
  {name:'白',hex:'#f9f9f5',ink:'#19232b'},{name:'黒',hex:'#171b21',ink:'#ffffff'},
  {name:'赤',hex:'#d63a34',ink:'#ffffff'},{name:'青',hex:'#276bb9',ink:'#ffffff'},
@@ -52,6 +54,7 @@ export function applyHorseNumber(THREE,model,number,count,makeCanvas=()=>documen
    shader.uniforms.nakayamaFrameTint={value:tint};
    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float nakayamaFrameZone;\nvarying float vNakayamaFrameZone;\nvarying vec3 vNakayamaBindPos;').replace('#include <begin_vertex>','#include <begin_vertex>\nvNakayamaFrameZone=nakayamaFrameZone;\nvNakayamaBindPos=position;');
    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D nakayamaNumberMap;\nuniform vec3 nakayamaFrameTint;\nvarying float vNakayamaFrameZone;\nvarying vec3 vNakayamaBindPos;').replace('#include <color_fragment>',`#include <color_fragment>
+    ${blackTackFragment('vNakayamaBindPos')}
     // Recolour the helmet crown and original blue cloth, preserving skin and coat.
     if(vNakayamaFrameZone>.30){
      float originalBlue=diffuseColor.b-max(diffuseColor.r,diffuseColor.g);
@@ -79,7 +82,7 @@ export function applyHorseNumber(THREE,model,number,count,makeCanvas=()=>documen
   };
   // Separate shader cache entries per field/horse so a different horse's
   // texture or tint cannot be reused by the previous material's program.
-  mat.customProgramCacheKey=()=> 'nakayama-frame-number-v2:'+count+':'+number;
+  mat.customProgramCacheKey=()=> 'nakayama-frame-number-v3:'+count+':'+number;
   mat.needsUpdate=true;node.material=mat;materials.push({node,original,mat});
  }
  let disposed=false;
