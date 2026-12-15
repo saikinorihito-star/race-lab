@@ -110,7 +110,22 @@ export function createRaceGate(THREE,source,{count=18,pitch=APPROVED_PITCH,venue
  const venueController=createGateVenueController(THREE,root,count);
  venueController.setVenue(venue);
  root.scale.x=pitch/APPROVED_PITCH;
- function setDoors(front=0,rear=0){for(const p of doors){const f=p.name.startsWith('front'),left=p.name.endsWith('_L');p.rotation.y=(left?-1:1)*(f?1:-1)*Math.PI*.48*Math.max(0,Math.min(1,f?front:rear))}}
+ // Most display frames show a fully closed or fully open gate; only the
+ // fraction that actually changed needs to touch the corresponding hinges.
+ const partitions=[[],[]];
+ for(const p of doors){
+  const f=p.name.startsWith('front'),left=p.name.endsWith('_L');
+  partitions[f?0:1].push([p,(left?-1:1)*(f?1:-1)*Math.PI*.48]);
+ }
+ const last=[undefined,undefined];
+ function setDoors(front=0,rear=0){
+  for(let i=0;i<2;i++){
+   const value=Math.max(0,Math.min(1,i===0?front:rear));
+   if(Object.is(last[i],value))continue;
+   for(const [door,base] of partitions[i])door.rotation.y=base*value;
+   last[i]=value;
+  }
+ }
  function fitHorseBounds(bounds){const {scaleZ,offsetZ}=gateDepthFit(bounds?.minZ,bounds?.maxZ);root.scale.z=scaleZ;root.position.z=offsetZ;}
  function dispose(){venueController.dispose();ownedGeometries.forEach(g=>g.dispose());ownedMaterials.forEach(m=>m.dispose());ownedTextures.forEach(t=>t.dispose())}
  return {root,doors,setDoors,setVenue:venueController.setVenue,fitHorseBounds,dispose,count,pitch};

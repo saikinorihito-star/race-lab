@@ -246,7 +246,7 @@ import {packMapCoordinates,packMapFrameKey} from './race-watch-pack-map.mjs?v=3'
 import {fetchChampionRun,CHAMPION_NAME} from './race-champion-audio.mjs?v=2';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=8';
 import {mountRaceSetup} from './race-setup-wizard.mjs?v=4';
-import {createVisualFrameCache,freezeStaticLocalTransforms,setMixerTimeIfChanged,frameDeltaAfterVisibility,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull,captureRunnerVisualState,interpolateRunnerVisualState} from './race-render-efficiency.mjs?v=6';
+import {createVisualFrameCache,cacheStaticWorldTransforms,setMixerTimeIfChanged,frameDeltaAfterVisibility,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull,captureRunnerVisualState,interpolateRunnerVisualState} from './race-render-efficiency.mjs?v=7';
 import {readTokyoSettings,readTokyoEntrants,nextRaceSeed,loadNakayamaLineup,saveNakayamaLineup,swapLineupRunner} from './nakayama-tokyo-session.mjs?v=4';
 import {readRegistry,updateRegistry} from './race-horse-registry.mjs?v=1';
 import {normalizeHorseAbility,defaultHorseAbility,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS} from './race-runner-profile.mjs?v=1';
@@ -361,7 +361,7 @@ function ensureScenery(){
  if(scenery&&sceneryRelief===relief)return;
  scenery?.dispose();
  scenery=createVenueScenery(THREE,{scene,groundAt:sceneryGroundAt,relief});
- freezeStaticLocalTransforms(scenery.root);
+ cacheStaticWorldTransforms(scenery.root);
  sceneryRelief=relief;
 }
 const raceVision=createRaceVisionSystem(THREE,{scene,renderer,venue,mobile:mobileRaceDevice,economical:true});
@@ -743,6 +743,7 @@ function label(text,p,color){
  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cvs),depthTest:false}));sprite.position.copy(xyz(p,0,12));sprite.scale.set(29,11,1);sprite.userData.ownedMaterial=true;marks.add(sprite);
 }
 function stripe(p,material){const w=p.width||widthAt(p.kind,p.station),v=[xyz(p,1,.16),xyz(p,1-w,.16)];marks.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(v),material))}
+let finishCameraPole=null;
 function rebuild(){
  dispose(course);dispose(marks);updateGround();ensureScenery();
  // Permanent A turf remains the same when the temporary rails move.
@@ -756,7 +757,7 @@ function rebuild(){
  const spec=railSpec(railChoice);
  // Goal equipment and markers stay outside the permanent A turf and
  // are shared by every selected race distance. At common points dedupe.
- finishBoard();surfaceStripe(turfPoint({...at('inner',0,'A'),width:widthAt('inner',0,'A')}),0xfffce9,course);
+ finishBoard();finishCameraPole=course.getObjectByName('finish-camera-side-pole');surfaceStripe(turfPoint({...at('inner',0,'A'),width:widthAt('inner',0,'A')}),0xfffce9,course);
  const placed=[];
  for(const kind of ['inner','outer'])for(const remain of [200,400,600]){
   const lap=SPEC[kind+'Lap'],p=at(kind,lap-remain,'A');
@@ -770,7 +771,7 @@ function rebuild(){
  const measured=measureRoute(route,lane);$('laneLength').textContent=measured.horizontal.toFixed(1)+'m';$('laneExtra').textContent=(measured.extra>=.05?'+':'')+(Math.abs(measured.extra)<.05?0:measured.extra).toFixed(1)+'m';$('ascent').textContent=measured.ascent.toFixed(2)+'m';
  $('landmarks').textContent='芝'+railChoice+'｜内1周 '+spec.innerLap.toFixed(1)+'m・外1周 '+spec.outerLap.toFixed(1)+'m｜'+courseLandmarks(route.key??route.distance,railChoice).map(m=>m.name+'：発走後 '+m.distance.toFixed(1)+'m（'+m.source+'）').join(' / ');
  for(const d of [200,400,600]){const p=routeAt(route,route.distance-d);label(String(d),p,'#3c584a')}
- freezeStaticLocalTransforms(course);freezeStaticLocalTransforms(marks);
+ cacheStaticWorldTransforms(course);cacheStaticWorldTransforms(marks);
 
 }
 const broadcastFlow=createBroadcastFlow();
@@ -1028,7 +1029,7 @@ function animate(t){
   },feedCamera=>runnerRenderCull.feed(feedCamera,multiRace&&modelReady?multiModels:[]));
  }
  const finishShot=!!multiRace&&modelReady&&mode==='broadcast'&&broadcastShotId==='finish-line';
- const finishPole=course.getObjectByName('finish-camera-side-pole');if(finishPole)finishPole.visible=!finishShot;
+ if(finishCameraPole)finishCameraPole.visible=!finishShot;
  const finishNotice=$('finishCameraNotice');finishNotice.hidden=!finishShot;
  if(finishShot){const label=finishCameraText(multiRace.horses)+' [finish4]';if(finishNotice.textContent!==label)finishNotice.textContent=label}
  updateHoofSound();updateWatchAudio();if(paintOverlay)updateWatchBubble();renderer.render(scene,camera);runnerRenderCull.record(t,renderer.info.render);

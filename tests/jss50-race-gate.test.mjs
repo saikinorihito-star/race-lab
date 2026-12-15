@@ -60,6 +60,13 @@ test('real GLB node data produces 18 stalls, 72 independently hinged leaves and 
     if(d.name.startsWith('front'))assert.ok(Math.abs(d.rotation.y-Math.PI*.48*(d.name.endsWith('_L')?-1:1))<1e-9);
     else assert.equal(Math.abs(d.rotation.y),0);
    }
+   let writes=0;
+   for(const d of gate.doors){let angle=d.rotation.y;Object.defineProperty(d.rotation,'y',{get:()=>angle,set(v){angle=v;writes++}});}
+   gate.setDoors(1,0);gate.setDoors(3,-1);assert.equal(writes,0);
+   gate.setDoors(.5,0);assert.equal(writes,count*2);
+   gate.setDoors(.5,.25);assert.equal(writes,count*4);
+   gate.setDoors(0,0);assert.equal(writes,count*8);
+   assert.ok(gate.doors.every(d=>d.rotation.y===0));
    gate.setVenue('京都');assert.equal(calls.at(-1),'KYOTO RACECOURSE');
    for(let i=0;i<count;i++){
     const center=stallCenter(count,i,pitch),number=stallNumber(count,i,true);
