@@ -41,10 +41,14 @@ export function applyHorseNumber(THREE,model,number,count,makeCanvas=()=>documen
  const canvas=makeCanvas();canvas.width=256;canvas.height=168;
  const ctx=canvas.getContext('2d');
  ctx.fillStyle=color.hex;ctx.fillRect(0,0,256,168);
- ctx.strokeStyle=frame===1?'#f0f0f0':'#10202a';ctx.lineWidth=7;ctx.strokeRect(4,4,248,160);
- ctx.fillStyle=color.ink;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 134px Arial,sans-serif';
- ctx.fillText(String(number),128,85,218);
- const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+ ctx.fillStyle=color.ink==='#ffffff'?'#fff':'#000';
+ ctx.font='900 180px Arial,sans-serif';
+ ctx.textAlign='center';ctx.textBaseline='alphabetic';
+ const digits=String(number);
+ const metrics=ctx.measureText?.(digits);
+ const baseline=84+((metrics?.actualBoundingBoxAscent??126)-(metrics?.actualBoundingBoxDescent??2))/2;
+ ctx.fillText(digits,128,baseline,236);
+  const texture=new THREE.CanvasTexture(canvas);texture.anisotropy=4;texture.colorSpace=THREE.SRGBColorSpace;
  const materials=[];
  for(const node of nodes){
   prepareFrameZone(THREE,node.geometry);
