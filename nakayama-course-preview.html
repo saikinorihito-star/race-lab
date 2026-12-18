@@ -198,6 +198,7 @@ html.race-venue-shell body>:not(#raceVenueFrame){display:none!important}
 #raceVenueFrame{position:fixed;top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px);display:block;width:calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));height:calc(100% - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border:0;background:#070b0c}
 #watchMapLegend #watchVenuePicker{display:block;align-self:stretch;width:100%;min-width:0;min-height:36px;margin:0;padding:3px 2px;appearance:none;-webkit-appearance:none;border:1px solid #52646a;border-radius:7px;background:#274653;color:#f2ffff;font-size:10px;font-weight:750;text-align:center;text-align-last:center;padding-right:10px;background-image:linear-gradient(45deg,transparent 50%,#f2ffff 50%),linear-gradient(135deg,#f2ffff 50%,transparent 50%);background-size:3px 3px;background-position:right 6px center,right 3px center;background-repeat:no-repeat}
 @media(max-height:700px){#watchMapLegend #watchVenuePicker{min-height:31px}}
+#watchHorseBubble[data-bib]::before{content:attr(data-bib);display:inline-block;min-width:21px;margin-right:5px;border-radius:3px;background:#081722;color:#fff;font:900 14px/16px Arial,sans-serif;vertical-align:middle;text-shadow:none;text-align:center;font-variant-numeric:tabular-nums}
 </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.173.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.173.0/examples/jsm/"}}</script><style>#raceSetupPanel{margin:10px 12px;padding:12px;border:1px solid #537c80;border-radius:11px;background:#142b36;color:#e1f5f2;display:grid;gap:10px;box-sizing:border-box}#raceSetupPanel label{display:grid;gap:4px;font-size:13px;min-width:0}#raceSetupPanel select,#raceSetupPanel input,#raceSetupPanel button{min-height:44px;box-sizing:border-box;max-width:100%}#raceSetupPanel select,#raceSetupPanel input{width:100%}#raceSetupPanel .setup-course,#raceSetupPanel .setup-horses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#raceSetupPanel .setup-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px}#raceSetupPanel p{margin:0;color:#d8eebb}#raceSetupPanel[hidden]{display:none!important}</style><style>#raceSetupPanel .setup-horse-cell{display:grid;gap:5px;min-width:0}#raceSetupPanel .setup-ability-button{width:100%;min-height:38px;font-size:12px;background:#284e59;color:#e8f6f5;border:1px solid #63858a;border-radius:7px}#setupAbilityDialog{width:min(92vw,520px);max-width:calc(100% - 24px);max-height:85dvh;box-sizing:border-box;overflow:auto;padding:16px;border:1px solid #78949a;border-radius:12px;background:#142b36;color:#edf6f4}#setupAbilityDialog::backdrop{background:rgba(0,0,0,.68)}#setupAbilityDialog .setup-ability-head{display:flex;align-items:center;justify-content:space-between;gap:8px}#setupAbilityHeading{font-size:17px;margin:0;overflow-wrap:anywhere}#setupAbilityDialog .setup-ability-note{font-size:12px;line-height:1.6;margin:9px 0;color:#d5e2e2}#setupAbilityDialog .setup-ability-ratings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}#setupAbilityDialog label{display:grid;gap:4px;min-width:0}#setupAbilityDialog select,#setupAbilityDialog input,#setupAbilityDialog button{min-height:44px;font-size:16px;box-sizing:border-box}#setupAbilityDialog .setup-ability-save{width:100%;background:#b6ef55;color:#192b21;font-weight:800;border-radius:8px;margin-top:10px}</style></head>
 <body class="n-watch"><script>if(navigator.standalone===true)document.documentElement.classList.add("ios-standalone");</script><main><section id="raceWatchHeader" aria-label="レース名と全体像">
 <div class="watchHeadLine"><strong id="watchRaceName">中山レース</strong><strong id="watchCourse">中山 芝A 2500m</strong><span id="watchRemain">残り 2500m</span></div>
@@ -239,7 +240,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
-import {frameIndex,FRAME_COLORS,applyHorseNumber} from './nakayama-horse-number.mjs?v=3';
+import {frameIndex,FRAME_COLORS,applyHorseNumber} from './nakayama-horse-number.mjs?v=4';
 import {createBroadcastFlow} from './race-camera-flow.mjs?v=3';
 import {planRaceBroadcast,leaderCameraAnchor,finishCameraActive,finishCameraPose,finishCameraEntry,blendFinishCameraPose,frameFinishLeader,finishCameraText} from './race-broadcast-plan.mjs?v=11';
 import {packMapCoordinates,packMapFrameKey} from './race-watch-pack-map.mjs?v=3';
@@ -1256,7 +1257,7 @@ function updateWatchAudio(gesture=false){
 $('watchBgm').onclick=()=>{if(!watchBgmUrl){$('watchBgmFile').click();return}if(playing&&watchBgmEnabled&&watchAudio.paused){updateWatchAudio(true);return}watchBgmEnabled=!watchBgmEnabled;syncWatchBgm();updateWatchAudio(true)};
 window.addEventListener('pagehide',()=>watchAudio.pause());
 let watchSelected=null,watchRows=[],watchSlopeKey='',watchSlopeSamples=[];
-function watchContext(canvas){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return null;const dpr=Math.min(2,devicePixelRatio||1),pw=Math.round(w*dpr),ph=Math.round(h*dpr);if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph}const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);return {ctx,w,h}}
+function watchContext(canvas){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return null;const dpr=Math.min(3,devicePixelRatio||1),pw=Math.round(w*dpr),ph=Math.round(h*dpr);if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph}const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);return {ctx,w,h}}
 function watchHorses(){if(multiRace)return visualRunners();const p=routeAt(route,travel),q=laneAt(route,travel,lane);return [{idx:0,number:1,name:'走行テスト',distance:travel,lane:p.width/2-1-q.offset,speed:run?focusState().speed:0,finished:!!run&&elapsed>=run.duration}]}
 function watchRank(horses){return [...horses].sort((a,b)=>a.finished&&b.finished?(a.finishTime??Infinity)-(b.finishTime??Infinity)||a.number-b.number:a.finished?-1:b.finished?1:b.distance-a.distance||a.number-b.number)}
 let lastWatchMapKey=null;
@@ -1273,9 +1274,9 @@ function watchOverview(horses){
  const drawOrder=[...points.filter(p=>!isSelected(p)),...points.filter(isSelected)];
  for(const {horse,x,y} of drawOrder){
   const f=FRAME_COLORS[frameIndex(horse.number,horses.length)];
-  ctx.beginPath();ctx.arc(x,y,7.5,0,Math.PI*2);ctx.fillStyle=f.hex;ctx.fill();ctx.strokeStyle='#14221a';ctx.lineWidth=1.4;ctx.stroke();
-  if(watchSelected===horse.number){ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.strokeStyle='#ffe07c';ctx.lineWidth=2;ctx.stroke()}
-  ctx.fillStyle=f.ink;ctx.font='900 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(horse.number),x,y+.4);
+  ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fillStyle=f.hex;ctx.fill();ctx.strokeStyle='#14221a';ctx.lineWidth=1.4;ctx.stroke();
+  if(watchSelected===horse.number){ctx.beginPath();ctx.arc(x,y,10.8,0,Math.PI*2);ctx.strokeStyle='#ffe07c';ctx.lineWidth=2;ctx.stroke()}
+  ctx.fillStyle=f.ink;ctx.font='900 12px Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(horse.number),Math.round(x),Math.round(y)+.5,15);
  }
  const gapLabel=$('watchPackGap'),gapText='先頭～最後尾 '+spread.toFixed(1)+'m';if(gapLabel.textContent!==gapText)gapLabel.textContent=gapText;
 }
@@ -1308,7 +1309,9 @@ function updateWatchBubble(){
  const visible=watchRank(multiRace.horses).flatMap(h=>{const m=multiModels[h.idx];if(!m||!m.root.visible)return [];const p=m.root.position.clone().add(new THREE.Vector3(0,3.8,0)).project(camera);return p.z>=-1&&p.z<=1&&Math.abs(p.x)<.85&&Math.abs(p.y)<.82?[{horse:h,p}]:[]});
  const chosen=watchSelected===null?visible[Math.floor(Math.max(0,elapsed-5)/4.5)%Math.max(1,visible.length)]:visible.find(v=>v.horse.number===watchSelected);
  node.hidden=!chosen;if(!chosen)return;const {horse,p}=chosen;
- node.textContent=horse.number+'番 '+horse.name;node.style.left=((p.x+1)*stage.clientWidth/2)+'px';node.style.top=((1-p.y)*stage.clientHeight/2)+'px';
+ if(node.dataset.bib!==String(horse.number))node.dataset.bib=String(horse.number);
+ if(node.textContent!==horse.name)node.textContent=horse.name;
+ node.style.left=((p.x+1)*stage.clientWidth/2)+'px';node.style.top=((1-p.y)*stage.clientHeight/2)+'px';
 }
 function toggleWatchSettings(){const editing=document.body.classList.toggle('n-watch-editing');$('watchEditToggle').textContent=editing?'↩ 観戦画面へ':'⚙ 設定・編集';$('watchEditToggle').setAttribute('aria-expanded',String(editing));$('watchCameraPanel').hidden=true;$('raceWatchSlope').hidden=false;$('watchCameraToggle').setAttribute('aria-expanded','false');window.scrollTo(0,0);requestAnimationFrame(()=>{resize();cameraSnap=true;update()})}
 $('watchEditToggle').onclick=toggleWatchSettings;
