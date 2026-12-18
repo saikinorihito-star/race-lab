@@ -883,7 +883,7 @@ html.race-venue-shell body>:not(#raceVenueFrame){display:none!important}
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {createRaceVisionSystem} from './turf-vision-race.mjs?v=perf1';
+import {createRaceVisionSystem} from './turf-vision-race.mjs?v=perf2';
 import {planVenueScenery,installVenueScenery} from './race-venue-scenery.mjs?v=1';
 import {addRaceDayStandDetail} from './race-stand-crowd.mjs?v=1';
 import {installDistantTown} from './race-distant-town.mjs?v=1';
@@ -1499,9 +1499,12 @@ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-per
 // iPhone users choose a faster render if the frame interval grows.
 const renderDprLevels=isOfficialEighteenTest?{sharp:2.6,standard:1.85,light:1.15}:{sharp:1.35,standard:1.05,light:.90};
 const mobileRaceDevice=matchMedia('(pointer:coarse)').matches;
-const defaultRaceDpr=raceDefaultDpr('tokyo',mobileRaceDevice);
+// Keep the buffer stable through playback. Higher quality remains selectable.
+const phoneRaceBudget=mobileRaceDevice&&(/iPhone|iPod/.test(navigator.userAgent)||Math.min(screen.width,screen.height)<600);
+if(phoneRaceBudget&&isOfficialEighteenTest)renderDprLevels.light=1;
+const defaultRaceDpr=phoneRaceBudget?1.25:raceDefaultDpr('tokyo',mobileRaceDevice);
 const initialDpr=isOfficialPairTest?(renderQuality.value==='auto'?defaultRaceDpr:
- renderDprLevels[renderQuality.value]||1.05):1.4;
+ renderDprLevels[renderQuality.value]||1.05):(phoneRaceBudget?1.25:1.4);
 renderer.setPixelRatio(Math.min(initialDpr,window.devicePixelRatio||1));
 renderer.domElement.classList.add('race-webgl-canvas');
 // CSS follows the live stage, rather than retaining pre-portrait pixel dimensions.
@@ -5484,9 +5487,10 @@ function syncStageStartButton(){
  const label=playing?'⏸ 一時停止':completed?'↻ もう一度':
   raceElapsed>0?'▶ 再開':'▶ スタート';
  if(stageStartBtn.textContent!==label)stageStartBtn.textContent=label;
- stageStartBtn.disabled=!installedDesign01||
+ const stageDisabled=!installedDesign01||
   (isOfficialEighteenTest&&officialPair.length!==OFFICIAL_TEST_COUNT);
- stageStartBtn.setAttribute('aria-label',label);
+ if(stageStartBtn.disabled!==stageDisabled)stageStartBtn.disabled=stageDisabled;
+ if(stageStartBtn.getAttribute('aria-label')!==label)stageStartBtn.setAttribute('aria-label',label);
 }
 stageStartBtn.addEventListener('click',()=>{
  if(!isOfficialPairTest)return;
@@ -5798,7 +5802,7 @@ function paintWatchSlope(leaderDistance){
 function renderRaceWatchUI(time,force=false){
  if(!isOfficialEighteenTest||!activePlan||
     !document.body.classList.contains('race-watch-portrait'))return;
- if(!force&&time-lastWatchMapPaint<raceOverlayInterval(mobileRaceDevice))return;
+ if(!force&&time-lastWatchMapPaint<(phoneRaceBudget?49:raceOverlayInterval(mobileRaceDevice)))return;
  lastWatchMapPaint=time;
  const horses=raceHorses.slice(0,18);
  if(horses.length!==18)return;
@@ -6566,7 +6570,7 @@ function animate(time){
  const finishShot=isOfficialEighteenTest&&installedDesign01&&view==='broadcast'&&lastBroadcastShotId==='finish-line';
  for(const pole of finishOuterPole)pole.visible=!finishShot;
  const finishNotice=document.querySelector('#finishCameraNotice');
- finishNotice.hidden=!finishShot;
+ if(finishNotice.hidden===finishShot)finishNotice.hidden=!finishShot;
  if(finishShot){
   const label=finishCameraText(raceHorses.map(h=>({number:h.number,name:officialRunnerNames[h.idx]||'試験馬'+h.number,finished:h.finished,finishTime:h.finishTime})))+' [finish4]';
   if(finishNotice.textContent!==label)finishNotice.textContent=label;
