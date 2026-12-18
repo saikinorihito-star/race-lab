@@ -26,7 +26,7 @@ export function monitorInterval(fps,mobile){
  return fps>0&&fps<24?500:mobile?250:166;
 }
 export function economicalMonitorInterval(fps,mobile){
- return fps>0&&fps<24?1000:mobile?500:250;
+ return fps>0&&fps<24?1000:mobile?750:250;
 }
 function canvasTexture(THREE,c){const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 function newCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
@@ -60,13 +60,14 @@ export function createRaceVisionSystem(THREE,{scene,renderer,venue,mobile=false,
  const boards=[],groups=[],placements=VISION_PLACEMENTS[venue]||[];
  // Render once at the widest panel's native panoramic aspect. Narrower boards center-crop horizontally, never stretch.
  const feedAspect=Math.max(16/9,...placements.map(p=>{const d=visionDimensions(p.key),v=monitorLayout(d.width,d.height).video;return v.w/v.h}));
- const feedWidth=economical?(mobile?640:1120):(mobile?960:1600),feedHeight=Math.max(1,Math.round(feedWidth/feedAspect));
+ const feedWidth=economical?(mobile?448:1120):(mobile?960:1600),feedHeight=Math.max(1,Math.round(feedWidth/feedAspect));
  const target=live?new THREE.WebGLRenderTarget(feedWidth,feedHeight,{depthBuffer:true,stencilBuffer:false}):null;
  if(target)target.texture.colorSpace=THREE.SRGBColorSpace;
  const feedCamera=new THREE.PerspectiveCamera(22,feedWidth/feedHeight,.3,2600);
  for(const p of placements){
   const d=visionDimensions(p.key),layout=monitorLayout(d.width,d.height),ratio=d.width/d.height;
-  const c=newCanvas(Math.min(2048,Math.round(512*ratio)),Math.min(1024,Math.round(Math.min(2048,512*ratio)/ratio)));
+  const limit=mobile&&economical?1024:2048;
+  const c=newCanvas(Math.min(limit,Math.round(limit/4*ratio)),Math.min(limit/2,Math.round(Math.min(limit,limit/4*ratio)/ratio)));
   const background=canvasTexture(THREE,c),art=rearArt(THREE,venue,d.outerWidth/d.rearH);
   const model=createTurfVision(THREE,{key:p.key,screenTexture:background,rearTexture:art});
   const group=model.root,raised=venue==='tokyo'&&Number.isFinite(trackBaseY);
@@ -126,6 +127,9 @@ export function createRaceVisionSystem(THREE,{scene,renderer,venue,mobile=false,
  function update(time,camera,state,aim,prepareFeed){
   const inView=visible(camera);
   if(!inView.length){lastVisible=false;return false}
+  // Reuse a recent feed across camera cuts. Avoid building the horse list between paints.
+  if(mobile&&economical&&lastFrame&&lastFrame.playing&&time>=lastPaint&&time-lastPaint<100)
+   return paintVisible(inView,lastFrame);
   // Lazily sample race state only when a board can actually be seen.
   if(typeof state==='function')state=state();
   // Reuse the same frame for a newly visible board without an extra render.
@@ -142,7 +146,7 @@ export function createRaceVisionSystem(THREE,{scene,renderer,venue,mobile=false,
    finally{restoreFeed?.();renderer.setRenderTarget(oldTarget);boards.forEach((b,i)=>b.mesh.visible=oldVisible[i])}
   }
   // Copy displayed fields, not mutable horse objects.
-  lastFrame={state:{distance:state.distance,phase:state.phase,ready:state.ready,remaining:state.remaining,elapsed:state.elapsed,single:state.single},rank:rank.slice(0,5).map(h=>({number:h.number,name:h.name})),hasFeed};
+  lastFrame={playing:state.playing,state:{distance:state.distance,phase:state.phase,ready:state.ready,remaining:state.remaining,elapsed:state.elapsed,single:state.single},rank:rank.slice(0,5).map(h=>({number:h.number,name:h.name})),hasFeed};
   paintVisible(inView,lastFrame);
   if(!hasFeed)for(const board of boards)board.mesh.visible=false;
   lastPaint=time;lastKey=key;lastVisible=true;return true;
