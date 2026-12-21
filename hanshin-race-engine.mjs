@@ -1,5 +1,5 @@
 import * as geometry from './hanshin-course.mjs?v=1';
-import {createNakayamaRace,TICK} from './nakayama-race-engine.mjs?v=24';
+import {createNakayamaRace,TICK} from './nakayama-race-engine.mjs?v=25';
 export {TICK};
 // JRA 2026 official field limits (both A and B); distinct 1400m routes.
 // https://www.jra.go.jp/keiba/program/2026/pdf/bangumi_ippan.pdf#page=14

@@ -69,7 +69,7 @@ export function racePosition(route,distance,lane,geometry=NAKAYAMA_GEOMETRY){
  const outward=width/2-1-lane;
  return {x:p.x+p.tz*outward,y:p.y,z:p.z-p.tx*outward,tx:p.tx,tz:p.tz,width,outward,kind:p.kind};
 }
-export function createNakayamaRace({distance=2500,rail='A',count=null,seed=1,mode='real',pace='auto',going='good',ratings=[],identities=[],weights={},passDiagnostics=null,courseKey=null}={},adapter=null){
+export function createNakayamaRace({distance=2500,rail='A',count=null,seed=1,mode='real',pace='auto',going='good',ratings=[],identities=[],weights={},passDiagnostics=null,courseKey=null,seekCache=false}={},adapter=null){
  const geometry=adapter?.geometry??NAKAYAMA_GEOMETRY;
  const route=geometry.makeRoute(courseKey??distance,rail),capacity=(adapter?.startCapacity??startCapacity)(route);
  const {routeAt,at,widthAt}=geometry;
@@ -151,9 +151,33 @@ function effectiveEighteenProfile(index,overrideAbility=null){const identity=hor
 
  
 
- return {route,capacity,count:OFFICIAL_TEST_COUNT,spacing,profile:eighteenCornerProfile,horses:raceHorses,
+ // Opt in only for interactive playback. Keep the immutable course samples
+ // and the race seed, and snapshot all mutable state at whole seconds.
+ const checkpoints=seekCache&&typeof structuredClone==='function'?[]:null;
+ function remember(){
+  if(!checkpoints)return;
+  const second=Math.floor(raceElapsed+1e-7);
+  if(checkpoints[second])return;
+  checkpoints[second]={time:raceElapsed,lead:Math.max(...raceHorses.map(h=>h.distance)),
+   horses:structuredClone(raceHorses),finished:[...raceFinished]};
+ }
+ remember();
+ function restoreForSeek(target,byDistance=false){
+  if(!checkpoints)return false;
+  // For a distance seek stop before the first crossing, even at the finish.
+  const eligible=(time,lead)=>byDistance?lead<target:time<=target+1e-7;
+  const currentOK=eligible(raceElapsed,byDistance?Math.max(...raceHorses.map(h=>h.distance)):0);
+  let i=checkpoints.length-1;
+  while(i>0&&!eligible(checkpoints[i].time,checkpoints[i].lead))i--;
+  const state=checkpoints[i];
+  if(currentOK&&raceElapsed>=state.time)return true;
+  raceElapsed=state.time;raceFinished=[...state.finished];
+  raceHorses.splice(0,raceHorses.length,...structuredClone(state.horses));
+  return true;
+ }
+ return {restoreForSeek,route,capacity,count:OFFICIAL_TEST_COUNT,spacing,profile:eighteenCornerProfile,horses:raceHorses,
   get elapsed(){return raceElapsed},get finished(){return raceFinished.length===OFFICIAL_TEST_COUNT},
-  step(){stepOfficialPair(TICK);return raceFinished.length===OFFICIAL_TEST_COUNT},
+  step(){stepOfficialPair(TICK);if(checkpoints)remember();return raceFinished.length===OFFICIAL_TEST_COUNT},
   position(h){return racePosition(route,h.distance+(h.postDistance||0),h.lane,geometry)},
   passSummary(){return summarizePassAudit(raceHorses)},
   result(){return [...raceHorses].sort((a,b)=>(a.finishTime??Infinity)-(b.finishTime??Infinity)||b.distance-a.distance||a.idx-b.idx).map(h=>({number:h.number,name:h.name,time:h.finishTime,energy:h.energy,passes:h.passAttempts,traffic:h.trafficSeconds??0}))}

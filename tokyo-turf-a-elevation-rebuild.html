@@ -464,6 +464,7 @@ html.race-venue-shell body>:not(#raceVenueFrame){display:none!important}
 #watchMapLegend #watchVenuePicker{display:block;align-self:stretch;width:100%;min-width:0;min-height:36px;margin:0;padding:3px 2px;appearance:none;-webkit-appearance:none;border:1px solid #52646a;border-radius:7px;background:#274653;color:#f2ffff;font-size:10px;font-weight:750;text-align:center;text-align-last:center;padding-right:10px;background-image:linear-gradient(45deg,transparent 50%,#f2ffff 50%),linear-gradient(135deg,#f2ffff 50%,transparent 50%);background-size:3px 3px;background-position:right 6px center,right 3px center;background-repeat:no-repeat}
 @media(max-height:700px){#watchMapLegend #watchVenuePicker{min-height:31px}}
 .runner-name-label[data-bib]::before{content:attr(data-bib);display:inline-block;min-width:21px;margin-right:5px;border-radius:3px;background:#fff;color:#050a0e;font:900 14px/16px Arial,sans-serif;vertical-align:middle;text-shadow:none;text-align:center;font-variant-numeric:tabular-nums}
+#raceWatchFooter button,#watchPlaybackGroup button{touch-action:manipulation}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.173.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.173.0/examples/jsm/"}}</script>
 <style>#raceSetupPanel{margin:10px 12px;padding:12px;border:1px solid #537c80;border-radius:11px;background:#142b36;color:#e1f5f2;display:grid;gap:10px;box-sizing:border-box}#raceSetupPanel label{display:grid;gap:4px;font-size:13px;min-width:0}#raceSetupPanel select,#raceSetupPanel input,#raceSetupPanel button{min-height:44px;box-sizing:border-box;max-width:100%}#raceSetupPanel select,#raceSetupPanel input{width:100%}#raceSetupPanel .setup-course,#raceSetupPanel .setup-horses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#raceSetupPanel .setup-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px}#raceSetupPanel p{margin:0;color:#d8eebb}#raceSetupPanel[hidden]{display:none!important}</style><style>#raceSetupPanel .setup-horse-cell{display:grid;gap:5px;min-width:0}#raceSetupPanel .setup-ability-button{width:100%;min-height:38px;font-size:12px;background:#284e59;color:#e8f6f5;border:1px solid #63858a;border-radius:7px}#setupAbilityDialog{width:min(92vw,520px);max-width:calc(100% - 24px);max-height:85dvh;box-sizing:border-box;overflow:auto;padding:16px;border:1px solid #78949a;border-radius:12px;background:#142b36;color:#edf6f4}#setupAbilityDialog::backdrop{background:rgba(0,0,0,.68)}#setupAbilityDialog .setup-ability-head{display:flex;align-items:center;justify-content:space-between;gap:8px}#setupAbilityHeading{font-size:17px;margin:0;overflow-wrap:anywhere}#setupAbilityDialog .setup-ability-note{font-size:12px;line-height:1.6;margin:9px 0;color:#d5e2e2}#setupAbilityDialog .setup-ability-ratings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}#setupAbilityDialog label{display:grid;gap:4px;min-width:0}#setupAbilityDialog select,#setupAbilityDialog input,#setupAbilityDialog button{min-height:44px;font-size:16px;box-sizing:border-box}#setupAbilityDialog .setup-ability-save{width:100%;background:#b6ef55;color:#192b21;font-weight:800;border-radius:8px;margin-top:10px}</style></head>
@@ -882,6 +883,7 @@ html.race-venue-shell body>:not(#raceVenueFrame){display:none!important}
 </main>
 <script type="module">
 import * as THREE from 'three';
+import {createPhoneHorseDetail,phoneFrameSchedule} from './race-phone-render.mjs?v=1';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createRaceVisionSystem} from './turf-vision-race.mjs?v=perf2';
@@ -1503,6 +1505,8 @@ const mobileRaceDevice=matchMedia('(pointer:coarse)').matches;
 // Keep the buffer stable through playback. Higher quality remains selectable.
 const phoneRaceBudget=mobileRaceDevice&&(/iPhone|iPod/.test(navigator.userAgent)||Math.min(screen.width,screen.height)<600);
 if(phoneRaceBudget&&isOfficialEighteenTest)renderDprLevels.light=1;
+const phoneDetail=createPhoneHorseDetail(THREE,phoneRaceBudget);
+const phoneFrames=phoneFrameSchedule(phoneRaceBudget&&isOfficialEighteenTest,stage);
 const defaultRaceDpr=phoneRaceBudget?1.25:raceDefaultDpr('tokyo',mobileRaceDevice);
 const initialDpr=isOfficialPairTest?(renderQuality.value==='auto'?defaultRaceDpr:
  renderDprLevels[renderQuality.value]||1.05):(phoneRaceBudget?1.25:1.4);
@@ -2623,17 +2627,20 @@ function seekRaceSeconds(delta){
  const resumeAfterSeek=playing;
  const target=Math.max(0,raceElapsed+delta);
  const checkpoint=[...raceSeekSnapshots].reverse().find(p=>p.time<=target+1e-7);
+ const keepCurrent=target>=raceElapsed&&raceElapsed>0&&(!checkpoint||checkpoint.time<=raceElapsed);
  // Suspend only while restoring the deterministic 60 Hz race state.
  playing=false;raceAccumulator=0;
- if(checkpoint){
-  raceHorses=structuredClone(checkpoint.horses);raceElapsed=checkpoint.time;
-  raceFinished=[...checkpoint.finished];raceContactWarnings=checkpoint.warnings;
-  raceAnalysisSnapshots=structuredClone(checkpoint.analysis);
- }else if(lockedRaceStart){
-  raceHorses=structuredClone(lockedRaceStart.horses);raceElapsed=0;raceFinished=[];raceContactWarnings=0;
-  raceFlowAtStart={...lockedRaceStart.flow};raceGoingAtStart=lockedRaceStart.going;raceWeatherAtStart=lockedRaceStart.weather;
-  clearRaceAnalysis();
- }else prepareFreshRaceFlow();
+ if(!keepCurrent){
+  if(checkpoint){
+   raceHorses=structuredClone(checkpoint.horses);raceElapsed=checkpoint.time;
+   raceFinished=[...checkpoint.finished];raceContactWarnings=checkpoint.warnings;
+   raceAnalysisSnapshots=structuredClone(checkpoint.analysis);
+  }else if(lockedRaceStart){
+   raceHorses=structuredClone(lockedRaceStart.horses);raceElapsed=0;raceFinished=[];raceContactWarnings=0;
+   raceFlowAtStart={...lockedRaceStart.flow};raceGoingAtStart=lockedRaceStart.going;raceWeatherAtStart=lockedRaceStart.weather;
+   clearRaceAnalysis();
+  }else prepareFreshRaceFlow();
+ }
  let ticks=0;
  while(raceElapsed+RACE_TICK/2<target&&raceFinished.length<OFFICIAL_TEST_COUNT&&ticks<15000){
   stepOfficialPair(RACE_TICK);saveRaceSeekState();ticks++;
@@ -4474,7 +4481,7 @@ async function initializeOfficialPair(source,clip){
  officialPair.length=0;
  // Bounds of the approved GLB are identical across all cloned horse rigs.
  // Compute this only once; never recalculate 484k-vertex geometry 18 times.
- if(isOfficialEighteenTest)prepareOriginalFrameZones(source);
+ if(isOfficialEighteenTest){prepareOriginalFrameZones(source);phoneDetail.prepare(source);}
  for(let i=0;i<OFFICIAL_TEST_COUNT;i++){
   // ジオメトリやテクスチャは共有し、スキンとボーンだけ独立させる。
   const model=cloneSkeleton(source);
@@ -4496,7 +4503,7 @@ async function initializeOfficialPair(source,clip){
    if(node.isSkinnedMesh&&node.geometry?.getAttribute('position')?.count===484459)
     jockeyMesh=node;
   });
-  officialPair.push({group,mixer,jockeyMesh,appearanceUniforms,
+  officialPair.push({group,mixer,jockeyMesh,appearanceUniforms,phoneMesh:phoneDetail.bind(model),
    labelBounds:source.userData.raceLabelBounds,cullRadius:runnerCullRadius(source.userData.raceLabelBounds)});
   if(isOfficialEighteenTest)syncHorseAppearance(i);
   if(isOfficialEighteenTest&&(i+1)%3===0&&i+1<OFFICIAL_TEST_COUNT){
@@ -6484,6 +6491,9 @@ function animate(time){
   clock.getDelta(); // prevent a huge physics delta after the GPU resumes
   return;
  }
+ if(!resumeFrameClock&&!phoneFrames.due(time,playing)){
+  clock.getDelta();updateRaceRain(time);return;
+ }
  if(lastFrameStamp&&time>lastFrameStamp){
   const frameMs=time-lastFrameStamp;
   maxFrameMs=Math.max(maxFrameMs,frameMs);
@@ -6508,6 +6518,11 @@ function animate(time){
    }
   }
  }
+ if(!phoneFrames.visible()){
+  syncStageStartButton();updateHoofSound();updateRaceBgm();renderRaceAnalysis(time);
+  return;
+ }
+ if(phoneRaceBudget&&isOfficialEighteenTest)phoneDetail.apply(officialPair,renderQuality.value==='auto'||renderQuality.value==='light');
  officialPoseFrameCache.begin();
  try{
  positionRunner();positionFieldHorses();updateOfficialPair(dt);
