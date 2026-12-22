@@ -5078,7 +5078,7 @@ function officialBroadcastCameraShot(context){
  return {eye,target,gap,groupShot,focusedOnLead:focusType==='lead',focusNumbers:selected.map(h=>h.number),fov,focusType,broadcastShotId:plan.shotId,broadcastLabel:plan.label};
 }
 let broadcastLabelCutAt=0,lastRunnerLabelPaint=-1;
-const RUNNER_BUBBLE_INTERVAL_MS=4500;
+const RUNNER_BUBBLE_INTERVAL_MS=7000;
 let runnerBubbleStep=0,runnerBubbleTime=0,runnerBubbleLastTime=-1,runnerBubbleShot='';
 let runnerBubbleHeld=[],runnerBubbleSelection=null;
 function rankedOfficialRunners(){

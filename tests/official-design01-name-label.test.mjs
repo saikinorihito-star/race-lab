@@ -21,7 +21,7 @@ test('中継は馬名の黒い吹き出しと三角形のしっぽで馬体を�
  assert.ok(html.includes("guide.line.setAttribute('fill','#07141b')"));
  assert.ok(!html.includes("const outline=runnerGuideNode('path',group)"));
  assert.ok(!html.includes("const dot=runnerGuideNode('circle',group)"));
- assert.ok(html.includes('RUNNER_BUBBLE_INTERVAL_MS=4500'));
+ assert.ok(html.includes('RUNNER_BUBBLE_INTERVAL_MS=7000'));
  assert.ok(html.includes("mesh.getVertexPosition(232885,new THREE.Vector3())"));
  assert.ok(!html.includes("runner.headBone.getWorldPosition"));
  assert.ok(!html.includes('runnerHorseBadges'));
@@ -53,7 +53,7 @@ test('確定順位は現在距離・到達時刻を基準とし、馬番順で�
  const positions=horses.map((h,i)=>({...h,name:'馬'+(i+1)}));
  const rank=runInNewContext('('+extract('rankedOfficialRunners')+')',{
   officialPair:Array.from({length:18},()=>({})),raceHorses:horses,
-  officialPairVisualState:i=>positions[i],
+  frameOfficialPairVisualState:i=>positions[i],
   officialRunnerNames:positions.map(p=>p.name)
  });
  assert.deepEqual(Array.from(rank()).slice(0,3).map(h=>h.number),[4,11,9]);
@@ -76,7 +76,7 @@ function guideHarness(){
   activePlan:{distance:1400},watchSelectedHorseIndex:null,raceElapsed:6,
   lastBroadcastShotId:'back-lead',lastBroadcastFocusNumbers:[],lastRunnerLabelPaint:-1,
   runnerBubbleShot:'',runnerBubbleLastTime:-1,runnerBubbleStep:0,
-  runnerBubbleTime:0,RUNNER_BUBBLE_INTERVAL_MS:4500,runnerBubbleHeld:[],runnerBubbleSelection:null,playing:true,
+  runnerBubbleTime:0,RUNNER_BUBBLE_INTERVAL_MS:Number(html.match(/RUNNER_BUBBLE_INTERVAL_MS=(\d+)/)[1]),runnerBubbleHeld:[],runnerBubbleSelection:null,playing:true,
   raceOverlayInterval,mobileRaceDevice:false,
   stage:{clientWidth:400,clientHeight:500},
   camera:{updateMatrixWorld(){}},
@@ -144,18 +144,18 @@ test('中継では1頭ずつ順位順に切り替え、広角では2頭ずつ切
  const h=guideHarness();
  h.update(1000);
  assert.deepEqual(h.active(),['試験馬1']);
- for(let t=1100;t<=5400;t+=100)h.update(t);
- assert.deepEqual(h.active(),['試験馬1'],'Retain the name for 4.5 seconds');
- h.update(5500);assert.deepEqual(h.active(),['試験馬2']);
- for(let t=5600;t<=10000;t+=100)h.update(t);
+ for(let t=1100;t<=7900;t+=100)h.update(t);
+ assert.deepEqual(h.active(),['試験馬1'],'Retain the name for 7 seconds');
+ h.update(8000);assert.deepEqual(h.active(),['試験馬2']);
+ for(let t=8100;t<=15000;t+=100)h.update(t);
  assert.deepEqual(h.active(),['試験馬3']);
  h.ctx.lastBroadcastShotId='back-wide';
- h.update(10100);
+ h.update(15100);
  assert.ok(h.active().includes('試験馬3'),'Retain the previous visible horse across the cut');
  assert.equal(h.active().length,2);
- for(let t=10200;t<=14600;t+=100)h.update(t);
+ for(let t=15200;t<=22100;t+=100)h.update(t);
  assert.deepEqual(h.active(),['試験馬3','試験馬5'],'Overlapping 4th runner is skipped');
- h.ctx.view='side';h.update(14700);
+ h.ctx.view='side';h.update(22200);
  assert.equal(h.active().length,0);
  assert.ok(h.guides.every(g=>g.group.style.display==='none'));
 });
@@ -163,14 +163,14 @@ test('選択した馬を常時優先し、他の馬名だけ順位順に切り�
  const h=guideHarness();
  h.ctx.watchSelectedHorseIndex=17;h.update(1000);
  assert.deepEqual(h.active(),['試験馬18','試験馬1']);
- for(let t=1100;t<=5500;t+=100)h.update(t);
+ for(let t=1100;t<=8000;t+=100)h.update(t);
  assert.deepEqual(h.active(),['試験馬18','試験馬2']);
  // The user may pause to inspect a named horse; do not rotate while paused.
  h.ctx.playing=false;
- for(let t=5600;t<=10000;t+=100)h.update(t);
+ for(let t=8100;t<=15000;t+=100)h.update(t);
  assert.deepEqual(h.active(),['試験馬18','試験馬2']);
  h.ctx.playing=true;
- for(let t=10100;t<=14500;t+=100)h.update(t);
+ for(let t=15100;t<=22000;t+=100)h.update(t);
  assert.equal(h.active()[0],'試験馬18');
  assert.notEqual(h.active()[1],'試験馬2','Next eligible nonoverlapping runner rotates');
 });
@@ -294,7 +294,7 @@ function rosterHarness(){
   document:{body:{classList:{contains:()=>true}},
    querySelector:key=>elements[key]},
   lastWatchPaint:-Infinity,lastWatchMapPaint:-Infinity,raceOverlayInterval,mobileRaceDevice:false,
-  officialPairVisualState:i=>({...horses[i],width:28,lane:0}),clampTokyoVisualLane,
+  frameOfficialPairVisualState:i=>({...horses[i],width:28,lane:0}),clampTokyoVisualLane,
   raceHorses:horses,watchRows:rows,
   officialRunnerNames:Array.from({length:18},(_,i)=>'登録馬'+(i+1)),
   raceFinished:[],activeDistance:1400,watchSelectedHorseIndex:null,
@@ -328,19 +328,21 @@ test('選択クリックは順位による並び替え後も元の馬IDを使う
 
 test('JRA風中継のカメラとモデルには手を加えない',()=>{
  const cam=extract('officialBroadcastCameraShot');
+ const plan=readFileSync(new URL('../race-broadcast-plan.mjs',import.meta.url),'utf8');
+ assert.ok(cam.includes('planRaceBroadcast('));
  for(const type of ['lead','third','horseEye','side','wide'])
-  assert.ok(cam.includes("focusType==='"+type+"'"));
+  assert.ok(plan.includes("focusType==='"+type+"'"));
  assert.ok(html.includes('updateRunnerNameLabels(time)'));
  assert.ok(html.includes('const model=cloneSkeleton(source)'));
 });
 
-test('camera focus changes do not rotate an already visible name before 4.5 seconds',()=>{
+test('camera focus changes do not rotate an already visible name before 7 seconds',()=>{
  const h=guideHarness();
  h.ctx.lastBroadcastFocusNumbers=[1,2];
  h.update(1000);assert.deepEqual(h.active(),['試験馬1']);
  h.ctx.lastBroadcastFocusNumbers=[2,3];
- for(let t=1100;t<=5400;t+=100){h.update(t);assert.deepEqual(h.active(),['試験馬1']);}
- h.update(5500);assert.notEqual(h.active()[0],'試験馬1');
+ for(let t=1100;t<=7900;t+=100){h.update(t);assert.deepEqual(h.active(),['試験馬1']);}
+ h.update(8000);assert.notEqual(h.active()[0],'試験馬1');
 });
 test('brief offscreen or overlapping horse reserves its slot until scheduled rotation',()=>{
  const h=guideHarness();h.update(1000);
@@ -355,13 +357,13 @@ test('brief offscreen or overlapping horse reserves its slot until scheduled rot
  h.ctx.runnerProjectedBodyRect=original;h.update(4100);assert.deepEqual(h.active(),[]);
  for(let t=4200;t<=4500;t+=100)h.update(t);
  assert.deepEqual(h.active(),['試験馬1']);
- h.update(5500);assert.deepEqual(h.active(),['試験馬2']);
+ h.update(8000);assert.deepEqual(h.active(),['試験馬2']);
 });
 test('name cadence uses wall clock rather than FPS or playback speed',()=>{
  for(const interval of [17,25,50,100,500]){
   const h=guideHarness();h.update(1000);
-  for(let t=1000+interval;t<5500;t+=interval){h.update(t);assert.deepEqual(h.active(),['試験馬1']);}
-  const next=1000+Math.ceil(4500/interval)*interval;
+  for(let t=1000+interval;t<8000;t+=interval){h.update(t);assert.deepEqual(h.active(),['試験馬1']);}
+  const next=1000+Math.ceil(7000/interval)*interval;
   h.update(next);assert.deepEqual(h.active(),['試験馬2']);
  }
 });

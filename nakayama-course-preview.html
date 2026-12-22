@@ -494,6 +494,7 @@ function configureLineup(entrants){
  $('lineupStatus').textContent=entrants.registered?'登録・控え馬 '+lineupPool.length+'頭から '+lineupDraft.length+'頭を選択中':'初期試験馬 '+lineupPool.length+'頭から '+lineupDraft.length+'頭を選択中';
 }
 function newMultiRace(reuse=false){
+ watchNameState=null;
  syncFieldCount();const count=$('fieldCount').value==='full'?officialFieldCapacity(route):Number($('fieldCount').value);
  if(count>1){
   if(!reuse||!raceOptions){const entrants=readTokyoEntrants(localStorage,count,lineupSelection);configureLineup(entrants);raceOptions={rail:railChoice,distance:route.distance,...(isOtherVenue?{courseKey:route.key}:{}),count,seed:Number($('seed').value)||1,mode:$('raceFlowMode').value,pace:$('racePaceMode').value,going:$('raceGoing').value,ratings:entrants.ratings,identities:entrants.identities,weights:entrants.weights};registeredEntrants=!!entrants.registered;}
@@ -944,7 +945,7 @@ function update(){
  if(document.body.classList.contains('n-watch-editing')&&$('profile').clientWidth)profile();
  renderWatch();
 }
-function reset(){playing=false;elapsed=0;travel=0;cameraSnap=true;broadcastTarget=null;broadcastShotId='';finishApproachEntry=null;finishApproachEyeY=null;returnToBroadcastAt=null;newMultiRace();positionGate();$('play').textContent=modelReady?'スタート':'モデル読込待ち';update()}
+function reset(){displayFailures=0;playing=false;elapsed=0;travel=0;cameraSnap=true;broadcastTarget=null;broadcastShotId='';finishApproachEntry=null;finishApproachEyeY=null;returnToBroadcastAt=null;newMultiRace();positionGate();$('play').textContent=modelReady?'スタート':'モデル読込待ち';update()}
 function rebuildRun(){
  const seed=Math.max(1,Math.min(999999,Math.floor(Number($('seed').value)||1)));$('seed').value=seed;
  run=buildRun(buildPath(route,lane,geometry),{risk:Number($('risk').value),seed});
@@ -980,18 +981,23 @@ $('defaultLineup').onclick=()=>{
  catch(e){$('lineupStatus').textContent='保存できませんでした：'+e.message;}
 };
 function seek(t){
- if(!modelReady||!run)return;playing=false;cameraSnap=true;
+ if(!modelReady||!run)return;
+ const resume=playing;
+ playing=false;cameraSnap=true;watchNameState=null;
  if(multiRace){
   const target=Math.max(0,t);
   if(!multiRace.restoreForSeek?.(target)&&target<elapsed)newMultiRace(true);
   let i=0;while(!multiRace.finished&&multiRace.elapsed+RACE_TICK*.5<target&&i++<32000)multiRace.step();
   elapsed=multiRace.elapsed;multiAccumulator=0;previousRunnerVisual=null;frameRunnerVisual=null;
  }else elapsed=Math.max(0,Math.min(run.duration,t));
- $('play').textContent=(multiRace?multiRace.finished:elapsed>=run.duration)?'再スタート':'再開';update();
+ const finished=multiRace?multiRace.finished:elapsed>=run.duration;
+ playing=resume&&!finished;
+ resumeFrameClock=true;
+ $('play').textContent=finished?'再スタート':playing?'一時停止':'再開';update();
 }
 $('progress').oninput=()=>{if(!multiRace)seek(timeAtDistance(run,Number($('progress').value)))};
 $('progress').onchange=()=>{
- if(!multiRace||!modelReady)return;const d=Number($('progress').value);playing=false;cameraSnap=true;
+ if(!multiRace||!modelReady)return;const d=Number($('progress').value);playing=false;cameraSnap=true;watchNameState=null;
  if(!multiRace.restoreForSeek?.(d,true)&&d<multiLeadDistance())newMultiRace(true);let i=0;
  while(!multiRace.finished&&multiLeadDistance()<d&&i++<32000)multiRace.step();
  elapsed=multiRace.elapsed;multiAccumulator=0;previousRunnerVisual=null;frameRunnerVisual=null;$('play').textContent=multiRace.finished?'再スタート':'再開';update();
@@ -1000,16 +1006,31 @@ $('back10').onclick=()=>seek(elapsed-10);$('forward10').onclick=()=>seek(elapsed
 let last=performance.now(),lastPaint=0,lastWatchOverlayPaint=-Infinity,resumeFrameClock=false;
 document.addEventListener('visibilitychange',()=>{
  resumeFrameClock=true;
+ if(watchNameState)watchNameState.last=null;
  if(document.hidden){
   if(playing){playing=false;$('play').textContent='再開';}
   watchAudio.pause();hoofNextBeatTime=0;
  }else if(run){renderWatch();}
 });
+let displayFailures=0;
 function animate(t){
- if(document.hidden){last=t;runnerRenderCull.reset();requestAnimationFrame(animate);return;}
+ // Keep a single RAF chain even after a transient audio, overlay or GL failure.
+ // After repeated failures, wait for an explicit restart rather than spinning.
+ if(displayFailures>=3&&!playing){last=t;requestAnimationFrame(animate);return}
+ if(displayFailures>=3)displayFailures=0;
+ try{advanceWatchFrame(t)}
+ catch(error){
+  playing=false;resumeFrameClock=true;
+  console.error('レース進行エラー',venueName,route.distance,elapsed,error);
+  $('play').textContent='再開';$('watchPlay').textContent='▶ 再開';
+  $('watchRosterStatus').textContent='進行を停止しました。再開してください。';
+ }finally{requestAnimationFrame(animate)}
+}
+function advanceWatchFrame(t){
+ if(document.hidden){last=t;runnerRenderCull.reset();return;}
  if(resumeFrameClock)runnerRenderCull.reset();
  const dt=frameDeltaAfterVisibility(last,t,.1,resumeFrameClock);last=t;resumeFrameClock=false;
- if(!phoneFrames.due(t,playing)){requestAnimationFrame(animate);return;}
+ if(!phoneFrames.due(t,playing)){return;}
  if(playing&&modelReady){
   if(multiRace){multiAccumulator+=dt*Number($('speed').value);let steps=0;
    while(multiAccumulator+1e-9>=RACE_TICK&&!multiRace.finished&&steps++<24){previousRunnerVisual=captureRunnerVisualState(multiRace.horses,previousRunnerVisual);multiRace.step();multiAccumulator-=RACE_TICK;}
@@ -1017,9 +1038,22 @@ function animate(t){
   }else elapsed=Math.min(run.duration,elapsed+dt*Number($('speed').value));
   if(multiRace?multiRace.finished:elapsed>=run.duration){playing=false;$('play').textContent='再スタート';update()}
  }
+ try{
+  drawWatchFrame(t,dt);displayFailures=0;
+ }catch(error){
+  resumeFrameClock=true;
+  if(++displayFailures===1)console.warn('レース表示を再試行',venueName,route.distance,elapsed,error);
+  if(displayFailures>=3){
+   playing=false;$('play').textContent='再開';$('watchPlay').textContent='▶ 再開';
+   $('watchRosterStatus').textContent='表示が中断しました。再開してください。';
+  }
+ }
+}
+function drawWatchFrame(t,dt){
  if(!phoneFrames.visible()){
+  if(watchNameState)watchNameState.last=null;
   if(playing&&t-lastPaint>=120){update();lastPaint=t}
-  updateHoofSound();updateWatchAudio();requestAnimationFrame(animate);return;
+  updateHoofSound();updateWatchAudio();return;
  }
  if(phoneRaceBudget&&multiRace)phoneDetail.apply(multiModels,$('watchQuality').value==='auto'||$('watchQuality').value==='1');
  runnerPositionFrameCache.begin();
@@ -1049,9 +1083,8 @@ function animate(t){
  const finishPole=course.getObjectByName('finish-camera-side-pole');if(finishPole)finishPole.visible=!finishShot;
  const finishNotice=$('finishCameraNotice');if(finishNotice.hidden===finishShot)finishNotice.hidden=!finishShot;
  if(finishShot){const label=finishCameraText(multiRace.horses)+' [finish4]';if(finishNotice.textContent!==label)finishNotice.textContent=label}
- updateHoofSound();updateWatchAudio();if(paintOverlay)updateWatchBubble();renderer.render(scene,camera);runnerRenderCull.record(t,renderer.info.render);
+ updateHoofSound();updateWatchAudio();if(paintOverlay)updateWatchBubble(t);renderer.render(scene,camera);runnerRenderCull.record(t,renderer.info.render);
  }finally{runnerPositionFrameCache.end();frameRunnerVisual=null;}
- requestAnimationFrame(animate);
 }
 
 const hoofSoundToggle=document.querySelector('#hoofSoundToggle');
@@ -1314,12 +1347,47 @@ function renderWatch(){
  $('raceConditionWatchLabel').textContent='芝／'+({good:'良',slightlyHeavy:'稍重',heavy:'重',bad:'不良'}[$('raceGoing').value]||'良');
  watchOverview(horses);watchSlope(lead);
 }
-function updateWatchBubble(){
+// A reading interval belongs to a horse number, never a changing array index.
+// Only count real, foreground playback time. A cut may hide a name but cannot
+// reassign its remaining reading time to a different horse.
+const WATCH_NAME_MS=7000,WATCH_RETURN_MS=350;
+let watchNameState=null;
+function watchNameTarget(visible,now){
+ if(!watchNameState||watchNameState.race!==multiRace||watchNameState.selection!==watchSelected){
+  watchNameState={race:multiRace,selection:watchSelected,number:watchSelected,step:0,age:0,last:null,missing:false,clearSince:null};
+ }
+ const state=watchNameState;
+ const delta=state.last===null?0:now-state.last;
+ state.last=playing?now:null;
+ if(playing&&state.number!==null&&watchSelected===null&&delta>0&&delta<1500)state.age+=delta;
+ if(state.age>=WATCH_NAME_MS&&visible.length){
+  const index=visible.findIndex(v=>v.horse.number===state.number);
+  state.step=index<0?state.step+1:index+1;
+  state.number=null;state.age=0;
+ }
+ if(state.number===null&&visible.length){
+  state.number=visible[state.step%visible.length].horse.number;
+  state.missing=false;state.clearSince=null;
+ }
+ const target=visible.find(v=>v.horse.number===state.number);
+ if(!target){
+  if(state.number!==null){state.missing=true;state.clearSince=null;}
+  return null;
+ }
+ if(state.missing){
+  state.clearSince??=now;
+  if(now-state.clearSince<WATCH_RETURN_MS)return null;
+  state.missing=false;state.clearSince=null;
+ }
+ return target;
+}
+function updateWatchBubble(now){
  const node=$('watchHorseBubble');
- if(!multiRace||elapsed<5||document.body.classList.contains('n-watch-editing')){node.hidden=true;return}
+ if(!multiRace||elapsed<5){watchNameState=null;node.hidden=true;return}
+ if(document.body.classList.contains('n-watch-editing')){if(watchNameState)watchNameState.last=null;node.hidden=true;return}
  camera.updateMatrixWorld();
  const visible=watchRank(multiRace.horses).flatMap(h=>{const m=multiModels[h.idx];if(!m||!m.root.visible)return [];const p=m.root.position.clone().add(new THREE.Vector3(0,3.8,0)).project(camera);return p.z>=-1&&p.z<=1&&Math.abs(p.x)<.85&&Math.abs(p.y)<.82?[{horse:h,p}]:[]});
- const chosen=watchSelected===null?visible[Math.floor(Math.max(0,elapsed-5)/4.5)%Math.max(1,visible.length)]:visible.find(v=>v.horse.number===watchSelected);
+ const chosen=watchNameTarget(visible,now);
  node.hidden=!chosen;if(!chosen)return;const {horse,p}=chosen;
  if(node.dataset.bib!==String(horse.number))node.dataset.bib=String(horse.number);
  if(node.textContent!==horse.name)node.textContent=horse.name;
