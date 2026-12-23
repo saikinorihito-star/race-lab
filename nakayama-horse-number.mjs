@@ -33,6 +33,7 @@ function prepareFrameZone(THREE,geometry){
 }
 export function applyHorseNumber(THREE,model,number,count,makeCanvas=()=>document.createElement('canvas')){
  const frame=frameIndex(number,count),color=FRAME_COLORS[frame],tint=new THREE.Color(color.hex);
+ const inkHex=color.ink==='#ffffff'?'#fff':'#000',ink=new THREE.Color(inkHex);
  const nodes=[];
  model.traverse(node=>{
   if(node.isSkinnedMesh&&node.geometry?.getAttribute('position')?.count===484459&&node.geometry?.getIndex()?.count===2733876&&node.material&&!Array.isArray(node.material))nodes.push(node);
@@ -41,13 +42,22 @@ export function applyHorseNumber(THREE,model,number,count,makeCanvas=()=>documen
  const canvas=makeCanvas();canvas.width=256;canvas.height=168;
  const ctx=canvas.getContext('2d');
  ctx.fillStyle=color.hex;ctx.fillRect(0,0,256,168);
- ctx.fillStyle=color.ink==='#ffffff'?'#fff':'#000';
- ctx.font='900 180px Arial,sans-serif';
+ ctx.fillStyle=inkHex;
+ // Enlarge the actual ink area rather than the texture or the saddle patch.
+ // The small same-colour stroke makes fine edges survive minification.
+ ctx.font='900 204px Arial,sans-serif';
  ctx.textAlign='center';ctx.textBaseline='alphabetic';
  const digits=String(number);
- const metrics=ctx.measureText?.(digits);
- const baseline=84+((metrics?.actualBoundingBoxAscent??126)-(metrics?.actualBoundingBoxDescent??2))/2;
- ctx.fillText(digits,128,baseline,236);
+ let metrics=ctx.measureText?.(digits);
+ const inkHeight=(metrics?.actualBoundingBoxAscent??146)+(metrics?.actualBoundingBoxDescent??2);
+ if(inkHeight>156){
+  ctx.font=`900 ${Math.floor(204*156/inkHeight)}px Arial,sans-serif`;
+  metrics=ctx.measureText(digits);
+ }
+ const baseline=84+((metrics?.actualBoundingBoxAscent??146)-(metrics?.actualBoundingBoxDescent??2))/2;
+ ctx.strokeStyle=inkHex;ctx.lineWidth=4;ctx.lineJoin='round';
+ ctx.strokeText(digits,128,baseline,240);
+ ctx.fillText(digits,128,baseline,240);
   const texture=new THREE.CanvasTexture(canvas);texture.anisotropy=4;texture.colorSpace=THREE.SRGBColorSpace;
  const materials=[];
  for(const node of nodes){
@@ -56,8 +66,9 @@ export function applyHorseNumber(THREE,model,number,count,makeCanvas=()=>documen
   mat.onBeforeCompile=shader=>{
    shader.uniforms.nakayamaNumberMap={value:texture};
    shader.uniforms.nakayamaFrameTint={value:tint};
+   shader.uniforms.nakayamaNumberInk={value:ink};
    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float nakayamaFrameZone;\nvarying float vNakayamaFrameZone;\nvarying vec3 vNakayamaBindPos;').replace('#include <begin_vertex>','#include <begin_vertex>\nvNakayamaFrameZone=nakayamaFrameZone;\nvNakayamaBindPos=position;');
-   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D nakayamaNumberMap;\nuniform vec3 nakayamaFrameTint;\nvarying float vNakayamaFrameZone;\nvarying vec3 vNakayamaBindPos;').replace('#include <color_fragment>',`#include <color_fragment>
+   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D nakayamaNumberMap;\nuniform vec3 nakayamaFrameTint;\nuniform vec3 nakayamaNumberInk;\nvarying float vNakayamaFrameZone;\nvarying vec3 vNakayamaBindPos;').replace('#include <color_fragment>',`#include <color_fragment>
     ${blackTackFragment('vNakayamaBindPos')}
     // Recolour the helmet crown and original blue cloth, preserving skin and coat.
     if(vNakayamaFrameZone>.30){
@@ -81,12 +92,17 @@ export function applyHorseNumber(THREE,model,number,count,makeCanvas=()=>documen
      float u=(vNakayamaBindPos.z+.275)/.410;
      if(vNakayamaBindPos.x>0.0)u=1.0-u;
      float v=(vNakayamaBindPos.y+.145)/.275;
-     diffuseColor.rgb=texture2D(nakayamaNumberMap,clamp(vec2(u,v),0.0,1.0)).rgb;
+     // Recover digit coverage from the filtered two-colour texture, then
+     // strengthen its edge without another texture sample or render pass.
+     vec3 numberSample=texture2D(nakayamaNumberMap,clamp(vec2(u,v),0.0,1.0)).rgb;
+     vec3 numberDelta=nakayamaNumberInk-nakayamaFrameTint;
+     float coverage=clamp(dot(numberSample-nakayamaFrameTint,numberDelta)/max(dot(numberDelta,numberDelta),.001),0.0,1.0);
+     diffuseColor.rgb=mix(nakayamaFrameTint,nakayamaNumberInk,smoothstep(.18,.72,coverage));
     }`);
   };
   // Separate shader cache entries per field/horse so a different horse's
   // texture or tint cannot be reused by the previous material's program.
-  mat.customProgramCacheKey=()=> 'nakayama-frame-number-v3:'+count+':'+number;
+  mat.customProgramCacheKey=()=> 'nakayama-frame-number-v4:'+count+':'+number;
   mat.needsUpdate=true;node.material=mat;materials.push({node,original,mat});
  }
  let disposed=false;
