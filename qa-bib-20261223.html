@@ -1,0 +1,1543 @@
+<!doctype html>
+<html lang="ja"><head><meta name="race-lab-build" content="qa-bib-20261223-43ab296"><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" type="image/png" sizes="180x180" href="./race-lab-sunset-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./race-lab-sunset-icon.png">
+<meta name="apple-mobile-web-app-title" content="Race Lab">
+<meta name="apple-mobile-web-app-capable" content="no">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="application-name" content="Race Lab">
+
+<script>
+window.raceVenueNavigation=Object.freeze({shell:false,select:()=>false,bindPicker(picker,venue){picker.value=venue;picker.disabled=true}});
+</script>
+<meta name="theme-color" content="#070b0c">
+<title>Race Lab｜馬番検証版</title>
+<style>
+:root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#101f26;color:#eef6f4}*{box-sizing:border-box}body{margin:0}main{max-width:1280px;margin:auto;padding:12px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:21px;margin:0}p{line-height:1.6;font-size:13px;color:#b4c9c6}a{color:#b9e8de}button,select,input{font:inherit}button,select{color:#f2ffff;background:#274653;border:1px solid #71959b;border-radius:8px;min-height:44px;padding:8px 12px}button.primary{background:#bde975;color:#14251b;font-weight:bold}button:disabled{opacity:.5}.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}.stage{position:relative;height:min(62vh,680px);min-height:310px;border:1px solid #537c80;border-radius:12px;overflow:hidden;background:#9ac4dd}.stage canvas{width:100%;height:100%;display:block;touch-action:none}.stage .hud{position:absolute;left:10px;top:10px;background:#10232fe8;color:white;border-radius:8px;padding:8px;font-size:13px;pointer-events:none}.stage .error{position:absolute;inset:15px;background:#142c37;padding:15px;border-radius:8px} .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.metric{border:1px solid #36535a;border-radius:9px;background:#172c36;padding:10px}.metric span{display:block;font-size:11px;color:#b2cac7}.metric strong{display:block;font-size:18px;margin-top:5px;font-variant-numeric:tabular-nums}#profile{width:100%;height:160px;background:#142b35;border-radius:8px;margin-top:10px}#progress{width:100%;min-height:34px}small{color:#b4c9c6}details{margin-top:12px;border:1px solid #36535a;border-radius:9px;padding:12px}summary{cursor:pointer} @media(max-width:500px){main{padding:8px}.stage{height:48vh;min-height:300px}h1{font-size:18px}.controls{gap:5px}button,select{padding:8px}}
+
+/* Tokyo-style watch layout; all existing controls remain in the settings panel. */
+body.n-watch{height:100dvh;overflow:hidden;background:#030608;overscroll-behavior:none}
+body.n-watch main{width:100%;max-width:none;height:100dvh;margin:0;padding:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+body.n-watch #settingsPanel{display:none}
+#raceWatchHeader{background:#070b0c;color:#fff;padding:calc(env(safe-area-inset-top) + 5px) 8px 7px;position:relative;z-index:8}
+.watchHeadLine{display:flex;align-items:center;gap:6px;min-height:30px;flex-wrap:wrap}
+#watchCourse{font-size:14px;font-weight:850;white-space:nowrap}
+#watchRemain{font-size:12px;font-weight:750;color:#f5e4ac;margin-left:auto;white-space:nowrap}
+#raceWatchHeader button{min-height:30px;font-size:11px;padding:4px 6px;font-weight:750;border-radius:7px;white-space:nowrap}
+#watchEditToggle{background:#1d2930;border-color:#52646a}
+#watchDockSlot{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:5px 0 2px}
+#watchPlaybackGroup{display:flex;align-items:center;gap:4px;margin-left:auto;min-width:0}
+#watchPlaybackGroup button{min-height:36px}
+#watchPlay{min-width:72px}
+#watchMapLegend{display:flex;justify-content:space-between;align-items:center;gap:5px;margin-top:3px;font-size:10px;min-height:23px}
+#watchMapLegend button{min-height:23px;padding:2px 7px;font-size:10px}
+#hoofSoundToggle[aria-pressed=true]{background:#19443a;border-color:#6caca2}
+#watchPackGap,#raceConditionWatchLabel{white-space:nowrap;font-weight:750}
+#watchOverviewFrame{position:relative;width:100%;height:56px;margin:3px 0 0;border-radius:7px;border:1px solid #516258;background:#1a2922;overflow:hidden}
+#watchOverviewCanvas{display:block;width:100%;height:100%}
+body.n-watch #stage{height:100%!important;min-height:0!important;min-width:0;border:0;border-radius:0}
+body.n-watch #hud{display:none}
+#raceWatchSlope{position:absolute;left:8px;top:8px;z-index:4;width:min(200px,calc((100vw - 20px)*.666667));padding:3px 6px 2px;border:1px solid #a9c6a2;border-radius:5px;background:#123b29ed;color:white;pointer-events:none;box-shadow:0 2px 5px #0008}
+#watchSlopeTitle{font-size:10px;font-weight:850;white-space:nowrap;line-height:1.2}
+#watchSlopeCanvas{width:100%;height:24px;display:block}
+#watchSlopeAxis{display:flex;justify-content:space-between;font-size:8px;color:#d7e7db}
+#watchSlopeCaption{font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#raceWatchRoster{background:#040708;color:white;min-height:0;overflow:hidden;border-top:2px solid #5b6d58;padding:5px 7px calc(4px + env(safe-area-inset-bottom))}
+.watchRosterTitle{display:flex;gap:6px;justify-content:space-between;align-items:center;min-height:19px;font-size:11px;font-weight:750}
+#watchRosterStatus{font-size:10px;color:#a8bdc2}
+#watchRosterGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;gap:0 8px}
+.watchHorseRow{display:flex;align-items:center;gap:3px;min-width:0;height:clamp(18px,2.65dvh,24px);border-bottom:1px solid #263037;white-space:nowrap;font-size:11px;cursor:pointer}
+.watchHorseRow.leading{background:#2d3925}.watchHorseRow.selected{outline:1px solid #ffe07c;outline-offset:-1px}
+.watchHorseFrame{flex:0 0 23px;height:17px;border-radius:3px;display:grid;place-items:center;font-size:10px;font-weight:900}
+.watchHorseName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:720}
+.watchHorseRank{flex:0 0 28px;text-align:center;color:#ffe8a0;font-size:10px;font-weight:800}
+#watchCameraPanel{position:absolute;left:8px;top:100%;z-index:20;width:min(340px,calc(100vw - 16px));max-height:50dvh;overflow:auto;background:#152e3d;border:1px solid #71959b;border-radius:9px;padding:9px}
+#watchCameraPanel[hidden],#raceWatchSlope[hidden],#watchHorseBubble[hidden]{display:none!important}
+#watchCameraPanel .controls{margin:6px 0}
+#watchHorseBubble{position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-100%);background:#fff;color:#14221c;border-radius:5px;padding:4px 7px;font-size:11px;font-weight:800;white-space:nowrap;box-shadow:0 1px 5px #0008}
+#watchHorseBubble:after{content:'';position:absolute;left:50%;top:100%;border:5px solid transparent;border-top-color:white;transform:translateX(-50%)}
+body.n-watch-editing{height:auto;min-height:100dvh;overflow:auto}
+body.n-watch-editing main{display:block;height:auto;overflow:visible;min-height:100dvh}
+body.n-watch-editing #settingsPanel{display:block;padding:12px;max-width:1280px;margin:auto}
+body.n-watch-editing #raceWatchHeader{position:sticky;top:0}
+body.n-watch-editing #stage{height:min(48dvh,430px)!important;min-height:240px!important}
+body.n-watch-editing #raceWatchRoster,body.n-watch-editing #raceWatchSlope{display:none}
+@media(max-width:400px){#watchCourse{font-size:12px}#watchRemain{font-size:11px}#raceWatchHeader button{padding:3px 5px;font-size:10px}#watchDockSlot{gap:3px}#watchPlaybackGroup{gap:3px}#watchPlay{min-width:64px}}
+@media(max-height:680px){#watchOverviewFrame{height:48px}.watchHorseRow{height:18px;font-size:10px}}
+
+#watchModelRecovery{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;width:min(360px,calc(100% - 28px));padding:12px;background:#142a32f5;color:white;border:1px solid #73969d;border-radius:10px;box-shadow:0 3px 16px #0009;font-size:13px;line-height:1.5}#watchModelRecovery[hidden]{display:none!important}#watchModelRecovery p{margin:6px 0}#watchModelRecovery .controls{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 0}#watchModelRecovery button{min-height:40px;font-size:12px}#watchModelRecovery button:disabled{opacity:.55}#watchModelDetail{overflow-wrap:anywhere;color:#c3d8db;font-size:11px}
+
+/* Keep the watch controls on an opaque, untransformed CSS surface.
+   iOS standalone status-bar compositing can soften the first row. */
+html:has(body.n-watch),body.n-watch{background:#070b0c}
+body.n-watch #raceWatchHeader{background-color:#070b0c;opacity:1;filter:none;-webkit-backdrop-filter:none;backdrop-filter:none;transform:none;isolation:isolate;text-shadow:none}
+#raceWatchHeader .watchHeadLine,#raceWatchHeader .watchHeadLine>*{opacity:1;filter:none;-webkit-backdrop-filter:none;backdrop-filter:none;transform:none;text-shadow:none;box-shadow:none}
+#raceWatchHeader .watchHeadLine button{background-color:#274653;color:#f2ffff;border:1px solid #71959b;-webkit-appearance:none;appearance:none}
+#raceWatchHeader #watchEditToggle{background-color:#1d2930;border-color:#65777e}
+#watchCourse{font-weight:800;color:#fff}
+#watchRemain{font-weight:750;color:#f5e4ac}
+/* iOS Home Screen status-bar blur guard (WebKit 301994).
+   Keep interactive text below the native edge effect. This is a clearance
+   workaround, not a GPU or OS fix. Only narrow portrait standalone views. */
+html:has(body.n-watch),body.n-watch{background-color:#070b0c}
+body.n-watch #raceWatchHeader{
+ background-color:#070b0c;opacity:1;filter:none;-webkit-backdrop-filter:none;
+ backdrop-filter:none;transform:none;isolation:isolate;text-shadow:none;
+}
+body.n-watch #raceWatchHeader .watchHeadLine,
+body.n-watch #raceWatchHeader .watchHeadLine>*{
+ opacity:1;filter:none;-webkit-backdrop-filter:none;backdrop-filter:none;
+ transform:none;text-shadow:none;box-shadow:none;
+}
+@media (max-width:760px) and (orientation:portrait){
+ @media (display-mode:standalone),(display-mode:fullscreen){
+  body.n-watch #raceWatchHeader{padding-top:calc(env(safe-area-inset-top,0px) + 26px)}
+ }
+ html.ios-standalone body.n-watch #raceWatchHeader{padding-top:calc(env(safe-area-inset-top,0px) + 26px)}
+}
+
+
+/* Approved compact race broadcast layout v1: title / overview / video / roster / controls. */
+body.n-watch main{grid-template-rows:auto minmax(0,1fr) auto auto}
+body.n-watch #raceWatchHeader{padding:calc(env(safe-area-inset-top,0px) + 4px) 7px 4px;isolation:isolate;background:#070b0c}
+html.ios-standalone body.n-watch #raceWatchHeader{padding-top:calc(env(safe-area-inset-top,0px) + 26px)}
+body.n-watch .watchHeadLine{display:flex;align-items:center;flex-wrap:nowrap;min-height:23px;gap:5px;white-space:nowrap;overflow:hidden}
+body.n-watch #watchRaceName{font-size:14px;line-height:1.25;font-weight:850;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto;border-left:3px solid #b5ef54;padding-left:5px}
+body.n-watch #watchCourse{font-size:11px;flex:0 0 auto}
+body.n-watch #watchRemain{font-size:10px;flex:0 0 auto;margin-left:0}
+body.n-watch #watchTopOverview{display:block;width:100%;min-width:0;padding:0;border:0;border-radius:0;background:#123b29}
+body.n-watch #stage #raceWatchSlope{position:absolute;left:7px;top:7px;bottom:auto;width:min(200px,calc(100% - 14px));min-width:0;padding:3px 6px 2px;margin:0;border:1px solid #a9c6a2;border-radius:5px;background:#123b29ed;box-shadow:0 2px 5px #0008;overflow:hidden;z-index:12;pointer-events:none}
+body.n-watch #watchSlopeTitle{overflow:hidden;text-overflow:ellipsis;font-size:9px}
+body.n-watch #watchSlopeCanvas{height:22px}
+body.n-watch #watchSlopeCaption{font-size:8px}
+body.n-watch #watchTopPack{position:relative;width:100%;min-width:0;display:block}
+body.n-watch #watchPackGap{position:absolute;right:7px;top:3px;z-index:1;font-size:9px;text-align:right;white-space:nowrap;background:#123b29e8;padding:1px 4px;border-radius:3px;pointer-events:none}
+body.n-watch #watchOverviewFrame{height:54px;margin:0;width:100%;border-radius:0;border-left:0;border-right:0}
+body.n-watch #raceWatchRoster{padding:3px 6px 4px;min-height:0;height:auto}
+body.n-watch .watchRosterTitle{min-height:16px;font-size:11px}
+body.n-watch #watchRosterGrid{height:auto;grid-auto-flow:column;gap:0 6px}
+body.n-watch .watchHorseRow{height:clamp(16px,2.1dvh,20px);font-size:11px;line-height:1.05}
+body.n-watch .watchHorseFrame{height:15px;flex-basis:22px}
+body.n-watch #raceWatchFooter{position:relative;z-index:15;padding:5px 7px calc(env(safe-area-inset-bottom,0px) + 5px);background:#0d181e;border-top:1px solid #39505a;min-width:0}
+body.n-watch #watchDockSlot{display:block;width:100%;margin:0 0 4px;min-height:0}
+body.n-watch #watchPlaybackGroup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,2.5fr) minmax(0,1fr);gap:4px;width:100%;margin:0;align-items:center;min-width:0;flex:1 1 auto}
+body.n-watch #watchPlaybackGroup button{min-width:0!important;min-height:36px!important;font-size:11px;margin:0;padding:3px;white-space:nowrap;border-radius:7px}
+body.n-watch #watchBack{grid-column:1;grid-row:1}
+body.n-watch #watchSpeed{grid-column:2;grid-row:1}
+body.n-watch #watchPlay{grid-column:3;grid-row:1;font-size:14px;font-weight:850;background:#b5ef54;color:#183015;border:1px solid #e3ff98;box-shadow:none}
+body.n-watch #watchForward{grid-column:4;grid-row:1}
+body.n-watch #watchMapLegend{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;align-items:stretch;margin:0;font-size:9px}
+body.n-watch #watchMapLegend>button,body.n-watch #watchMapLegend>span,body.n-watch #watchMapLegend #watchCameraToggle{display:flex;align-items:center;justify-content:center;min-width:0;width:100%;min-height:36px;height:auto;font-size:9px;line-height:1.2;padding:3px 2px;white-space:normal;text-align:center;border:1px solid #52646a;border-radius:7px;overflow-wrap:anywhere}
+body.n-watch #watchMapLegend>span{background:#1d2930;color:#f2ffff}
+body.n-watch #watchMapLegend #watchEditToggle{background:#1d2930;color:#f2ffff}
+body.n-watch #watchCameraPanel{position:fixed;left:7px;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 87px);max-height:min(55dvh,calc(100dvh - 120px));z-index:40;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+body.n-watch-editing #raceWatchFooter{position:sticky;top:calc(env(safe-area-inset-top,0px) + 31px);z-index:24}
+body.n-watch-editing #watchTopOverview{display:none}
+
+@media(max-height:700px){
+ body.n-watch .watchHorseRow{height:15px;font-size:10px}
+ body.n-watch #watchOverviewFrame{height:44px}
+ body.n-watch #watchPlaybackGroup button,body.n-watch #watchMapLegend>button,body.n-watch #watchMapLegend>span,body.n-watch #watchMapLegend #watchCameraToggle{min-height:31px!important}
+}
+body.n-watch #watchCameraPanel[hidden]{display:none!important}
+
+/* Watch layout v2: full-width pack strip; slope overlay on race video.
+   Standalone-only clearance protects text from the native iOS edge effect.
+   No fixed 96px minimum: a letterboxed viewport may already exclude the status bar. */
+body.n-watch #raceWatchHeader{padding-left:0;padding-right:0;padding-bottom:3px;background:#070b0c;opacity:1;filter:none;backdrop-filter:none;-webkit-backdrop-filter:none;transform:none}
+body.n-watch .watchHeadLine{padding:0 7px}
+body.n-watch #stage #raceWatchSlope[hidden],body.n-watch-editing #stage #raceWatchSlope{display:none!important}
+body.n-watch #stage #watchSlopeCanvas{width:100%;height:24px;display:block}
+body.n-watch #watchOverviewCanvas{display:block;width:100%;height:100%}
+@media(max-width:760px) and (orientation:portrait){
+ @media(display-mode:standalone),(display-mode:fullscreen){
+  body.n-watch #raceWatchHeader{padding-top:calc(env(safe-area-inset-top,0px) + 26px)}
+  body.n-watch-editing #raceWatchFooter{top:calc(env(safe-area-inset-top,0px) + 53px)}
+ }
+ html.ios-standalone body.n-watch #raceWatchHeader{padding-top:calc(env(safe-area-inset-top,0px) + 26px)}
+ html.ios-standalone body.n-watch-editing #raceWatchFooter{top:calc(env(safe-area-inset-top,0px) + 53px)}
+}
+
+/* Desktop watch view: same four regions as the phone, with a wide roster.
+   Fine-pointer restriction preserves the existing touch-screen layout. */
+@media (min-width:761px) and (pointer:fine){
+ body.n-watch .watchHeadLine{min-height:30px;padding:0 12px;gap:12px}
+ body.n-watch #watchRaceName{font-size:19px}
+ body.n-watch #watchCourse{font-size:14px}
+ body.n-watch #watchRemain{font-size:13px}
+ body.n-watch #watchOverviewFrame{height:62px}
+ body.n-watch #watchPackGap{font-size:11px}
+ body.n-watch #stage #raceWatchSlope{width:min(260px,calc(100% - 14px));padding:5px 8px 4px}
+ body.n-watch #stage #watchSlopeCanvas{height:32px}
+ body.n-watch #watchSlopeTitle{font-size:12px}
+ body.n-watch #watchSlopeAxis,body.n-watch #watchSlopeCaption{font-size:10px}
+ body.n-watch #raceWatchRoster{padding:4px 10px 5px}
+ body.n-watch .watchRosterTitle{font-size:13px;min-height:20px}
+ body.n-watch #watchRosterStatus{font-size:11px}
+ body.n-watch #watchRosterGrid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none!important;grid-auto-flow:row;grid-auto-rows:22px;gap:0 12px}
+ body.n-watch .watchHorseRow{height:22px;font-size:13px;gap:5px}
+ body.n-watch .watchHorseFrame{height:18px;flex-basis:23px;font-size:11px}
+ body.n-watch .watchHorseRank{flex-basis:34px;font-size:11px}
+ body.n-watch #raceWatchFooter{padding:5px 10px 6px}
+ body.n-watch #watchDockSlot{margin:0 0 4px}
+ body.n-watch #watchPlaybackGroup button{font-size:13px;min-height:38px!important}
+ body.n-watch #watchPlay{font-size:16px}
+ body.n-watch #watchMapLegend{gap:6px}
+ body.n-watch #watchMapLegend>button,body.n-watch #watchMapLegend>span,body.n-watch #watchMapLegend #watchCameraToggle{font-size:12px;min-height:34px!important}
+ body.n-watch-editing #raceWatchFooter{top:calc(env(safe-area-inset-top,0px) + 39px)}
+}
+@media (min-width:1100px) and (pointer:fine){
+ body.n-watch #watchRosterGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media (min-width:761px) and (max-height:640px) and (pointer:fine){
+ body.n-watch #watchOverviewFrame{height:44px}
+ body.n-watch #watchRosterGrid{grid-auto-rows:18px}
+ body.n-watch .watchHorseRow{height:18px;font-size:11px}
+ body.n-watch #watchPlaybackGroup button,body.n-watch #watchMapLegend>button,body.n-watch #watchMapLegend>span,body.n-watch #watchMapLegend #watchCameraToggle{min-height:30px!important}
+}
+html.race-venue-shell,html.race-venue-shell body{margin:0;overflow:hidden;background:#070b0c}
+html.race-venue-shell body>:not(#raceVenueFrame){display:none!important}
+#raceVenueFrame{position:fixed;top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px);display:block;width:calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));height:calc(100% - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border:0;background:#070b0c}
+#watchMapLegend #watchVenuePicker{display:block;align-self:stretch;width:100%;min-width:0;min-height:36px;margin:0;padding:3px 2px;appearance:none;-webkit-appearance:none;border:1px solid #52646a;border-radius:7px;background:#274653;color:#f2ffff;font-size:10px;font-weight:750;text-align:center;text-align-last:center;padding-right:10px;background-image:linear-gradient(45deg,transparent 50%,#f2ffff 50%),linear-gradient(135deg,#f2ffff 50%,transparent 50%);background-size:3px 3px;background-position:right 6px center,right 3px center;background-repeat:no-repeat}
+@media(max-height:700px){#watchMapLegend #watchVenuePicker{min-height:31px}}
+#watchHorseBubble[data-bib]::before{content:attr(data-bib);display:inline-block;min-width:23px;margin-right:5px;border-radius:3px;background:#081722;color:#fff;font:900 16px/19px Arial,sans-serif;vertical-align:middle;text-shadow:none;text-align:center;font-variant-numeric:tabular-nums}
+#raceWatchFooter button,#watchPlaybackGroup button{touch-action:manipulation}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.173.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.173.0/examples/jsm/"}}</script><style>#raceSetupPanel{margin:10px 12px;padding:12px;border:1px solid #537c80;border-radius:11px;background:#142b36;color:#e1f5f2;display:grid;gap:10px;box-sizing:border-box}#raceSetupPanel label{display:grid;gap:4px;font-size:13px;min-width:0}#raceSetupPanel select,#raceSetupPanel input,#raceSetupPanel button{min-height:44px;box-sizing:border-box;max-width:100%}#raceSetupPanel select,#raceSetupPanel input{width:100%}#raceSetupPanel .setup-course,#raceSetupPanel .setup-horses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#raceSetupPanel .setup-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px}#raceSetupPanel p{margin:0;color:#d8eebb}#raceSetupPanel[hidden]{display:none!important}</style><style>#raceSetupPanel .setup-horse-cell{display:grid;gap:5px;min-width:0}#raceSetupPanel .setup-ability-button{width:100%;min-height:38px;font-size:12px;background:#284e59;color:#e8f6f5;border:1px solid #63858a;border-radius:7px}#setupAbilityDialog{width:min(92vw,520px);max-width:calc(100% - 24px);max-height:85dvh;box-sizing:border-box;overflow:auto;padding:16px;border:1px solid #78949a;border-radius:12px;background:#142b36;color:#edf6f4}#setupAbilityDialog::backdrop{background:rgba(0,0,0,.68)}#setupAbilityDialog .setup-ability-head{display:flex;align-items:center;justify-content:space-between;gap:8px}#setupAbilityHeading{font-size:17px;margin:0;overflow-wrap:anywhere}#setupAbilityDialog .setup-ability-note{font-size:12px;line-height:1.6;margin:9px 0;color:#d5e2e2}#setupAbilityDialog .setup-ability-ratings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}#setupAbilityDialog label{display:grid;gap:4px;min-width:0}#setupAbilityDialog select,#setupAbilityDialog input,#setupAbilityDialog button{min-height:44px;font-size:16px;box-sizing:border-box}#setupAbilityDialog .setup-ability-save{width:100%;background:#b6ef55;color:#192b21;font-weight:800;border-radius:8px;margin-top:10px}</style></head>
+<body class="n-watch"><script>if(navigator.standalone===true)document.documentElement.classList.add("ios-standalone");</script><main><section id="raceWatchHeader" aria-label="レース名と全体像">
+<div class="watchHeadLine"><strong id="watchRaceName">中山・馬番検証版</strong><strong id="watchCourse">中山 芝A 2500m</strong><span id="watchRemain">残り 2500m</span></div>
+<div id="watchTopOverview"><div id="watchTopPack"><span id="watchPackGap">先頭～最後尾 0m</span><div id="watchOverviewFrame"><canvas id="watchOverviewCanvas" aria-label="馬群の位置"></canvas></div></div></div>
+</section>
+<div id="stage" class="stage">
+<div id="raceWatchSlope"><div id="watchSlopeTitle">中山芝A 全周</div><canvas id="watchSlopeCanvas"></canvas><div id="watchSlopeAxis"><span id="watchLap"></span><span>ゴール</span></div><div id="watchSlopeCaption">黄色点：先頭馬｜標高は推定</div></div>
+<div id="finishCameraNotice" hidden style="position:absolute;right:8px;top:8px;z-index:14;max-width:48%;padding:6px 9px;border-radius:5px;background:#10251de8;color:#fff3ba;font-size:clamp(11px,2.8vw,15px);font-weight:800;text-align:right;pointer-events:none" aria-live="polite"></div>
+<div class="hud" id="hud">読み込み中</div><div id="watchHorseBubble" hidden></div><div id="watchModelRecovery" role="status"><strong id="watchModelHeading">正式馬モデルを確認中</strong><p id="watchModelMessage">このアプリ内の保存データを確認しています。</p><p id="watchModelDetail"></p><div class="controls"><button type="button" class="primary" id="watchModelPick">正式GLBを選択</button><button type="button" id="watchModelRetry">再読込</button><button type="button" id="watchModelTokyo">東京で確認</button></div></div></div>
+<section id="raceWatchRoster"><div class="watchRosterTitle"><span id="watchRosterTitle">現在順位｜出走馬</span><span id="watchRosterStatus">馬番をタップして強調</span></div><div id="watchRosterGrid"></div></section>
+<section id="raceWatchFooter" aria-label="レース操作と設定"><div id="watchDockSlot"><div id="watchPlaybackGroup"><button id="watchSpeed" type="button">1倍</button><button id="watchBack" type="button">↶10秒</button><button id="watchPlay" class="primary" type="button" disabled>読込中</button><button id="watchForward" type="button">10秒↷</button></div></div><div id="watchMapLegend"><button id="watchCameraToggle" type="button" aria-expanded="false">📷 視点・画質</button><button id="hoofSoundToggle" type="button" aria-pressed="true">🔊 足音</button><span id="raceConditionWatchLabel">芝／良</span><button id="watchBgm" type="button" aria-pressed="false">♫ BGM未設定</button><button id="watchEditToggle" type="button" aria-expanded="false">⚙ 設定・編集</button><select id="watchVenuePicker" aria-label="競馬場を切り替え"><option value="tokyo">東京</option><option value="nakayama">中山</option><option value="hanshin">阪神</option><option value="kyoto">京都</option></select></div><div id="watchCameraPanel" hidden><strong>視点・画質</strong><div class="controls" id="watchCameraChoices"></div><label>画質 <select id="watchQuality"><option value="1">軽量</option><option value="auto" selected>快適・標準</option><option value="1.7">標準高画質</option><option value="2">高画質</option></select></label></div></section><section id="settingsPanel"><section id="raceSetupPanel"></section><header><h1 id="venueTitle">中山競馬場｜芝Aコース</h1><a href="./jss50-gate-preview.html?venue=nakayama">発馬機を確認</a> <a href="./turf-vision-preview.html?venue=nakayama&amp;v=2" target="_blank" rel="noopener">ターフビジョンを確認</a></header>
+<p id="venueIntro">東京版と共通のレースAI・登録馬設定で中山芝を走行します。出走頭数はフルゲートが初期設定です。</p>
+<div class="controls" id="venueDistanceControls"><span>競馬場</span><button type="button" id="venueTokyo">東京</button><button type="button" id="venueNakayama" class="primary" aria-pressed="true" disabled>中山</button><button type="button" id="venueHanshin">阪神</button><button type="button" id="venueKyoto">京都</button><label>距離 <select id="distance"></select></label><label>仮柵 <select id="rail"><option value="A">A（基準）</option><option value="B">B（3m外）</option><option value="C">C（6m外）</option></select></label></div><div class="controls"><button id="broadcast" class="primary">自動中継</button><button id="overhead">全体・上空</button><button id="angle">斜め全景</button><button id="stand">スタンド</button><button id="follow">真横（外側）</button><button id="front">斜め前（外側）</button><button id="rear">後方追尾</button><label>坂の表示 <select id="relief"><option value="1" selected>実寸</option><option value="3">3倍（確認用）</option></select></label></div>
+
+<div class="controls"><label>出走頭数 <select id="fieldCount"><option value="full" selected>フルゲート（自動）</option><option value="1">1頭（コース確認）</option><option value="8">8頭</option><option value="10">10頭</option><option value="12">12頭</option><option value="13">13頭</option><option value="14">14頭</option><option value="15">15頭</option><option value="16">16頭</option><option value="18">18頭</option></select></label><button id="play" class="primary" disabled>モデル読込中</button><button id="reset">発走地点へ</button><label>速度 <select id="speed"><option value="1" selected>1倍</option><option value="1.5">1.5倍</option><option value="2">2倍</option><option value="3">3倍</option></select></label><button id="back10">−10秒</button><button id="forward10">＋10秒</button></div>
+<div class="controls"><label>走行ライン <select id="lane"><option value="0">基準線（内ラチから1m）</option><option value="2" selected>基準線の2m外</option><option value="5">基準線の5m外</option><option value="center">コース中央</option></select></label><small>残り距離は基準線、走行距離は選択したラインで計算</small></div><div class="controls"><label>出遅れやすさ <select id="risk"></select></label><label>展開 <select id="raceFlowMode"><option value="real" selected>リアル（毎回変化）</option><option value="standard">固定</option><option value="varied">番号指定</option><option value="chaos">波乱</option></select></label><label>ペース <select id="racePaceMode"><option value="auto">自動</option><option value="high">ハイ</option><option value="middle">ミドル</option><option value="slow">スロー</option></select></label><label>芝馬場 <select id="raceGoing"><option value="good">良</option><option value="slightlyHeavy">稍重</option><option value="heavy">重</option><option value="bad">不良</option></select></label><label>展開番号 <input id="seed" type="number" value="1" min="1" max="999999" step="1" style="width:100px"></label></div>
+<details id="raceBatchPanel" style="margin:8px 12px;padding:12px;border:1px solid #527c79;border-radius:8px">
+ <summary>📊 高速シミュレーション・勝率分析</summary>
+ <p style="font-size:12px">現在の確定済み出走馬・能力・枠順・距離・馬場・ペースを使用。映像なしで計算します。展開番号は実行ごとに変化（固定モードを除く）。実際の競馬の勝率ではありません。</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label>回数 <select data-batch="count"><option value="1">1回</option><option value="10" selected>10回</option><option value="100">100回</option><option value="1000">1,000回</option></select></label><button type="button" data-batch="start">計算開始</button><button type="button" data-batch="stop" disabled>中止</button></div>
+ <progress data-batch="progress" value="0" max="10" style="width:100%"></progress><p data-batch="status" role="status">待機中</p><p data-batch="conditions"></p><strong data-batch="summary"></strong>
+ <div style="overflow:auto"><table style="width:100%;font-size:12px;white-space:nowrap;text-align:right"><thead><tr><th>馬番・馬名</th><th>脚質</th><th>勝数</th><th>勝率</th><th>3着以内率</th><th>平均着順</th><th>平均時計</th><th>前詰まり</th><th>進路判断</th></tr></thead><tbody data-batch="rows"></tbody></table></div>
+ <h4>脚質別の成績</h4><p style="font-size:12px">勝率・3着以内率は各脚質の延べ出走頭数を分母とします。前詰まりはAIの検出時間、進路判断は対象馬を抜くための試行回数（成立数ではありません）。</p><div style="overflow:auto"><table style="width:100%;font-size:12px;white-space:nowrap;text-align:right"><thead><tr><th>脚質</th><th>延べ頭数</th><th>勝数</th><th>勝率</th><th>3着以内率</th><th>平均着順</th><th>前詰まり</th><th>進路判断</th></tr></thead><tbody data-batch="roleRows"></tbody></table></div>
+ <h4>進路が取れない原因</h4><p data-batch="diagnosticSummary"></p><p style="font-size:12px">候補ごとの最初の却下理由。1回の検討で複数の候補を調べるため、却下数は検討回数より多くなります。実際の追い抜き成立数とは異なります。</p><table style="width:100%;font-size:12px"><thead><tr><th>却下理由</th><th>候補数</th></tr></thead><tbody data-batch="diagnosticRows"></tbody></table>
+ </details>
+<details id="lineupPanel"><summary>出走馬・枠順の設定</summary><p>東京の登録馬と控え馬から選択できます。すでに出走中の馬を選ぶと枠順を交換します。中山の枠順は東京の登録データを変更しません。</p><div id="lineupRows" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px"></div><div class="controls"><button type="button" class="primary" id="applyLineup">出走馬を確定</button><button type="button" id="defaultLineup">東京の枠順に戻す</button></div><p id="lineupStatus" role="status"></p></details><details id="horseEditor"><summary>登録馬・能力の編集（東京と共通）</summary>
+<p>同じブラウザの東京・中山で登録馬を共有します。枠順と外見設定は変更しません。編集・保存は発走前に行ってください。</p>
+<div class="controls"><label>登録馬 <select id="editHorse"></select></label><button type="button" id="reloadHorseEditor">再読み込み</button></div>
+<div class="controls"><label>馬名 <input id="editHorseName" maxlength="24" style="min-height:44px;max-width:100%"></label></div>
+<div id="editAbilities" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px"></div>
+<div class="controls"><label>脚質 <select id="editHorseRole"></select></label><label>適距離 <input id="editHorseDistance" type="number" min="1000" max="4000" step="50" style="width:100px;min-height:44px">m</label></div>
+<div class="controls"><button type="button" class="primary" id="saveHorseEditor">登録・変更を保存</button></div><p id="horseEditorStatus" role="status"></p></details><p id="fieldStatus" role="status"></p><p id="modelStatus" role="status">東京版と共通の正式馬モデルを確認中…</p><label id="modelFileLabel" hidden>正式Design01 GLB <input id="modelFile" type="file" accept=".glb,model/gltf-binary"></label>
+<label>走行位置 <input id="progress" type="range" min="0" max="2500" value="0" step="1"></label>
+<div class="metrics"><div class="metric"><span>経過時間</span><strong id="elapsed">0.00秒</strong></div><div class="metric"><span>走行速度</span><strong id="velocity">0.0 km/h</strong></div><div class="metric"><span>出遅れ</span><strong id="delay">—</strong></div><div class="metric"><span>コース</span><strong id="type">—</strong></div><div class="metric"><span>残り距離</span><strong id="remain">—</strong></div><div class="metric"><span>相対高度（近似）</span><strong id="alt">—</strong></div><div class="metric"><span>勾配（近似）</span><strong id="grade">—</strong></div></div>
+<div class="metrics" style="margin-top:8px"><div class="metric"><span>ライン全長（水平距離）</span><strong id="laneLength">—</strong></div><div class="metric"><span>基準線との差</span><strong id="laneExtra">—</strong></div><div class="metric"><span>累積上昇量</span><strong id="ascent">—</strong></div></div><p id="landmarks"></p><canvas id="profile" aria-label="距離別高低断面図"></canvas><p id="raceOrder" hidden aria-live="off"></p><p id="passStats" role="status"></p><p>追い抜き成立の定義：進路変更の対象馬より125m以内に5m以上前へ出た場合。対象不明・判定中は成立率から除外します。自然な速度差による追い抜き全体の数ではありません。</p>
+<details><summary>コースの仕様・出典</summary><p id="venueSourceText">右回り、内1667.1m／外1839.7m、直線310m、全体高低差5.3m、残り180〜70mの急坂2.2m・最大勾配2.24%。平面座標、分岐点の距離、幅員分布、各坂の細部は公式図から推定した再構築値。発走用の直線延長とポケットは公式図に基づく近似です。1200mの約4.4mの下りは4コーナー出口までと解釈して校正。ダートは1周1493m・直線308m・高低差4.5m・幅員20〜25mに校正した景観用モデルです。B/Cは内柵を3/6m外へ移動し、公式の周回距離で距離目盛を校正。各仮柵での発走位置・コーナー境界はモデル上の近似です。ダート・障害競走は対象外です。</p><p><a id="venueSourceLink" href="https://www.jra.go.jp/facilities/race/nakayama/course/" target="_blank" rel="noopener">JRA公式 中山競馬場コース紹介</a></p></details>
+<details><summary>音量・BGM設定</summary><label>足音 <input id="hoofSoundVolume" type="range" min="0" max="100" value="65"> <span id="hoofSoundVolumeValue">65%</span></label><div class="controls"><label>BGM音源 <input id="watchBgmFile" type="file" accept="audio/*"></label><label>音量 <input id="watchBgmVolume" type="range" min="0" max="100" value="10"></label></div><p id="watchBgmStatus">Champion Run（6番）の共通音源を確認中。</p></details></section></main><script type="module">
+import * as THREE from 'three';
+import {createPhoneHorseDetail,phoneFrameSchedule} from './race-phone-render.mjs?v=1';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
+// Runtime appearance of the approved Design01 skinned mesh.
+// The original atlas, mesh topology, bones, coat and gallop are never replaced.
+// JRA racing regulations, Annex (4), p.80: fill extra horses from the outer frames.
+// https://www.jra.go.jp/company/about/law/pdf/07.pdf
+import {blackTackFragment} from './race-black-tack.mjs';
+
+const FRAME_COLORS=Object.freeze([
+ {name:'白',hex:'#f9f9f5',ink:'#19232b'},{name:'黒',hex:'#171b21',ink:'#ffffff'},
+ {name:'赤',hex:'#d63a34',ink:'#ffffff'},{name:'青',hex:'#276bb9',ink:'#ffffff'},
+ {name:'黄',hex:'#f1cc39',ink:'#1b2730'},{name:'緑',hex:'#27834a',ink:'#ffffff'},
+ {name:'橙',hex:'#ed852c',ink:'#19232b'},{name:'桃',hex:'#ef9ab7',ink:'#19232b'}
+].map(Object.freeze));
+function frameIndex(number,count){
+ if(!Number.isInteger(count)||count<1||count>18||!Number.isInteger(number)||number<1||number>count)throw Error('invalid horse number');
+ if(count<=8)return number-1;
+ const base=Math.floor(count/8),extra=count%8;
+ let end=0;
+ for(let i=0;i<8;i++){end+=base+(i>=8-extra?1:0);if(number<=end)return i;}
+ throw Error('invalid frame allocation');
+}
+// Use the same measured bind-space crown/cloth masks as the Tokyo Design01.
+// Cache the one shared geometry attribute; avoid scanning 484k vertices per horse.
+function prepareFrameZone(THREE,geometry){
+ if(geometry.getAttribute('nakayamaFrameZone'))return;
+ const p=geometry.getAttribute('position'),data=new Uint8Array(p.count);
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+  const hat=y>.42&&y<.91&&z>-.20&&z<.48&&Math.abs(x)<.26;
+  const cloth=y>-.23&&y<.18&&z>-.53&&z<.065&&Math.abs(x)>.145;
+  data[i]=hat?255:cloth?128:0;
+ }
+ geometry.setAttribute('nakayamaFrameZone',new THREE.Uint8BufferAttribute(data,1,true));
+}
+function applyHorseNumber(THREE,model,number,count,makeCanvas=()=>document.createElement('canvas')){
+ const frame=frameIndex(number,count),color=FRAME_COLORS[frame],tint=new THREE.Color(color.hex);
+ const inkHex=color.ink==='#ffffff'?'#fff':'#000',ink=new THREE.Color(inkHex);
+ const nodes=[];
+ model.traverse(node=>{
+  if(node.isSkinnedMesh&&node.geometry?.getAttribute('position')?.count===484459&&node.geometry?.getIndex()?.count===2733876&&node.material&&!Array.isArray(node.material))nodes.push(node);
+ });
+ if(!nodes.length)throw Error('approved number surface not found');
+ const canvas=makeCanvas();canvas.width=256;canvas.height=168;
+ const ctx=canvas.getContext('2d');
+ ctx.fillStyle=color.hex;ctx.fillRect(0,0,256,168);
+ ctx.fillStyle=inkHex;
+ // Enlarge the actual ink area rather than the texture or the saddle patch.
+ // The small same-colour stroke makes fine edges survive minification.
+ ctx.font='900 204px Arial,sans-serif';
+ ctx.textAlign='center';ctx.textBaseline='alphabetic';
+ const digits=String(number);
+ let metrics=ctx.measureText?.(digits);
+ const inkHeight=(metrics?.actualBoundingBoxAscent??146)+(metrics?.actualBoundingBoxDescent??2);
+ if(inkHeight>156){
+  ctx.font=`900 ${Math.floor(204*156/inkHeight)}px Arial,sans-serif`;
+  metrics=ctx.measureText(digits);
+ }
+ const baseline=84+((metrics?.actualBoundingBoxAscent??146)-(metrics?.actualBoundingBoxDescent??2))/2;
+ ctx.strokeStyle=inkHex;ctx.lineWidth=4;ctx.lineJoin='round';
+ ctx.strokeText(digits,128,baseline,240);
+ ctx.fillText(digits,128,baseline,240);
+  const texture=new THREE.CanvasTexture(canvas);texture.anisotropy=4;texture.colorSpace=THREE.SRGBColorSpace;
+ const materials=[];
+ for(const node of nodes){
+  prepareFrameZone(THREE,node.geometry);
+  const original=node.material,mat=original.clone();
+  mat.onBeforeCompile=shader=>{
+   shader.uniforms.nakayamaNumberMap={value:texture};
+   shader.uniforms.nakayamaFrameTint={value:tint};
+   shader.uniforms.nakayamaNumberInk={value:ink};
+   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float nakayamaFrameZone;\nvarying float vNakayamaFrameZone;\nvarying vec3 vNakayamaBindPos;').replace('#include <begin_vertex>','#include <begin_vertex>\nvNakayamaFrameZone=nakayamaFrameZone;\nvNakayamaBindPos=position;');
+   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D nakayamaNumberMap;\nuniform vec3 nakayamaFrameTint;\nuniform vec3 nakayamaNumberInk;\nvarying float vNakayamaFrameZone;\nvarying vec3 vNakayamaBindPos;').replace('#include <color_fragment>',`#include <color_fragment>
+    ${blackTackFragment('vNakayamaBindPos')}
+    // Recolour the helmet crown and original blue cloth, preserving skin and coat.
+    if(vNakayamaFrameZone>.30){
+     float originalBlue=diffuseColor.b-max(diffuseColor.r,diffuseColor.g);
+     float blueMask=smoothstep(.012,.065,originalBlue);
+     float capRegion=smoothstep(.76,.98,vNakayamaFrameZone);
+     float skinRed=diffuseColor.r-max(diffuseColor.g,diffuseColor.b);
+     float skinGuard=smoothstep(.055,.15,skinRed);
+     float capMask=capRegion*(1.0-skinGuard);
+     float clothMask=smoothstep(.33,.51,vNakayamaFrameZone)*(1.0-capRegion)*blueMask;
+     float mask=clamp(max(capMask,clothMask),0.0,1.0);
+     float lightness=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
+     vec3 shaded=nakayamaFrameTint*(.65+min(.43,lightness*.78));
+     diffuseColor.rgb=mix(diffuseColor.rgb,shaded,mask);
+    }
+    // Replace baked #4 with the number of this particular horse, on both sides.
+    float onSide=step(.145,abs(vNakayamaBindPos.x));
+    float inHeight=step(-.145,vNakayamaBindPos.y)*step(vNakayamaBindPos.y,.13);
+    float inLength=step(-.275,vNakayamaBindPos.z)*step(vNakayamaBindPos.z,.135);
+    if(onSide*inHeight*inLength>.5){
+     float u=(vNakayamaBindPos.z+.275)/.410;
+     if(vNakayamaBindPos.x>0.0)u=1.0-u;
+     float v=(vNakayamaBindPos.y+.145)/.275;
+     // Recover digit coverage from the filtered two-colour texture, then
+     // strengthen its edge without another texture sample or render pass.
+     vec3 numberSample=texture2D(nakayamaNumberMap,clamp(vec2(u,v),0.0,1.0)).rgb;
+     vec3 numberDelta=nakayamaNumberInk-nakayamaFrameTint;
+     float coverage=clamp(dot(numberSample-nakayamaFrameTint,numberDelta)/max(dot(numberDelta,numberDelta),.001),0.0,1.0);
+     diffuseColor.rgb=mix(nakayamaFrameTint,nakayamaNumberInk,smoothstep(.18,.72,coverage));
+    }`);
+  };
+  // Separate shader cache entries per field/horse so a different horse's
+  // texture or tint cannot be reused by the previous material's program.
+  mat.customProgramCacheKey=()=> 'nakayama-frame-number-v4:'+count+':'+number;
+  mat.needsUpdate=true;node.material=mat;materials.push({node,original,mat});
+ }
+ let disposed=false;
+ return {number,count,frame:frame+1,color:color.hex,texture,dispose(){if(disposed)return;disposed=true;for(const {node,original,mat} of materials){if(node.material===mat)node.material=original;mat.dispose();}texture.dispose();}};
+}
+
+import {createBroadcastFlow} from './race-camera-flow.mjs?v=3';
+import {planRaceBroadcast,leaderCameraAnchor,finishCameraActive,finishCameraPose,finishCameraEntry,blendFinishCameraPose,frameFinishLeader,finishCameraText} from './race-broadcast-plan.mjs?v=11';
+import {packMapCoordinates,packMapFrameKey} from './race-watch-pack-map.mjs?v=3';
+import {fetchChampionRun,CHAMPION_NAME} from './race-champion-audio.mjs?v=2';
+import {mountRaceBatch} from './race-batch-ui.mjs?v=8';
+
+import {createVisualFrameCache,freezeStaticLocalTransforms,setMixerTimeIfChanged,frameDeltaAfterVisibility,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull,captureRunnerVisualState,interpolateRunnerVisualState} from './race-render-efficiency.mjs?v=6';
+import {readTokyoSettings,readTokyoEntrants,nextRaceSeed,loadNakayamaLineup,saveNakayamaLineup,swapLineupRunner} from './nakayama-tokyo-session.mjs?v=4';
+import {readRegistry,updateRegistry} from './race-horse-registry.mjs?v=1';
+import {normalizeHorseAbility,defaultHorseAbility,HORSE_ABILITY_KEYS,HORSE_ROLE_OPTIONS} from './race-runner-profile.mjs?v=1';
+import {passAuditText} from './race-pass-audit.mjs?v=1';
+import * as nakayamaEngine from './nakayama-race-engine.mjs?v=25';
+import {createRaceVisionSystem} from './turf-vision-race.mjs?v=perf2';
+import * as nakayamaScenery from './nakayama-scenery.mjs?v=3';
+import {loadApprovedGate} from './jss50-gate.mjs?v=2';
+import {createRaceGate,stallCenter,measureGateHorseBounds} from './jss50-race-gate.mjs?v=6';
+import {buildPath,buildRun,runAt,timeAtDistance,START_RISK} from './nakayama-single-run.mjs?v=3';
+import * as nakayamaGeometry from './nakayama-course.mjs?v=7';
+if(!raceVenueNavigation.shell){
+const requestedVenue='nakayama';
+const isHanshin=requestedVenue==='hanshin',isKyoto=requestedVenue==='kyoto',isOtherVenue=isHanshin||isKyoto;
+const venue=isKyoto?'kyoto':isHanshin?'hanshin':'nakayama',venueName=isKyoto?'京都':isHanshin?'阪神':'中山',defaultDistance=isOtherVenue?2400:2500;
+const lineupKey=isOtherVenue?'race-lab-'+venue+'-lineup-v1':undefined;
+const [geometry,venueEngine,venueScenery]=isKyoto?await Promise.all([import('./kyoto-course.mjs?v=2'),import('./kyoto-race-engine.mjs?v=3'),import('./kyoto-scenery.mjs?v=2')]):isHanshin?await Promise.all([
+ import('./hanshin-course.mjs?v=2'),import('./hanshin-race-engine.mjs?v=2'),import('./hanshin-scenery.mjs?v=1')
+]):[nakayamaGeometry,nakayamaEngine,nakayamaScenery];
+const {SPEC,DISTANCES,ROUTE_LABELS,at,widthAt,makeRoute,routeAt,gradeAt,laneAt,measureRoute,courseLandmarks,DIRT_SPEC,dirtAt,railSpec,courseStrips,courseRailRuns}=geometry;
+const {startCapacity,trialFieldCounts,officialFieldCapacity,TICK:RACE_TICK}=venueEngine;
+const createVenueRace=venueEngine.createKyotoRace??venueEngine.createHanshinRace??venueEngine.createNakayamaRace;
+const {STAND}=venueScenery,createVenueScenery=venueScenery.createKyotoScenery??venueScenery.createHanshinScenery??venueScenery.createNakayamaScenery;
+const $=id=>document.getElementById(id),stage=$('stage');
+const qaMemory=new Map();
+const qaKeys=[
+ 'race-lab-official-design01-horse-library-v1','race-lab-shared-settings-v1','race-lab-design01-18-abilities-v2',
+ 'race-lab-official-design01-18-gate-lineup-v1','race-lab-official-design01-18-runner-names-v1','race-lab-design01-18-abilities-v1',
+ 'race-lab-demo-v01','race-lab-18-ability-balance-v1','race-lab-nakayama-lineup-v1'
+];
+for(const key of qaKeys){try{const value=window.localStorage.getItem(key);if(value!==null)qaMemory.set(key,value)}catch{}}
+const qaStorage=Object.freeze({getItem:key=>qaMemory.get(key)??null,setItem:(key,value)=>qaMemory.set(key,String(value)),removeItem:key=>qaMemory.delete(key)});
+$('watchEditToggle').disabled=true;
+$('watchEditToggle').textContent='検証専用';
+$('watchModelTokyo').hidden=true;
+
+for(const d of DISTANCES)$('distance').add(new Option(Number.parseInt(d,10)+'m（'+ROUTE_LABELS[d]+'）',d));
+$('distance').value=String(defaultDistance);
+if(isHanshin){
+ document.title='Race Lab｜阪神競馬場';
+ document.querySelector('meta[name="race-lab-build"]').content='venues1-hanshin';
+ $('watchRaceName').textContent='阪神レース';
+ $('watchCourse').textContent='阪神 芝A 2400m（外回り）';
+ $('watchSlopeTitle').textContent='阪神芝A 全周';
+ $('venueTitle').textContent='阪神競馬場｜芝Aコース';
+ $('venueIntro').textContent='東京・中山と共通のレースAI・登録馬で阪神芝を走行します。出走頭数はフルゲートが初期設定です。';
+ $('rail').querySelector('option[value="C"]').remove();
+ $('rail').querySelector('option[value="B"]').textContent='B（直線3m・曲線4m外）';
+ $('venueNakayama').disabled=false;$('venueNakayama').classList.remove('primary');$('venueNakayama').setAttribute('aria-pressed','false');
+ $('venueHanshin').disabled=true;$('venueHanshin').classList.add('primary');$('venueHanshin').setAttribute('aria-pressed','true');
+ $('venueSourceText').textContent='右回り・芝A/B。A内1689.0m／外2089.0m、直線356.5／473.6m、高低差1.9／2.4m。B内1713.2m／外2113.2m、直線359.1／476.3m。最後の急坂は約120mで1.8m上昇。距離・頭数はJRA公表値、平面座標・幅員分布・坂の途中の高さ・景観は公式図と写真からの近似。外ラチには表示上の余白を追加（走行範囲は変更なし）。ダートは景観のみ、障害競走は対象外。';
+ $('venueSourceLink').href='https://www.jra.go.jp/facilities/race/hanshin/course/';$('venueSourceLink').textContent='JRA公式 阪神競馬場コース紹介';
+ const head=document.createElement('a');head.href='https://www.jra.go.jp/keiba/program/2026/pdf/bangumi_ippan.pdf#page=14';head.textContent='JRA公式 出走可能頭数';head.target='_blank';head.rel='noopener';$('venueSourceLink').after(' ／ ',head);
+ $('lineupPanel').querySelector('p').textContent='東京・中山と登録馬を共有。阪神で保存した枠順は阪神専用で、東京・中山の枠順は変更しません。';
+ $('horseEditor').querySelector('p').textContent='同じブラウザの東京・中山・阪神で登録馬を共有します。編集・保存は発走前に行ってください。';
+}
+if(isKyoto){
+ document.title='Race Lab｜京都競馬場';
+ document.querySelector('meta[name="race-lab-build"]').content='venues2-kyoto';
+ $('watchRaceName').textContent='京都レース';$('watchCourse').textContent='京都 芝A 2400m（外回り）';$('watchSlopeTitle').textContent='京都芝A 全周';$('venueTitle').textContent='京都競馬場｜芝Aコース';
+ $('venueIntro').textContent='既存競馬場と共通のレースAI・登録馬で京都芝を走行します。コースは図面を基にした近似です。';
+ $('rail').querySelector('option[value="B"]').textContent='B（直線4m・曲線3m外）';$('rail').querySelector('option[value="C"]').textContent='C（直線7m・曲線6m外）';$('rail').add(new Option('D（直線10m・曲線9m外）','D'));
+ $('venueNakayama').disabled=false;$('venueNakayama').classList.remove('primary');$('venueNakayama').setAttribute('aria-pressed','false');$('venueKyoto').disabled=true;$('venueKyoto').classList.add('primary');$('venueKyoto').setAttribute('aria-pressed','true');
+ $('venueSourceText').textContent='右回り・芝A/B/C/D。A内1782.8m／外1894.3m、直線328.4／403.7m、高低差3.1／4.3m。向正面から3コーナーへ上り、4コーナーに向かって下る。公式距離・頭数・幅員を使用。平面座標、細かな起伏と幅、施設は近似。ダートは景観のみ、障害は対象外。';
+ $('venueSourceLink').href='https://www.jra.go.jp/facilities/race/kyoto/course/';$('venueSourceLink').textContent='JRA公式 京都競馬場コース紹介';
+ const head=document.createElement('a');head.href='https://www.jra.go.jp/keiba/program/2026/pdf/bangumi_ippan.pdf#page=13';head.textContent='JRA公式 出走可能頭数';head.target='_blank';head.rel='noopener';$('venueSourceLink').after(' ／ ',head);
+ $('lineupPanel').querySelector('p').textContent='既存競馬場と登録馬を共有。京都の枠順は京都専用で保存します。';$('horseEditor').querySelector('p').textContent='同じブラウザの全競馬場で登録馬を共有します。編集・保存は発走前に行ってください。';
+}
+let railChoice='A',route=makeRoute(defaultDistance,railChoice),travel=0,playing=false,mode='broadcast',relief=1,lane=2;
+let run=null,elapsed=0,loadedHorse=null,mixer=null,modelReady=false,cameraSnap=true,routeLine=null;
+let previousRunnerVisual=null,frameRunnerVisual=null;
+let lineupSelection=loadNakayamaLineup(qaStorage,lineupKey),lineupDraft=[],lineupPool=[],raceOptions=null,registeredEntrants=false,multiRace=null,multiAccumulator=0,multiClip=null,multiModels=[],gateSource=null,gateKey='',soloNumberAppearance=null;
+for(let i=1;i<=10;i++)$('risk').add(new Option(i+'（'+Math.round(START_RISK[i]*100)+'%）',i));
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xa6cddd);scene.fog=new THREE.Fog(0xa6cddd,1200,2700);
+const camera=new THREE.PerspectiveCamera(48,1,.5,4000);
+const mobileRaceDevice=matchMedia('(pointer:coarse)').matches;
+let lastPhoneMapPaint=-Infinity;
+const phoneRaceBudget=mobileRaceDevice&&(/iPhone|iPod/.test(navigator.userAgent)||Math.min(screen.width,screen.height)<600);
+const phoneDetail=createPhoneHorseDetail(THREE,phoneRaceBudget);
+const phoneFrames=phoneFrameSchedule(phoneRaceBudget,stage);
+const defaultRaceDpr=phoneRaceBudget?1.2:raceDefaultDpr('nakayama',mobileRaceDevice);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,defaultRaceDpr));stage.prepend(renderer.domElement);
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.maxPolarAngle=Math.PI*.48;orbit.minDistance=25;orbit.maxDistance=2000;
+scene.add(new THREE.HemisphereLight(0xe7f7ff,0x5b744a,2.2));const sun=new THREE.DirectionalLight(0xfff4d5,2);sun.position.set(-300,550,300);scene.add(sun);
+// A low terrain bed follows the course elevation instead of leaving
+// all running surfaces floating above a plane at -15m.
+const groundGeometry=new THREE.PlaneGeometry(2400,1800,120,90);
+groundGeometry.rotateX(-Math.PI/2);groundGeometry.translate(30,0,-120);
+const turfView={display:isOtherVenue},turfPoint=geometry.displayTurfPoint??(p=>p);
+const permanentCoursePoints=courseStrips('A',3,turfView).flatMap(s=>s.points);
+const hanshinExtent=isOtherVenue?permanentCoursePoints.reduce((q,p)=>({minX:Math.min(q.minX,p.x-p.width),maxX:Math.max(q.maxX,p.x+p.width),minZ:Math.min(q.minZ,p.z-p.width),maxZ:Math.max(q.maxZ,p.z+p.width)}),{minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity}):null;
+const terrainSamples=[...permanentCoursePoints,
+ ...Array.from({length:499},(_,i)=>dirtAt(DIRT_SPEC.lap*i/499))].map(p=>{
+ const offset=p.width/2-1;
+ return {x:p.x+p.tz*offset,z:p.z-p.tx*offset,y:p.y,half:p.width/2};
+});
+const terrainPosition=groundGeometry.getAttribute('position'),terrainBase=new Float32Array(terrainPosition.count);
+for(let i=0;i<terrainPosition.count;i++){
+ const x=terrainPosition.getX(i),z=terrainPosition.getZ(i);let nearest=Infinity,nearestY=-3.6,low=Infinity;
+ for(const q of terrainSamples){
+  const dx=x-q.x,dz=z-q.z;
+  if(Math.abs(dx)>110||Math.abs(dz)>110)continue;
+  const gap=Math.max(0,Math.hypot(dx,dz)-q.half);
+  if(gap<nearest){nearest=gap;nearestY=q.y}
+  if(gap<35)low=Math.min(low,q.y);
+ }
+ const local=(Number.isFinite(low)?low:nearestY)-.8;
+ const weight=Math.max(0,Math.min(1,(85-nearest)/50));
+ terrainBase[i]=-3.6+(local+3.6)*weight;
+}
+const ground=new THREE.Mesh(groundGeometry,new THREE.MeshStandardMaterial({color:0x59854b,roughness:1}));scene.add(ground);
+function updateGround(){
+ for(let i=0;i<terrainPosition.count;i++)terrainPosition.setY(i,terrainBase[i]*relief);
+ terrainPosition.needsUpdate=true;groundGeometry.computeVertexNormals();
+}
+updateGround();
+// The terrain is a 20m regular grid. Interpolate the same two
+// triangles used by PlaneGeometry so scenery foundations meet the mesh.
+function sceneryGroundAt(x,z){
+ const fx=Math.max(0,Math.min(120,(x+1170)/20)),fz=Math.max(0,Math.min(90,(z+1020)/20));
+ const ix=Math.min(119,Math.floor(fx)),iz=Math.min(89,Math.floor(fz)),u=fx-ix,v=fz-iz;
+ const a=terrainBase[iz*121+ix],b=terrainBase[(iz+1)*121+ix],d=terrainBase[iz*121+ix+1],c=terrainBase[(iz+1)*121+ix+1];
+ return u+v<=1?a+(d-a)*u+(b-a)*v:c+(b-c)*(1-u)+(d-c)*(1-v);
+}
+let scenery=null,sceneryRelief=null;
+function ensureScenery(){
+ if(scenery&&sceneryRelief===relief)return;
+ scenery?.dispose();
+ scenery=createVenueScenery(THREE,{scene,groundAt:sceneryGroundAt,relief});
+ freezeStaticLocalTransforms(scenery.root);
+ sceneryRelief=relief;
+}
+const raceVision=createRaceVisionSystem(THREE,{scene,renderer,venue,mobile:mobileRaceDevice,economical:true});
+// Existing infield plane is below the turf; support each board on a local grass bank.
+const visionBanks=raceVision.boards.map(b=>{
+ const w=b.d.outerWidth+4,depth=b.d.depth+5,g=new THREE.BufferGeometry();
+ const vertices=[],indices=[];
+ for(const [y,dx,dz] of [[-15,13,13],[b.p.y,w/2,depth/2]]){
+  const hw=y===-15?w/2+dx:dx,hd=y===-15?depth/2+dz:dz;
+  for(const [x,z] of [[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]])vertices.push(x,y,z);
+ }
+ indices.push(4,6,5,4,7,6);for(let i=0;i<4;i++){const j=(i+1)%4;indices.push(i,j,j+4,i,j+4,i+4)}
+ g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.setIndex(indices);g.computeVertexNormals();
+ const bank=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x59854b,roughness:1,side:THREE.DoubleSide}));bank.position.set(b.p.x,0,b.p.z);scene.add(bank);return bank;
+});
+const course=new THREE.Group(),marks=new THREE.Group();scene.add(course,marks);
+function grassTexture(){
+ const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');
+ const pixels=ctx.createImageData(128,128);let seed=91;
+ for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;const n=(seed>>>24)/255;
+  const stripe=x<64?1:.94,i=(y*128+x)*4;
+  pixels.data[i]=Math.round((94+16*n)*stripe);pixels.data[i+1]=Math.round((130+24*n)*stripe);pixels.data[i+2]=Math.round((55+13*n)*stripe);pixels.data[i+3]=255;
+ }
+ ctx.putImageData(pixels,0,0);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;
+}
+const turfTexture=grassTexture();
+const grass=new THREE.MeshStandardMaterial({color:0xe3f1c9,map:turfTexture,roughness:.96,side:THREE.DoubleSide}),outerGrass=grass,rail=new THREE.LineBasicMaterial({color:0xffffff}),routeMat=new THREE.LineBasicMaterial({color:0xffdb42}),baseMat=new THREE.MeshStandardMaterial({color:0x929a9c,side:THREE.DoubleSide}),dirtMat=new THREE.MeshStandardMaterial({color:0xc7a472,roughness:1,side:THREE.DoubleSide}),bankMat=new THREE.MeshStandardMaterial({color:0x496842,roughness:1,side:THREE.DoubleSide});
+const horseRoot=new THREE.Group();scene.add(horseRoot);
+const multiRoot=new THREE.Group();scene.add(multiRoot);multiRoot.visible=false;
+const runnerRenderCull=createRunnerRenderCull(THREE,{enabled:new URLSearchParams(location.search).get('cull')!=='0'});
+window.raceLabPerformance=()=>runnerRenderCull.snapshot();
+function clearMultiModels(){
+ for(const m of multiModels){m.mixer.stopAllAction();m.mixer.uncacheRoot(m.model);m.numberAppearance.dispose();const skeletons=new Set();m.model.traverse(o=>{if(o.isSkinnedMesh)skeletons.add(o.skeleton)});for(const s of skeletons)s.dispose?.();multiRoot.remove(m.root)}
+ multiModels=[];
+}
+function ensureMultiModels(){
+ const count=multiRace?.count??0;horseRoot.visible=!count;multiRoot.visible=!!count&&modelReady;
+ if(!count||!modelReady){clearMultiModels();return}
+ if(multiModels.length===count&&multiRace.horses.every((h,i)=>multiModels[i].numberAppearance.number===h.number&&multiModels[i].numberAppearance.count===count))return;
+ clearMultiModels();
+ for(let i=0;i<count;i++){
+  const model=cloneSkinned(loadedHorse),root=new THREE.Group();
+  const numberAppearance=applyHorseNumber(THREE,model,multiRace.horses[i].number,count);
+  root.add(model);multiRoot.add(root);
+  const mx=new THREE.AnimationMixer(model);mx.clipAction(multiClip).setLoop(THREE.LoopRepeat,Infinity).play();multiModels.push({root,model,mixer:mx,numberAppearance,phoneMesh:phoneDetail.bind(model),cullRadius:runnerCullRadius(loadedHorse.userData.raceCullBounds)});
+ }
+}
+function syncFieldCount(){
+ const capacity=startCapacity(route),official=officialFieldCapacity(route),allowed=trialFieldCounts(route),select=$('fieldCount'),requested=select.value;
+ for(const option of select.options){if(option.value==='full'){option.disabled=!allowed.includes(official);option.textContent='フルゲート（'+official+'頭・自動）';continue;}const n=Number(option.value);option.disabled=!allowed.includes(n);if(n>1)option.textContent=n+'頭'+(n===official?'（JRA上限）':n>official?'（負荷試験）':'');}
+ if(requested==='full'){if(!allowed.includes(official))select.value=String(allowed.filter(n=>n<=official).at(-1)??1);}
+ else if(!allowed.includes(Number(requested)))select.value=String(allowed.filter(n=>n<=Number(requested)).at(-1)??1);
+ const count=select.value==='full'?official:Number(select.value);$('lane').disabled=count>1;$('risk').disabled=count>1;
+ $('raceOrder').hidden=count===1;
+ $('fieldStatus').textContent=(count===1?'1頭コース確認':count+'頭レース')+'｜JRA2026上限 '+official+'頭｜試走上限 '+capacity+'頭'+(allowed.includes(official)?'｜公式頭数を選択可':'｜公式頭数は未検証')+(count>official?'｜負荷試験（実際の上限超過）':'')+'｜東京共通観戦画面・内側優先 v6';
+}
+const EDIT_LABELS={speed:'スピード',stamina:'スタミナ',acceleration:'瞬発力',course:'コース適性',distance:'距離適性',composure:'折り合い',traffic:'馬群対応力',going:'馬場状態適性',hill:'坂適性',start:'スタート能力',startRisk:'出遅れやすさ'};
+const editKeys=[...HORSE_ABILITY_KEYS,'startRisk'];let editorSnapshot=null,editorDirty=false,editorChoice='';
+for(const k of editKeys){
+ const l=document.createElement('label'),sel=document.createElement('select');
+ l.style.display='grid';l.textContent=EDIT_LABELS[k];sel.id='editAbility_'+k;
+ for(let v=1;v<=10;v++)sel.add(new Option(String(v),String(v)));
+ l.append(sel);$('editAbilities').append(l);
+}
+for(const role of HORSE_ROLE_OPTIONS)$('editHorseRole').add(new Option(role,role));
+function loadEditorForm(){
+ if(!editorSnapshot)return;
+ const h=editorSnapshot.data.horses.find(h=>String(h.id)===$('editHorse').value),id=h?.id??Math.max(18,Number(editorSnapshot.data.nextId)||18);
+ const fallback=h?readTokyoEntrants(qaStorage,18).pool.find(p=>p.id===h.id)?.rating:null;
+ const ability=normalizeHorseAbility(h?.ability||fallback,id);
+ $('editHorseName').value=h?.name||'';
+ for(const k of editKeys)$('editAbility_'+k).value=String(ability[k]);
+ $('editHorseRole').value=ability.role;$('editHorseDistance').value=String(ability.preferredDistance);
+ editorDirty=false;editorChoice=$('editHorse').value;
+ $('horseEditorStatus').textContent=h?'編集中：'+h.name:'新規登録（控え馬）';
+}
+function refreshHorseEditor(preferred){
+ try{
+  editorSnapshot=readRegistry(qaStorage);
+  const select=$('editHorse'),old=preferred===undefined?select.value:String(preferred);select.replaceChildren();
+  for(const h of editorSnapshot.data.horses){const slot=lineupDraft.indexOf(h.id);select.add(new Option((slot>=0?slot+1+'番':'控え')+'：'+h.name,String(h.id)))}
+  if(editorSnapshot.data.horses.length<100)select.add(new Option('＋ 新しい馬を登録','new'));
+  if([...select.options].some(o=>o.value===old))select.value=old;
+  $('saveHorseEditor').disabled=false;loadEditorForm();
+ }catch(e){editorSnapshot=null;$('saveHorseEditor').disabled=true;$('horseEditorStatus').textContent=e.message;}
+}
+$('horseEditor').addEventListener('toggle',()=>{if($('horseEditor').open&&!editorDirty)refreshHorseEditor()});
+$('editHorse').onchange=()=>{if(editorDirty&&!confirm('未保存の変更を破棄しますか？')){$('editHorse').value=editorChoice;return}loadEditorForm()};
+$('reloadHorseEditor').onclick=()=>{if(!editorDirty||confirm('未保存の変更を破棄しますか？'))refreshHorseEditor()};
+for(const id of ['editHorseName','editHorseRole','editHorseDistance',...editKeys.map(k=>'editAbility_'+k)])$(id).addEventListener('input',()=>{editorDirty=true;$('horseEditorStatus').textContent='未保存：登録・変更を保存してください。'});
+$('saveHorseEditor').onclick=()=>{
+ if(!editorSnapshot)return;
+ if(playing||elapsed>0){$('horseEditorStatus').textContent='発馬機へ戻してから保存してください。';return}
+ const distance=Number($('editHorseDistance').value);
+ if(!$('editHorseDistance').value||!Number.isFinite(distance)||distance<1000||distance>4000){$('horseEditorStatus').textContent='適距離は1000〜4000mで入力してください。';return}
+ const ability=Object.fromEntries(editKeys.map(k=>[k,Number($('editAbility_'+k).value)]));ability.role=$('editHorseRole').value;ability.preferredDistance=distance;
+ try{const saved=updateRegistry(qaStorage,editorSnapshot,{id:$('editHorse').value==='new'?null:Number($('editHorse').value),name:$('editHorseName').value,ability});editorDirty=false;reset();refreshHorseEditor(saved.id);$('horseEditorStatus').textContent='保存しました。東京でも同じ登録馬・能力を使用します。';}
+ catch(e){$('horseEditorStatus').textContent=e.message;}
+};
+window.addEventListener('beforeunload',e=>{if(editorDirty){e.preventDefault();e.returnValue='';}});
+function renderLineup(){
+ const rows=$('lineupRows');rows.replaceChildren();
+ for(let i=0;i<lineupDraft.length;i++){
+  const label=document.createElement('label'),select=document.createElement('select');
+  label.style.display='grid';label.style.gap='4px';
+  label.append(document.createTextNode((i+1)+'番'));
+  select.setAttribute('aria-label',(i+1)+'番の出走馬');
+  select.style.minWidth='0';select.style.width='100%';
+  for(const horse of lineupPool){
+   const option=document.createElement('option');option.value=String(horse.id);
+   option.textContent=horse.rating.name+'｜'+(horse.rating.role||'標準脚質')+'｜ID '+horse.id;
+   select.append(option);
+  }
+  select.value=String(lineupDraft[i]);
+  select.onchange=()=>{lineupDraft=swapLineupRunner(lineupDraft,i,Number(select.value));renderLineup();$('lineupStatus').textContent='未確定：出走馬を確定してください。';};
+  label.append(select);rows.append(label);
+ }
+}
+function configureLineup(entrants){
+ lineupDraft=entrants.identities.slice();lineupPool=entrants.pool;$('lineupPanel').hidden=false;renderLineup();
+ $('lineupStatus').textContent=entrants.registered?'登録・控え馬 '+lineupPool.length+'頭から '+lineupDraft.length+'頭を選択中':'初期試験馬 '+lineupPool.length+'頭から '+lineupDraft.length+'頭を選択中';
+}
+function newMultiRace(reuse=false){
+ watchNameState=null;
+ syncFieldCount();const count=$('fieldCount').value==='full'?officialFieldCapacity(route):Number($('fieldCount').value);
+ if(count>1){
+  if(!reuse||!raceOptions){const entrants=readTokyoEntrants(qaStorage,count,lineupSelection);configureLineup(entrants);raceOptions={rail:railChoice,distance:route.distance,...(isOtherVenue?{courseKey:route.key}:{}),count,seed:Number($('seed').value)||1,mode:$('raceFlowMode').value,pace:$('racePaceMode').value,going:$('raceGoing').value,ratings:entrants.ratings,identities:entrants.identities,weights:entrants.weights};registeredEntrants=!!entrants.registered;}
+  $('fieldStatus').textContent+='｜'+(registeredEntrants?'東京の登録馬・能力を使用（選択した'+count+'頭）':'共通の初期能力を使用');
+  multiRace=createVenueRace({...raceOptions,seekCache:phoneRaceBudget});
+ }else{raceOptions=null;registeredEntrants=false;multiRace=null;$('lineupPanel').hidden=true;}
+ multiAccumulator=0;previousRunnerVisual=null;frameRunnerVisual=null;ensureMultiModels();
+}
+const runnerPositionFrameCache=createVisualFrameCache(h=>multiRace.position(h));
+function visualRunners(){return frameRunnerVisual||multiRace.horses;}
+function multiFocus(horses=multiRace.horses){
+ const live=horses.filter(h=>!h.finished),pool=live.length?live:horses;
+ return pool.reduce((a,b)=>live.length?(b.distance>a.distance?b:a):((b.finishTime??Infinity)<(a.finishTime??Infinity)?b:a));
+}
+function multiLeadDistance(){return Math.max(...multiRace.horses.map(h=>h.distance))}
+function focusState(){
+ if(!multiRace)return runAt(run,elapsed);
+ const h=multiFocus(visualRunners()),p=runnerPositionFrameCache.get(h),grade=gradeAt(route,Math.min(route.distance,h.distance));
+ return {...p,d:h.distance,speed:h.speed,grade,pitch:Math.atan(grade/100)};
+}
+const gate=new THREE.Group(),gateDoors=[];scene.add(gate);
+let approvedRaceGate=null,approvedHorseBounds=null;const approvedGateRoot=new THREE.Group();scene.add(approvedGateRoot);approvedGateRoot.visible=false;
+const gateMat=new THREE.MeshStandardMaterial({color:0xc6d1cd,metalness:.4,roughness:.55});
+function gateBar(parent,x,y,z,w,h,d){
+ const bar=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),gateMat);bar.position.set(x,y,z);parent.add(bar);
+}
+for(const x of [-1.05,1.05]){
+ gateBar(gate,x,1.48,-1.8,.10,2.96,.10);
+ gateBar(gate,x,1.48,1.8,.10,2.96,.10);
+ for(const y of [.7,1.5,2.6])gateBar(gate,x,y,0,.08,.08,3.6);
+ const hinge=new THREE.Group();hinge.position.set(x,0,1.8);gate.add(hinge);
+ for(const y of [.65,1.4,2.1])gateBar(hinge,-Math.sign(x)*.50,y,0,1,.08,.08);
+ gateDoors.push({hinge,side:Math.sign(x)});
+}
+gateBar(gate,0,2.96,1.8,2.2,.12,.12);
+gateBar(gate,0,2.96,-1.8,2.2,.12,.12);
+function refreshGate(){
+ if(!gateSource)return;
+ const count=multiRace?.count??8,pitch=multiRace?.spacing??.98,key=count+':'+pitch.toFixed(5);
+ if(approvedRaceGate&&gateKey===key)return;
+ if(approvedRaceGate){approvedGateRoot.remove(approvedRaceGate.root);approvedRaceGate.dispose();approvedRaceGate=null}
+ try{approvedRaceGate=createRaceGate(THREE,gateSource,{count,pitch,venue,insideRight:false});approvedGateRoot.add(approvedRaceGate.root);gateKey=key;}
+ catch(e){console.warn('発馬機の試走設定に失敗',e)}
+}
+function racePositionAtStart(center){const p=routeAt(route,0),outward=p.width/2-1-center;return {...p,x:p.x+p.tz*outward,z:p.z-p.tx*outward}}
+function positionGate(){
+ if(!run)return;refreshGate();
+ if(multiRace){
+  const horses=multiRace.horses,center=(horses[0].startLane+horses.at(-1).startLane)/2;
+  const start=racePositionAtStart(center),grade=gradeAt(route,0);
+  approvedGateRoot.position.set(start.x,start.y*relief+.04,start.z);approvedGateRoot.rotation.order='YXZ';
+  approvedGateRoot.rotation.set(-Math.atan(grade/100*relief),Math.atan2(start.tx,start.tz),0);return;
+ }
+ const p=runAt(run,0);
+ gate.position.set(p.x,p.y*relief+.04,p.z);gate.rotation.order='YXZ';
+ gate.rotation.set(-Math.atan(Math.tan(p.pitch)*relief),Math.atan2(p.tx,p.tz),0);
+ approvedGateRoot.position.copy(gate.position);approvedGateRoot.quaternion.copy(gate.quaternion);
+ // Align an occupied stall with the selected lane; avoid placing the gate across the inner rail.
+ const lanePoint=laneAt(route,0,lane),offset=lanePoint.offset??0;
+ const index=Math.max(0,Math.min(7,Math.floor(Math.max(0,offset)/.98)));
+ approvedGateRoot.translateX(-stallCenter(8,index));
+}
+
+const DESIGN01_CACHE_KEY='official-meshy-blue-ribbon-original-geometry-gallop-v2-20261119';
+const CACHE_DB='race-lab-3d-model-local-cache';
+function openHorseCache(){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open(CACHE_DB,1);
+  let settled=false;const timer=setTimeout(()=>{settled=true;reject(Error('端末の保存領域に接続できません（時間超過）'))},12000);req.onsuccess=()=>{clearTimeout(timer);if(settled){req.result.close();return}settled=true;resolve(req.result)};req.onerror=()=>{clearTimeout(timer);if(!settled){settled=true;reject(req.error)}};req.onblocked=()=>{clearTimeout(timer);if(!settled){settled=true;reject(Error('別画面が保存領域を使用しています'))}};
+  req.onupgradeneeded=()=>req.transaction.abort();
+ });
+}
+async function readCachedHorse(){
+ const db=await openHorseCache();
+ try{return await new Promise((resolve,reject)=>{const req=db.transaction('glb','readonly').objectStore('glb').get(DESIGN01_CACHE_KEY);req.onsuccess=()=>resolve(req.result?.blob);req.onerror=()=>reject(req.error)})}finally{db.close()}
+}
+async function loadApprovedHorse(buffer){
+ if(!buffer||buffer.byteLength<200||new DataView(buffer).getUint32(0,true)!==0x46546c67)throw Error('有効なGLBではありません');
+ const gltf=await new Promise((resolve,reject)=>new GLTFLoader().parse(buffer,'',resolve,reject));
+ const clip=gltf.animations?.find(a=>a.name==='Design01_RightLead_TransverseGallop_v2');
+ let exact=false;gltf.scene?.traverse(o=>{if(o.isSkinnedMesh&&o.geometry?.getAttribute('position')?.count===484459&&o.geometry?.getIndex()?.count===2733876)exact=true});
+ if(!clip||!exact)throw Error('東京版と同じ正式Design01 OriginalLook GallopV2を選択してください');
+ const model=gltf.scene,bounds=new THREE.Box3().setFromObject(model),size=new THREE.Vector3();bounds.getSize(size);
+ if(size.y<.2||size.y>10)throw Error('馬体の縮尺を確認できません');
+ const scale=2.45/size.y;model.scale.setScalar(scale);
+ model.position.set(-(bounds.min.x+bounds.max.x)*scale/2,-bounds.min.y*scale,-(bounds.min.z+bounds.max.z)*scale/2);
+ model.userData.raceCullBounds={min:bounds.min.clone().multiplyScalar(scale).add(model.position).toArray(),max:bounds.max.clone().multiplyScalar(scale).add(model.position).toArray()};
+ const anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ model.traverse(o=>{if(!o.isMesh)return;for(const mat of Array.isArray(o.material)?o.material:[o.material])for(const key of ['map','normalMap','metalnessMap','roughnessMap']){const tex=mat?.[key];if(tex?.isTexture){tex.anisotropy=Math.max(tex.anisotropy,anisotropy);tex.needsUpdate=true}}});
+ clearMultiModels();
+ if(loadedHorse){mixer?.stopAllAction();soloNumberAppearance?.dispose();horseRoot.remove(loadedHorse)}
+ loadedHorse=model;soloNumberAppearance=applyHorseNumber(THREE,model,1,1);phoneDetail.prepare(model);multiClip=clip;mixer=new THREE.AnimationMixer(model);
+ const action=mixer.clipAction(clip);action.setLoop(THREE.LoopRepeat,Infinity);action.play();
+ const rest={minZ:bounds.min.z*scale+model.position.z,maxZ:bounds.max.z*scale+model.position.z};approvedHorseBounds=rest;
+ try{approvedHorseBounds=measureGateHorseBounds(THREE,model,mixer,rest)}catch(e){console.warn('発馬機の前後余裕計測失敗、静止形状を使用',e)}
+ horseRoot.add(model);
+ modelReady=true;
+ try{reset()}catch(e){modelReady=false;clearMultiModels();throw e}
+ $('play').disabled=false;$('modelFileLabel').hidden=true;
+}
+let modelLoadState='loading',modelLoadBusy=false;
+function setModelLoadState(state,message,detail=''){
+ modelLoadState=state;
+ $('watchModelRecovery').hidden=state==='ready';
+ $('watchModelHeading').textContent=state==='loading'?'正式馬モデルを読み込み中':state==='missing'?'正式馬モデルが未保存です':'正式馬モデルを読み込めません';
+ $('watchModelMessage').textContent=message;$('watchModelDetail').textContent=detail;
+ $('watchModelRetry').disabled=modelLoadBusy;$('watchModelPick').disabled=modelLoadBusy;
+ $('modelStatus').textContent=message+(detail?'（'+detail+'）':'');
+ $('modelFileLabel').hidden=state==='ready';
+ $('play').disabled=state!=='ready';
+ $('watchPlay').disabled=state!=='ready';
+ $('watchPlay').textContent=state==='ready'?'▶ スタート':state==='loading'?'読込中':'モデル未読込';
+}
+async function loadCached(){
+ if(modelLoadBusy||modelReady)return;
+ modelLoadBusy=true;setModelLoadState('loading','このアプリ内の保存モデルを確認しています。');
+ try{
+  const blob=await readCachedHorse().catch(()=>undefined);
+  if(!blob){setModelLoadState('missing','正式GLBを一度選択してください。Safariとホーム画面のアプリでは保存領域が異なる場合があります。','RaceLab_OfficialDesign01_OriginalLook_GallopV2.glb');return}
+  setModelLoadState('loading','保存済みの正式馬モデルを展開しています。');
+  await loadApprovedHorse(await blob.arrayBuffer());
+  setModelLoadState('ready','正式Design01の読み込み完了。');
+ }catch(e){modelReady=false;playing=false;console.warn('正式モデルの読込失敗',e);setModelLoadState('error','再読込するか、正式GLBを選択してください。',e?.message||String(e))}
+ finally{modelLoadBusy=false;$('watchModelRetry').disabled=false;$('watchModelPick').disabled=false;renderWatch()}
+}
+$('modelFile').onchange=async()=>{
+ const file=$('modelFile').files?.[0];if(!file||modelLoadBusy)return;
+ modelLoadBusy=true;setModelLoadState('loading','選択した正式モデルを読み込んでいます。');
+ try{
+  const buffer=await file.arrayBuffer();await loadApprovedHorse(buffer);
+  setModelLoadState('ready','正式モデルを検証ページで読み込みました。保存データは変更していません。');
+ }catch(e){console.warn('選択モデルの読込失敗',e);if(modelReady){setModelLoadState('ready','以前の正式モデルを保持しています。',e?.message||String(e))}else setModelLoadState('error','正式版のGLBを選択し直してください。',e?.message||String(e))}
+ finally{modelLoadBusy=false;$('watchModelRetry').disabled=false;$('watchModelPick').disabled=false;$('modelFile').value='';renderWatch()}
+};
+$('watchModelPick').onclick=()=>$('modelFile').click();
+$('watchModelRetry').onclick=loadCached;
+$('watchModelTokyo').onclick=()=>$('venueTokyo').click();
+function xyz(p,lateral=0,lift=0){return new THREE.Vector3(p.x-p.tz*lateral,p.y*relief+lift,p.z+p.tx*lateral)}
+const permanentRailRuns=courseRailRuns('A',turfView);
+const fenceWhite=new THREE.MeshStandardMaterial({color:0xf5f5eb,roughness:.64});
+const fenceGreen=new THREE.MeshStandardMaterial({color:0x538a73,roughness:.72});
+const markerRed=new THREE.MeshStandardMaterial({color:0xb52c31,roughness:.55});
+const goalBlue=new THREE.MeshStandardMaterial({color:0x16477b,metalness:.25,roughness:.45});
+const mirrorMat=new THREE.MeshStandardMaterial({color:0xdbe9ec,metalness:.8,roughness:.12});
+const groundSkirt=new THREE.MeshStandardMaterial({color:0x577b40,roughness:1,side:THREE.DoubleSide});
+function dispose(g){for(const obj of [...g.children]){g.remove(obj);obj.traverse(o=>{o.geometry?.dispose();if(o.userData.ownedMaterial){o.material?.map?.dispose();o.material?.dispose()}})}}
+function box(parent,x,y,z,w,height,depth,material){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,height,depth),material);m.position.set(x,y,z);parent.add(m);return m;
+}
+function surfaceSkirts(runs){
+ const vertices=[],indices=[];
+ for(const run of runs)for(let i=1;i<run.points.length;i++){
+  const a=run.points[i-1],b=run.points[i],k=vertices.length/3;
+  vertices.push(a.x,a.y*relief+.035,a.z,b.x,b.y*relief+.035,b.z,a.x,-4.2*relief,a.z,b.x,-4.2*relief,b.z);
+  indices.push(k,k+1,k+2,k+1,k+3,k+2);
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.setIndex(indices);g.computeVertexNormals();course.add(new THREE.Mesh(g,groundSkirt));
+}
+function createFences(runs){
+ const segments=[],posts=[];
+ for(const run of runs){
+  let spacing=3;
+  for(let i=0;i<run.points.length;i++){
+   const p=run.points[i],prev=run.points[i-1];
+   if(prev){segments.push([prev,p]);spacing+=Math.hypot(p.x-prev.x,p.z-prev.z)}
+   if(spacing>=3||i===run.points.length-1){posts.push(p);spacing=0;}
+  }
+ }
+ const beams=new THREE.InstancedMesh(new THREE.BoxGeometry(.14,1,.12),fenceWhite,segments.length*2);
+ const upright=new THREE.Vector3(0,1,0),dummy=new THREE.Object3D(),a=new THREE.Vector3(),b=new THREE.Vector3(),delta=new THREE.Vector3();let i=0;
+ for(const [p,q] of segments)for(const height of [.62,1.18]){
+  a.set(p.x,p.y*relief+height,p.z);b.set(q.x,q.y*relief+height,q.z);delta.subVectors(b,a);
+  dummy.position.copy(a).addScaledVector(delta,.5);dummy.quaternion.setFromUnitVectors(upright,delta.clone().normalize());dummy.scale.set(1,delta.length()+.015,1);dummy.updateMatrix();beams.setMatrixAt(i++,dummy.matrix);
+ }
+ beams.instanceMatrix.needsUpdate=true;course.add(beams);
+ const poles=new THREE.InstancedMesh(new THREE.CylinderGeometry(.085,.11,1.24,6),fenceGreen,posts.length);
+ dummy.quaternion.identity();dummy.scale.set(1,1,1);
+ posts.forEach((p,i)=>{dummy.position.set(p.x,p.y*relief+.62,p.z);dummy.updateMatrix();poles.setMatrixAt(i,dummy.matrix)});
+ poles.instanceMatrix.needsUpdate=true;course.add(poles);
+}
+function makeSign(text,w,h,background,foreground,fontsize){
+ const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');ctx.fillStyle=background;ctx.fillRect(0,0,w,h);ctx.fillStyle=foreground;ctx.font='bold '+fontsize+'px Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,w/2,h/2,w*.92);
+ const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide});
+}
+function sign(parent,text,x,y,z,w,h,bg,fg){
+ const panel=new THREE.Mesh(new THREE.PlaneGeometry(w,h),makeSign(text,512,128,bg,fg,85));panel.position.set(x,y,z);panel.userData.ownedMaterial=true;parent.add(panel);return panel;
+}
+function courseFixture(p,offset){
+ const g=new THREE.Group();g.position.copy(xyz(p,offset,.04));g.rotation.y=Math.atan2(p.tz,-p.tx);course.add(g);return g;
+}
+function distancePost(p,remain){
+ const g=courseFixture(p,2.4);
+ for(let i=0;i<6;i++){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(.13,.15,.46,10),i%2?markerRed:fenceWhite);m.position.y=.23+i*.46;g.add(m);
+ }
+ const cap=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),fenceWhite);cap.position.y=2.84;g.add(cap);
+ sign(g,String(remain/100),0,3.1,0,.88,.74,'#ffffff','#bd2027');
+}
+function finishBoard(){
+ // Approximate permanent Nakayama blue finish frame and red horse
+ // silhouette, based on public photographs; no surveyed dimensions.
+ const p=at('inner',0,'A'),g=courseFixture(p,3.4);
+ if(isKyoto){
+  // Temporary stylized Kyoto goal frame; dimensions/design require photo validation.
+  for(const x of [-1,1]){box(g,x,.23,0,.6,.46,.7,fenceWhite);box(g,x,2.6,0,.28,4.8,.32,goalBlue);}
+  box(g,0,4.7,0,2.3,.24,.36,goalBlue);sign(g,'KYOTO',0,3.95,.19,1.8,.36,'#17663b','#ffffff');
+  const outside=courseFixture(p,-turfPoint(p).width-2.4);outside.name='finish-camera-side-pole';box(outside,0,4.7,0,.34,9.4,.34,fenceWhite);return;
+ }
+ if(isHanshin){
+  for(const x of [-1,1]){
+   box(g,x,.23,0,.6,.46,.7,fenceWhite);
+   for(let i=0;i<8;i++)box(g,x,.45+i*.53,0,.25,.53,.29,i%2?fenceWhite:markerRed);
+  }
+  sign(g,'HANSHIN',0,2.14,.18,1.68,.35,'#ac1b2a','#ffffff');
+  const outside=courseFixture(p,-turfPoint(p).width-2.4);outside.name='finish-camera-side-pole';
+  box(outside,0,4.7,0,.34,9.4,.34,fenceWhite);return;
+ }
+ box(g,0,.23,0,2.5,.46,.9,fenceWhite);
+ for(const x of [-.95,.95])box(g,x,2.62,0,.22,4.8,.30,goalBlue);
+ box(g,0,4.43,0,2.1,.2,.32,goalBlue);
+ for(const x of [-.95,.95]){
+  const beam=box(g,x*.5,4.92,0,1.42,.20,.27,goalBlue);beam.rotation.z=x<0?.72:-.72;
+ }
+ box(g,0,2.55,.12,.28,3.76,.19,mirrorMat);
+ const shape=new THREE.Shape();const pts=[[-.99,.17],[-1.20,.47],[-.92,.78],[-.61,.68],[-.38,.87],[-.13,1.02],[.14,.91],[.25,.61],[.76,.53],[1.12,.28],[.91,.16],[.67,.32],[.36,.08],[.57,-.38],[.35,-.48],[.04,-.07],[-.16,-.06],[-.32,-.48],[-.54,-.46],[-.43,.08],[-.76,.05],[-.91,-.14],[-1.08,-.04]];
+ pts.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
+ const emblem=new THREE.Mesh(new THREE.ShapeGeometry(shape),markerRed);emblem.position.set(0,5.05,.23);g.add(emblem);
+ sign(g,'NAKAYAMA',0,3.94,.18,1.55,.30,'#16477b','#ffffff');
+ const outside=courseFixture(p,-widthAt('inner',0,'A')-2.4);outside.name='finish-camera-side-pole';
+ box(outside,0,4.7,0,.34,9.4,.34,fenceWhite);box(outside,0,9.48,0,.78,.30,.62,goalBlue);
+}
+function surfaceStripe(p,color,layer){
+ const w=p.width||widthAt(p.kind,p.station),g=new THREE.BufferGeometry(),pts=[xyz(p,1,.10),xyz(p,1-w,.10)];
+ const dx=p.tx*.34,dz=p.tz*.34;g.setAttribute('position',new THREE.Float32BufferAttribute([pts[0].x-dx,pts[0].y,pts[0].z-dz,pts[1].x-dx,pts[1].y,pts[1].z-dz,pts[0].x+dx,pts[0].y,pts[0].z+dz,pts[1].x+dx,pts[1].y,pts[1].z+dz],3));g.setIndex([0,1,2,2,1,3]);
+ const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));m.userData.ownedMaterial=true;layer.add(m);return m;
+}
+function meshStrip(points,material,offsets=null,lift=.04){
+ const vertices=[],index=[],uv=[];let length=0;
+ for(let i=0;i<points.length;i++){
+  const p=points[i],w=p.width;
+  const l=xyz(p,offsets?offsets[0]:1,lift),r=xyz(p,offsets?offsets[1]:1-w,lift);
+  vertices.push(l.x,l.y,l.z,r.x,r.y,r.z);
+  if(i)length+=Math.hypot(p.x-points[i-1].x,p.z-points[i-1].z);
+  uv.push(0,length/8,w/8,length/8);
+  if(i){const j=(i-1)*2;index.push(j,j+1,j+2,j+1,j+3,j+2)}
+ }
+ const geom=new THREE.BufferGeometry();geom.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geom.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geom.setIndex(index);geom.computeVertexNormals();course.add(new THREE.Mesh(geom,material));
+}
+function drawRail(points,side){const vs=points.map(p=>xyz(p,side===0?1:1-p.width,1.1));course.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(vs),rail))}
+function loopPoints(kind,start,end,choice='A'){const count=Math.ceil((end-start)/2);return Array.from({length:count+1},(_,i)=>{const s=start+(end-start)*i/count,p=at(kind,s,choice);return {...p,width:widthAt(kind,s,choice)}})}
+function label(text,p,color){
+ const cvs=document.createElement('canvas');cvs.width=256;cvs.height=96;const c=cvs.getContext('2d');c.fillStyle=color;c.fillRect(5,5,246,86);c.fillStyle='#fff';c.font='bold 48px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(text,128,48);
+ const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cvs),depthTest:false}));sprite.position.copy(xyz(p,0,12));sprite.scale.set(29,11,1);sprite.userData.ownedMaterial=true;marks.add(sprite);
+}
+function stripe(p,material){const w=p.width||widthAt(p.kind,p.station),v=[xyz(p,1,.16),xyz(p,1-w,.16)];marks.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(v),material))}
+function rebuild(){
+ dispose(course);dispose(marks);updateGround();ensureScenery();
+ // Permanent A turf remains the same when the temporary rails move.
+ const strips=courseStrips('A',1.5,turfView);
+ for(const strip of strips)meshStrip(strip.points,grass,null,strip.id==='outer'?.065:.04);
+ // Dirt is a visual-only inward strip.
+ const dirt=Array.from({length:Math.ceil(DIRT_SPEC.lap/3)+1},(_,i)=>dirtAt(DIRT_SPEC.lap*i/Math.ceil(DIRT_SPEC.lap/3)));meshStrip(dirt,dirtMat,null,-.03);
+ // Geometry-derived continuous boundaries, rather than fixed 65m omissions.
+ surfaceSkirts(permanentRailRuns);
+ createFences(railChoice==='A'?permanentRailRuns:courseRailRuns(railChoice,turfView));
+ const spec=railSpec(railChoice);
+ // Goal equipment and markers stay outside the permanent A turf and
+ // are shared by every selected race distance. At common points dedupe.
+ finishBoard();surfaceStripe(turfPoint({...at('inner',0,'A'),width:widthAt('inner',0,'A')}),0xfffce9,course);
+ const placed=[];
+ for(const kind of ['inner','outer'])for(const remain of [200,400,600]){
+  const lap=SPEC[kind+'Lap'],p=at(kind,lap-remain,'A');
+  if(placed.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<1))continue;
+  placed.push(p);distancePost(p,remain);
+ }
+ const n=Math.ceil(route.distance/3);
+ const path=Array.from({length:n+1},(_,i)=>{const p=laneAt(route,route.distance*i/n,lane);return xyz(p,0,.22)});
+ routeLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints(path),routeMat);marks.add(routeLine);
+ const start=routeAt(route,0),goal=routeAt(route,route.distance);label('S',start,'#245c82');label('G',goal,'#9f3b32');
+ const measured=measureRoute(route,lane);$('laneLength').textContent=measured.horizontal.toFixed(1)+'m';$('laneExtra').textContent=(measured.extra>=.05?'+':'')+(Math.abs(measured.extra)<.05?0:measured.extra).toFixed(1)+'m';$('ascent').textContent=measured.ascent.toFixed(2)+'m';
+ $('landmarks').textContent='芝'+railChoice+'｜内1周 '+spec.innerLap.toFixed(1)+'m・外1周 '+spec.outerLap.toFixed(1)+'m｜'+courseLandmarks(route.key??route.distance,railChoice).map(m=>m.name+'：発走後 '+m.distance.toFixed(1)+'m（'+m.source+'）').join(' / ');
+ for(const d of [200,400,600]){const p=routeAt(route,route.distance-d);label(String(d),p,'#3c584a')}
+ freezeStaticLocalTransforms(course);freezeStaticLocalTransforms(marks);
+
+}
+const broadcastFlow=createBroadcastFlow();
+let broadcastTarget=null,broadcastShotId='',broadcastCaption='',returnToBroadcastAt=null;
+let finishApproachEntry=null,finishApproachEyeY=null;
+function setView(which){
+ const old=mode;mode=which;returnToBroadcastAt=playing&&old==='broadcast'&&['overhead','angle','stand'].includes(which)?elapsed+6:null;
+ broadcastFlow.reset();broadcastTarget=null;broadcastShotId='';broadcastCaption='';finishApproachEntry=null;finishApproachEyeY=null;camera.fov=48;camera.updateProjectionMatrix();
+ for(const id of ['broadcast','overhead','angle','stand','follow','front','rear'])$(id).classList.toggle('primary',id===which);camera.up.set(0,1,0);orbit.enabled=['overhead','angle','stand'].includes(which);cameraSnap=true;
+ if(!orbit.enabled){update();return}
+ if(which==='stand'){
+  const aspect=Math.max(.45,stage.clientWidth/Math.max(1,stage.clientHeight));
+  const fit=Math.max(175,(STAND.width+35)/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*aspect));
+  orbit.target.set(STAND.x,12,STAND.z);
+  camera.position.set(STAND.x+fit*.12,12+fit*.18,STAND.z-fit);
+  orbit.update();return;
+ }
+ const bounds=hanshinExtent;
+ const center=bounds?new THREE.Vector3((bounds.minX+bounds.maxX)/2,0,(bounds.minZ+bounds.maxZ)/2):new THREE.Vector3(105,0,-185);
+ const aspect=Math.max(.45,stage.clientWidth/Math.max(1,stage.clientHeight));
+ const fitSize=bounds?Math.max((bounds.maxZ-bounds.minZ)*1.14,(bounds.maxX-bounds.minX)*1.14/aspect):Math.max(620,770/aspect);
+ const fit=fitSize/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
+ orbit.target.copy(center);
+ if(which==='overhead')camera.position.copy(center).add(new THREE.Vector3(0,fit,0.1));
+ else camera.position.copy(center).add(new THREE.Vector3(60,fit*.79,fit*.64));
+ orbit.update();
+}
+let lastStageWidth=0,lastStageHeight=0,lastStageDpr=0;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight,dpr=renderer.getPixelRatio();if(!w||!h||(w===lastStageWidth&&h===lastStageHeight&&dpr===lastStageDpr))return;lastStageWidth=w;lastStageHeight=h;lastStageDpr=dpr;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);resize();
+function profile(){
+ const canvas=$('profile'),dpr=Math.min(devicePixelRatio||1,2),w=canvas.clientWidth,h=canvas.clientHeight;canvas.width=w*dpr;canvas.height=h*dpr;const c=canvas.getContext('2d');c.scale(dpr,dpr);c.clearRect(0,0,w,h);
+ const left=36,right=w-12,top=12,bottom=h-24,x=d=>left+(right-left)*d/route.distance,y=a=>bottom-(isKyoto?(a+1)/6:(a+3)/6)*(bottom-top);
+ c.font='11px sans-serif';c.fillStyle='#bfd6d2';c.strokeStyle='#36565d';
+ for(const a of (isKyoto?[0,2,4]:[-2,0,2])){c.beginPath();c.moveTo(left,y(a));c.lineTo(right,y(a));c.stroke();c.fillText(a+'m',2,y(a)+4)}
+ c.beginPath();for(let i=0;i<=450;i++){const d=route.distance*i/450,p=routeAt(route,d);if(!i)c.moveTo(x(d),y(p.y));else c.lineTo(x(d),y(p.y))}c.strokeStyle='#7bdd9a';c.lineWidth=2;c.stroke();c.lineWidth=1;
+ c.fillStyle='#bfd6d2';c.fillText('S',left,h-6);c.fillText('G',right-8,h-6);c.fillStyle='#ffe15c';c.beginPath();c.arc(x(travel),y(routeAt(route,travel).y),4,0,Math.PI*2);c.fill();
+}
+function applyFlowingBroadcast(shot,dt,remaining=null){
+ const pose=broadcastFlow.update({eye:camera.position,target:broadcastTarget??shot.target,fov:camera.fov},shot,{dt,force:cameraSnap||!broadcastTarget,remaining,focusKey:shot.focusType??null});
+ camera.position.set(pose.eye.x,pose.eye.y,pose.eye.z);
+ if(!broadcastTarget)broadcastTarget=new THREE.Vector3();
+ broadcastTarget.set(pose.target.x,pose.target.y,pose.target.z);
+ if(camera.fov!==pose.fov){camera.fov=pose.fov;camera.updateProjectionMatrix();}
+ cameraSnap=false;camera.lookAt(broadcastTarget);
+}
+function broadcastView(dt){
+ const horses=visualRunners(),leadDistance=Math.max(...horses.map(h=>h.distance)),lead=multiFocus(horses);
+ const plan=planRaceBroadcast({distance:route.distance,straight:route.straight??SPEC.straight,leadDistance,lead,horses});
+ const pool=plan.selected.length?plan.selected:[lead],points=pool.map(h=>runnerPositionFrameCache.get(h));
+ const target=new THREE.Vector3();
+ const anchor=plan.focusType==='lead'?leaderCameraAnchor(plan.ranked):null;
+ if(anchor){
+  for(const {horse,weight} of anchor.entries){
+   const p=runnerPositionFrameCache.get(horse);
+   target.addScaledVector(new THREE.Vector3(p.x,p.y*relief,p.z),weight);
+  }
+ }else{
+  for(const p of points)target.add(new THREE.Vector3(p.x,p.y*relief,p.z));
+  target.multiplyScalar(1/points.length);
+ }
+ const focusDistance=anchor?anchor.distance:plan.groupShot?pool.reduce((sum,h)=>sum+h.distance,0)/pool.length:(pool[0].distance+pool.at(-1).distance)*.5;
+ const base=routeAt(route,Math.min(route.distance,focusDistance));
+ const along=new THREE.Vector3(base.tx,0,base.tz),outside=new THREE.Vector3(base.tz,0,-base.tx);
+ const height=plan.forming?2.35:plan.focusType==='wide'?2.15:1.55;
+ target.y+=height;
+ const eye=target.clone().addScaledVector(outside,plan.outside).addScaledVector(along,plan.ahead);
+ eye.y+=plan.height-height;
+ // Fit the full field in opening/wide shots, including portrait screens.
+ if(plan.forming||['wide','gate'].includes(plan.focusType)){
+  const offset=eye.clone().sub(target),tan=Math.tan(plan.fov*Math.PI/360),aspect=Math.max(.35,camera.aspect);
+  for(let i=0;i<9;i++){
+   const f=target.clone().sub(eye).normalize(),right=new THREE.Vector3().crossVectors(f,new THREE.Vector3(0,1,0)).normalize(),up=new THREE.Vector3().crossVectors(right,f).normalize();
+   let needed=1;
+   for(const p of points)for(const y of [0,3.6]){
+    const v=new THREE.Vector3(p.x,p.y*relief+y,p.z).sub(eye),depth=v.dot(f);
+    if(depth<=.2){needed=Math.max(needed,2.2);continue}
+    needed=Math.max(needed,(Math.abs(v.dot(right))+1.65)/(depth*tan*aspect*.80),(Math.abs(v.dot(up))+1.25)/(depth*tan*.76));
+   }
+   if(needed<=1.005)break;offset.multiplyScalar(Math.min(2.3,needed*1.08));eye.copy(target).add(offset);
+  }
+ }else{
+  const offset=eye.clone().sub(target);if(offset.length()>plan.maxDistance)eye.copy(target).add(offset.setLength(plan.maxDistance));
+ }
+ if(finishCameraActive(route.distance,leadDistance)){
+  const remaining=route.distance-leadDistance,tracking={eye,target,fov:plan.fov};
+  if(broadcastShotId!=='finish-line'||finishApproachEyeY===null){
+   const previous=broadcastShotId==='final-lead'&&!cameraSnap&&broadcastTarget?{eye:camera.position,target:broadcastTarget,fov:camera.fov}:null;
+   finishApproachEntry=finishCameraEntry(tracking,previous,remaining);
+   finishApproachEyeY=finishApproachEntry?camera.position.y:eye.y;
+  }
+  const p=routeAt(route,route.distance),outward=p.width/2-1;
+  const goal={x:p.x+p.tz*outward,y:p.y*relief,z:p.z-p.tx*outward};
+  const fixed=finishCameraPose({goal,tangent:{x:p.tx,z:p.tz},width:p.width,aspect:camera.aspect,remaining,outerSign:-1,eyeY:finishApproachEyeY});
+  const basePose=blendFinishCameraPose({tracking,fixed,remaining,entry:finishApproachEntry});
+  const winner=horses.filter(h=>h.finished).sort((a,b)=>a.finishTime-b.finishTime)[0];
+  const focus=multiRace.position(winner?{...winner,postDistance:0}:lead);
+  const center={x:focus.x,y:focus.y*relief,z:focus.z};
+  const pose=frameFinishLeader({pose:basePose,center,tangent:{x:focus.tx,z:focus.tz},aspect:camera.aspect,remaining});
+  applyFlowingBroadcast(pose,dt,remaining);
+  broadcastShotId='finish-line';broadcastCaption=pose.blend<1?'ゴール前・横カメラへ移行 [finish4]':'決勝線・固定横カメラ [finish4]';
+  return broadcastCaption;
+ }
+ finishApproachEntry=null;finishApproachEyeY=null;
+ applyFlowingBroadcast({eye,target,fov:plan.fov,focusType:plan.focusType},dt);
+ broadcastShotId=plan.shotId;broadcastCaption=plan.label;
+ return plan.label;
+}
+function updateHorse(dt=0){
+ if(!run)return;
+ const p=focusState();travel=multiRace?multiLeadDistance():p.d;
+ // Source GLB faces +Z, as in the approved Tokyo model.
+ if(multiRace){
+  for(const h of visualRunners()){
+   const m=multiModels[h.idx];if(!m)continue;
+   const q=runnerPositionFrameCache.get(h),grade=gradeAt(route,Math.min(route.distance,h.distance));
+   m.root.position.set(q.x,q.y*relief+.08,q.z);m.root.rotation.order='YXZ';
+   const yaw=THREE.MathUtils.clamp(Math.atan2(-(h.sideSpeed??0),Math.max(.5,h.speed)),-.30,.30);
+   m.root.rotation.set(-Math.atan(grade/100*relief),Math.atan2(q.tx,q.tz)+yaw,0);
+   m.gaitTime=((h.pathDistance??0)+(h.postDistance??0))*1.42065/16;
+  }
+ }else{
+  horseRoot.position.set(p.x,p.y*relief+.08,p.z);horseRoot.rotation.order='YXZ';
+  horseRoot.rotation.set(-Math.atan(Math.tan(p.pitch)*relief),Math.atan2(p.tx,p.tz),0);
+  if(mixer)setMixerTimeIfChanged(mixer,p.length*1.42065/16);
+ }
+ gate.visible=!multiRace&&modelReady&&p.d<65&&!approvedRaceGate;
+ approvedGateRoot.visible=modelReady&&travel<65&&!!approvedRaceGate;
+ if(travel<65){
+  approvedRaceGate?.fitHorseBounds(approvedHorseBounds);
+  approvedRaceGate?.setDoors(Math.min(1,elapsed/.18),0);
+  for(const {hinge,side} of gateDoors)hinge.rotation.y=side*Math.min(1,elapsed/.18)*1.35;
+ }
+ const close=['broadcast','follow','front','rear'].includes(mode);
+ if(routeLine)routeLine.visible=!close;
+ // Keep billboard markers out of close inspection views.
+ for(const obj of marks.children)if(obj.isSprite)obj.visible=!close;
+ if(mode==='broadcast'&&multiRace){broadcastView(dt);}
+ else if(close){
+  const target=new THREE.Vector3(p.x,p.y*relief+1.5,p.z),forward=new THREE.Vector3(p.tx,0,p.tz);
+  // Clockwise course: outside is left of the running direction in x/z.
+  const side=new THREE.Vector3(p.tz,0,-p.tx);
+  const extra=multiRace?10:0;
+  const eye=target.clone().addScaledVector(side,(mode==='rear'?4:mode==='front'?11:10)+extra)
+   .addScaledVector(forward,mode==='rear'?-18-extra:mode==='front'?8:1.2);
+  eye.y+=(mode==='rear'?5:2.2)+(multiRace?3:0);
+  if(cameraSnap||dt===0){camera.position.copy(eye);cameraSnap=false}else camera.position.lerp(eye,1-Math.exp(-dt*10));
+  camera.lookAt(target.clone().addScaledVector(forward,mode==='rear'?5:.7));
+ }
+ return p;
+}
+function update(){
+ if(!run)return;
+ const p=focusState(),pos=multiRace?p:laneAt(route,p.d,lane);travel=multiRace?multiLeadDistance():p.d;
+ $('type').textContent=pos.kind==='pocket'?'ポケット':pos.kind==='chute'?'直線延長':pos.kind==='inner'?'内回り':'外回り';$('remain').textContent=Math.round(route.distance-travel)+'m';$('alt').textContent=p.y.toFixed(2)+'m';$('grade').textContent=p.grade.toFixed(2)+'%';
+ $('elapsed').textContent=elapsed.toFixed(2)+'秒';$('velocity').textContent=(p.speed*3.6).toFixed(1)+' km/h';$('delay').textContent=multiRace?'登録能力・各馬別':elapsed===0?'抽選済（発走前）':run.delay>0?run.delay.toFixed(2)+'秒':'なし';
+ $('progress').value=String(Math.round(travel));$('hud').textContent=venueName+' 芝'+railChoice+' '+route.distance+'m｜'+(multiRace?multiRace.count+'頭試走':route.label)+'｜'+elapsed.toFixed(1)+'秒'+(mode==='broadcast'&&multiRace&&broadcastCaption?'｜'+broadcastCaption:'');
+ if(!playing||document.body.classList.contains('n-watch-editing')){
+  if(multiRace)$('raceOrder').textContent=multiRace.result().map((v,i)=>(i+1)+'位 '+v.number+'番 '+v.name+(v.time==null?'':' '+v.time.toFixed(2)+'秒')).join('　');
+  $('passStats').textContent=multiRace?passAuditText(multiRace.horses)+'｜馬群で詰まった時間（延べ）'+multiRace.passSummary().trafficSeconds.toFixed(1)+'秒':'';
+ }
+ if(!playing)updateHorse();
+ if(document.body.classList.contains('n-watch-editing')&&$('profile').clientWidth)profile();
+ renderWatch();
+}
+function reset(){displayFailures=0;playing=false;elapsed=0;travel=0;cameraSnap=true;broadcastTarget=null;broadcastShotId='';finishApproachEntry=null;finishApproachEyeY=null;returnToBroadcastAt=null;newMultiRace();positionGate();$('play').textContent=modelReady?'スタート':'モデル読込待ち';update()}
+function rebuildRun(){
+ const seed=Math.max(1,Math.min(999999,Math.floor(Number($('seed').value)||1)));$('seed').value=seed;
+ run=buildRun(buildPath(route,lane,geometry),{risk:Number($('risk').value),seed});
+ $('progress').max=route.distance;rebuild();reset();
+}
+$('distance').onchange=()=>{route=makeRoute(isOtherVenue?$('distance').value:Number($('distance').value),railChoice);rebuildRun()};
+$('rail').onchange=()=>{railChoice=$('rail').value;route=makeRoute(isOtherVenue?$('distance').value:Number($('distance').value),railChoice);$('venueTitle').textContent=venueName+'競馬場｜芝'+railChoice+'コース';rebuildRun()};
+$('relief').onchange=()=>{relief=Number($('relief').value);rebuild();positionGate();cameraSnap=true;updateHorse();update()};
+$('lane').onchange=()=>{lane=$('lane').value==='center'?'center':Number($('lane').value);rebuildRun()};
+$('risk').onchange=rebuildRun;$('seed').onchange=rebuildRun;$('fieldCount').onchange=reset;
+for(const id of ['raceFlowMode','racePaceMode','raceGoing'])$(id).onchange=reset;
+const venueNames={tokyo:'東京',nakayama:'中山',hanshin:'阪神',kyoto:'京都'};
+function openRaceVenue(target){
+ if(editorDirty){alert('編集中の馬を保存するか、再読み込みして変更を破棄してください。');return;}
+ if(elapsed>0&&!confirm('現在のレースを終了して'+venueNames[target]+'競馬場に切り替えますか？'))return;
+ raceVenueNavigation.select(target);
+}
+for(const target of Object.keys(venueNames))$('venue'+target[0].toUpperCase()+target.slice(1)).onclick=()=>openRaceVenue(target);
+raceVenueNavigation.bindPicker($('watchVenuePicker'),venue,openRaceVenue);
+for(const name of ['broadcast','overhead','angle','stand','follow','front','rear'])$(name).onclick=()=>{setView(name);updateHorse()};
+$('play').onclick=()=>{if(!modelReady||!run)return;if(multiRace?multiRace.finished:elapsed>=run.duration)reset();if(!playing&&elapsed===0&&multiRace&&['real','chaos'].includes($('raceFlowMode').value)){$('seed').value=String(nextRaceSeed($('seed').value));newMultiRace();positionGate();}playing=!playing;$('play').textContent=playing?'一時停止':'再開'};
+$('reset').onclick=reset;
+$('applyLineup').onclick=()=>{
+ if(!multiRace)return;
+ if(elapsed>0&&!confirm('現在のレースを終了して出走馬を変更しますか？'))return;
+ const next=[...lineupDraft,...(lineupSelection||[]).filter(id=>!lineupDraft.includes(id))].slice(0,18);
+ try{saveNakayamaLineup(qaStorage,next,lineupKey);lineupSelection=next;reset();$('lineupStatus').textContent=venueName+'の出走馬・枠順を保存しました。';}
+ catch(e){$('lineupStatus').textContent='保存できませんでした：'+e.message;}
+};
+$('defaultLineup').onclick=()=>{
+ if(elapsed>0&&!confirm('現在のレースを終了して東京の枠順に戻しますか？'))return;
+ try{saveNakayamaLineup(qaStorage,null);lineupSelection=null;reset();$('lineupStatus').textContent='東京の枠順に戻しました。';}
+ catch(e){$('lineupStatus').textContent='保存できませんでした：'+e.message;}
+};
+function seek(t){
+ if(!modelReady||!run)return;
+ const resume=playing;
+ playing=false;cameraSnap=true;watchNameState=null;
+ if(multiRace){
+  const target=Math.max(0,t);
+  if(!multiRace.restoreForSeek?.(target)&&target<elapsed)newMultiRace(true);
+  let i=0;while(!multiRace.finished&&multiRace.elapsed+RACE_TICK*.5<target&&i++<32000)multiRace.step();
+  elapsed=multiRace.elapsed;multiAccumulator=0;previousRunnerVisual=null;frameRunnerVisual=null;
+ }else elapsed=Math.max(0,Math.min(run.duration,t));
+ const finished=multiRace?multiRace.finished:elapsed>=run.duration;
+ playing=resume&&!finished;
+ resumeFrameClock=true;
+ $('play').textContent=finished?'再スタート':playing?'一時停止':'再開';update();
+}
+$('progress').oninput=()=>{if(!multiRace)seek(timeAtDistance(run,Number($('progress').value)))};
+$('progress').onchange=()=>{
+ if(!multiRace||!modelReady)return;const d=Number($('progress').value);playing=false;cameraSnap=true;watchNameState=null;
+ if(!multiRace.restoreForSeek?.(d,true)&&d<multiLeadDistance())newMultiRace(true);let i=0;
+ while(!multiRace.finished&&multiLeadDistance()<d&&i++<32000)multiRace.step();
+ elapsed=multiRace.elapsed;multiAccumulator=0;previousRunnerVisual=null;frameRunnerVisual=null;$('play').textContent=multiRace.finished?'再スタート':'再開';update();
+};
+$('back10').onclick=()=>seek(elapsed-10);$('forward10').onclick=()=>seek(elapsed+10);
+let last=performance.now(),lastPaint=0,lastWatchOverlayPaint=-Infinity,resumeFrameClock=false;
+document.addEventListener('visibilitychange',()=>{
+ resumeFrameClock=true;
+ if(watchNameState)watchNameState.last=null;
+ if(document.hidden){
+  if(playing){playing=false;$('play').textContent='再開';}
+  watchAudio.pause();hoofNextBeatTime=0;
+ }else if(run){renderWatch();}
+});
+let displayFailures=0;
+function animate(t){
+ // Keep a single RAF chain even after a transient audio, overlay or GL failure.
+ // After repeated failures, wait for an explicit restart rather than spinning.
+ if(displayFailures>=3&&!playing){last=t;requestAnimationFrame(animate);return}
+ if(displayFailures>=3)displayFailures=0;
+ try{advanceWatchFrame(t)}
+ catch(error){
+  playing=false;resumeFrameClock=true;
+  console.error('レース進行エラー',venueName,route.distance,elapsed,error);
+  $('play').textContent='再開';$('watchPlay').textContent='▶ 再開';
+  $('watchRosterStatus').textContent='進行を停止しました。再開してください。';
+ }finally{requestAnimationFrame(animate)}
+}
+function advanceWatchFrame(t){
+ if(document.hidden){last=t;runnerRenderCull.reset();return;}
+ if(resumeFrameClock)runnerRenderCull.reset();
+ const dt=frameDeltaAfterVisibility(last,t,.1,resumeFrameClock);last=t;resumeFrameClock=false;
+ if(!phoneFrames.due(t,playing)){return;}
+ if(playing&&modelReady){
+  if(multiRace){multiAccumulator+=dt*Number($('speed').value);let steps=0;
+   while(multiAccumulator+1e-9>=RACE_TICK&&!multiRace.finished&&steps++<24){previousRunnerVisual=captureRunnerVisualState(multiRace.horses,previousRunnerVisual);multiRace.step();multiAccumulator-=RACE_TICK;}
+   elapsed=multiRace.elapsed;
+  }else elapsed=Math.min(run.duration,elapsed+dt*Number($('speed').value));
+  if(multiRace?multiRace.finished:elapsed>=run.duration){playing=false;$('play').textContent='再スタート';update()}
+ }
+ try{
+  drawWatchFrame(t,dt);displayFailures=0;
+ }catch(error){
+  resumeFrameClock=true;
+  if(++displayFailures===1)console.warn('レース表示を再試行',venueName,route.distance,elapsed,error);
+  if(displayFailures>=3){
+   playing=false;$('play').textContent='再開';$('watchPlay').textContent='▶ 再開';
+   $('watchRosterStatus').textContent='表示が中断しました。再開してください。';
+  }
+ }
+}
+function drawWatchFrame(t,dt){
+ if(!phoneFrames.visible()){
+  if(watchNameState)watchNameState.last=null;
+  if(playing&&t-lastPaint>=120){update();lastPaint=t}
+  updateHoofSound();updateWatchAudio();return;
+ }
+ if(phoneRaceBudget&&multiRace)phoneDetail.apply(multiModels,$('watchQuality').value==='auto'||$('watchQuality').value==='1');
+ runnerPositionFrameCache.begin();
+ try{
+ frameRunnerVisual=multiRace&&playing?interpolateRunnerVisualState(multiRace.horses,previousRunnerVisual,multiAccumulator/RACE_TICK):null;
+ if(playing&&returnToBroadcastAt!==null&&elapsed>=returnToBroadcastAt)setView('broadcast');
+ const frameFocus=updateHorse(dt);
+ // Map positions are sampled in the same RAF as the model, independently of roster updates.
+ const paintOverlay=t-lastWatchOverlayPaint>=raceOverlayInterval(mobileRaceDevice);
+ if(paintOverlay)lastWatchOverlayPaint=t;
+ if(run&&(!phoneRaceBudget?paintOverlay:t-lastPhoneMapPaint>=49)){
+  lastPhoneMapPaint=t;watchOverview(watchHorses());
+ }
+ if(t-lastPaint>=120){if(playing)update();else if($('watchPlay').disabled!==$('play').disabled)renderWatch();lastPaint=t}
+ if(orbit.enabled)orbit.update();
+ runnerRenderCull.begin(camera,multiRace&&modelReady?multiModels:[]);
+ if(run){
+  const p=frameFocus??focusState(),finished=multiRace?multiRace.finished:elapsed>=run.duration;
+  raceVision.update(t,camera,()=>({ready:modelReady,single:!multiRace,phase:finished?'finish':elapsed>0?'race':'before',playing,elapsed,distance:route.distance,remaining:route.distance-(multiRace?multiLeadDistance():p.d),
+   horses:modelReady?(multiRace?multiRace.horses.map(h=>({number:h.number,name:h.name,distance:h.distance,finished:h.finished,finishTime:h.finishTime})): [{number:1,name:'走行テスト',distance:p.d,finished,finishTime:run.duration}]):[],fps:dt>0?1/dt:0}),feedCamera=>{
+   const focus=new THREE.Vector3(p.x,p.y*relief+1.4,p.z);
+   feedCamera.position.copy(focus).addScaledVector(new THREE.Vector3(p.tz,0,-p.tx),12).addScaledVector(new THREE.Vector3(p.tx,0,p.tz),5).add(new THREE.Vector3(0,2.8,0));
+   feedCamera.lookAt(focus);
+  },feedCamera=>runnerRenderCull.feed(feedCamera,multiRace&&modelReady?multiModels:[]));
+ }
+ const finishShot=!!multiRace&&modelReady&&mode==='broadcast'&&broadcastShotId==='finish-line';
+ const finishPole=course.getObjectByName('finish-camera-side-pole');if(finishPole)finishPole.visible=!finishShot;
+ const finishNotice=$('finishCameraNotice');if(finishNotice.hidden===finishShot)finishNotice.hidden=!finishShot;
+ if(finishShot){const label=finishCameraText(multiRace.horses)+' [finish4]';if(finishNotice.textContent!==label)finishNotice.textContent=label}
+ updateHoofSound();updateWatchAudio();if(paintOverlay)updateWatchBubble(t);renderer.render(scene,camera);runnerRenderCull.record(t,renderer.info.render);
+ }finally{runnerPositionFrameCache.end();frameRunnerVisual=null;}
+}
+
+const hoofSoundToggle=document.querySelector('#hoofSoundToggle');
+const hoofSoundVolume=document.querySelector('#hoofSoundVolume');
+const hoofSoundVolumeValue=document.querySelector('#hoofSoundVolumeValue');
+let hoofAudioContext=null,hoofAudioBuffer=null,hoofStartBuffer=null,hoofMasterGain=null;
+let hoofSoundEnabled=true,hoofNextBeatTime=0,hoofBeatIndex=0;
+function syncHoofSoundControls(){
+ const volume=Number(hoofSoundVolume.value);
+ const audible=hoofSoundEnabled&&volume>0;
+ hoofSoundToggle.textContent=audible?'🔊 足音':'🔇 足音';
+ hoofSoundToggle.setAttribute('aria-pressed',String(audible));
+ hoofSoundToggle.setAttribute('aria-label',audible?'馬の足音を消す':'馬の足音を出す');
+ hoofSoundVolumeValue.textContent=volume+'%';
+ if(hoofAudioContext&&hoofMasterGain){
+  const gain=audible?volume/100*.44:0;
+  hoofMasterGain.gain.setTargetAtTime(gain,hoofAudioContext.currentTime,.015);
+ }
+}
+function unlockHoofAudio(){
+ if(!hoofSoundEnabled||Number(hoofSoundVolume.value)===0)return;
+ const AudioCtor=window.AudioContext||window.webkitAudioContext;
+ if(!AudioCtor){
+  hoofSoundEnabled=false;
+  hoofSoundToggle.textContent='音声非対応';
+  hoofSoundToggle.disabled=true;
+  return;
+ }
+ try{
+  if(!hoofAudioContext){
+   const audio=new AudioCtor();
+   const master=audio.createGain();
+   master.gain.value=0;
+   // Protect phone speakers against several overlapping gallop impacts.
+   if(typeof audio.createDynamicsCompressor==='function'){
+    const limiter=audio.createDynamicsCompressor();
+    limiter.threshold.value=-20;
+    limiter.knee.value=15;
+    limiter.ratio.value=3.5;
+    limiter.attack.value=.003;
+    limiter.release.value=.15;
+    master.connect(limiter);limiter.connect(audio.destination);
+   }else master.connect(audio.destination);
+   function makeImpactBuffer(launch){
+    // A low, resonant hoof body with audible 140-220 Hz harmonics (small
+    // phone speakers cannot reproduce pure sub-bass). Launch impacts are
+    // longer and duller; racing impacts are more distinct and regular.
+    const duration=launch?.255:.172;
+    const len=Math.round(audio.sampleRate*duration);
+    const buffer=audio.createBuffer(1,len,audio.sampleRate);
+    const samples=buffer.getChannelData(0);
+    let noiseLow=0;
+    for(let j=0;j<len;j++){
+     const t=j/audio.sampleRate;
+     const attack=1-Math.exp(-t*530);
+     const bodyHz=launch?72:88;
+     const drop=launch?245:295;
+     const low=Math.sin(2*Math.PI*(bodyHz*t-drop*t*t))*
+      Math.exp(-t*(launch?17:25));
+     const chest=Math.sin(2*Math.PI*(launch?151:182)*t+.35)*
+      Math.exp(-t*(launch?24:37));
+     const hard=Math.sin(2*Math.PI*(launch?258:330)*t)*
+      Math.exp(-t*(launch?57:78));
+     // Filter the loose turf texture so the overall strike is a thud,
+     // not a thin plastic click or synthetic white-noise hiss.
+     const grit=Math.random()*2-1;
+     noiseLow=noiseLow*.81+grit*.19;
+     const scuff=noiseLow*Math.exp(-t*(launch?23:45));
+     const mix=launch?
+      low*.70+chest*.45+hard*.13+scuff*.25:
+      low*.59+chest*.43+hard*.25+scuff*.17;
+     samples[j]=Math.max(-.94,Math.min(.94,mix*attack*.82));
+    }
+    return buffer;
+   }
+   hoofStartBuffer=makeImpactBuffer(true);
+   hoofAudioBuffer=makeImpactBuffer(false);
+   hoofAudioContext=audio;hoofMasterGain=master;
+  }
+  // Call resume synchronously from an actual tap; do not await outside
+  // the user activation required by Safari on iPhone.
+  if(hoofAudioContext.state!=='running'){
+   const resumed=hoofAudioContext.resume();
+   if(resumed&&typeof resumed.catch==='function')resumed.catch(()=>{});
+  }
+  syncHoofSoundControls();
+ }catch(error){
+  console.warn('足音を開始できませんでした',error);
+ }
+}
+function triggerHoofbeat(level,pitch,at,launch=false){
+ if(!hoofAudioContext||!hoofAudioBuffer||!hoofMasterGain)return;
+ const context=hoofAudioContext;
+ const source=context.createBufferSource();
+ const voice=context.createGain();
+ source.buffer=launch?hoofStartBuffer:hoofAudioBuffer;
+ source.playbackRate.value=pitch;
+ voice.gain.value=Math.min(.78,Math.max(0,level));
+ source.connect(voice);voice.connect(hoofMasterGain);
+ source.onended=()=>{source.disconnect();voice.disconnect()};
+ source.start(Math.max(at,context.currentTime));
+}
+function updateHoofSound(){
+ if(!hoofAudioContext)return;
+ if(!playing||!hoofSoundEnabled||!modelReady||
+    hoofAudioContext.state!=='running'||Number(hoofSoundVolume.value)===0){
+  hoofNextBeatTime=0;return;
+ }
+ const active=(multiRace?.horses||[]).filter(h=>!h.finished&&h.speed>4);
+ if(!active.length){hoofNextBeatTime=0;return}
+ let speedSum=0,leader=-Infinity;
+ for(const horse of active){speedSum+=horse.speed;leader=Math.max(leader,horse.distance)}
+ const meanSpeed=speedSum/active.length;
+ const nearby=active.filter(h=>leader-h.distance<32).length;
+ // First 70m: a deep, dense wave of 18 sets of hooves accelerating out
+ // of the gates. Beyond 70m: tighter, individual rhythmic impacts.
+ // Crossfade by *race distance*, not wall-clock time (so seeks also work).
+ const launchBlend=1-THREE.MathUtils.smoothstep(leader,16,78);
+ const cadence=THREE.MathUtils.clamp(
+  5.1+meanSpeed*.21+Math.sqrt(nearby)*.50,5.8,12.3);
+ const groupLevel=THREE.MathUtils.clamp(
+  .38+Math.sqrt(nearby)/Math.sqrt(18)*.47,.38,.86);
+ const now=hoofAudioContext.currentTime;
+ if(!hoofNextBeatTime||hoofNextBeatTime<now-.18)
+  hoofNextBeatTime=now;
+ const accent=[1,.69,.91,.74],spacing=[.71,.78,.67,1.76];
+ let count=0;
+ while(hoofNextBeatTime<now+.065&&count<3){
+  const phase=hoofBeatIndex++%4;
+  const accentLevel=groupLevel*accent[phase]*
+   THREE.MathUtils.clamp(meanSpeed/16,.30,1.1);
+  const pitch=.77+(phase%3)*.062+Math.random()*.075;
+  const beatTime=hoofNextBeatTime;
+  // Mixing two sounds produces a natural transition without suddenly
+  // switching tone, including after 10-second seek backward/forward.
+  if(launchBlend>.01){
+   triggerHoofbeat(accentLevel*launchBlend,Math.max(.68,pitch-.045),
+    beatTime,true);
+   // Slightly asynchronous hoof strikes create mass without playing 18
+   // copies at once (which would overwhelm Safari's audio engine).
+   if(nearby>=8&&phase%2===0)
+    triggerHoofbeat(accentLevel*launchBlend*.41,pitch*.91,
+     beatTime+.035,true);
+  }
+  if(launchBlend<.99){
+   triggerHoofbeat(accentLevel*(1-launchBlend),pitch,
+    beatTime,false);
+   if(nearby>=10&&phase===2)
+    triggerHoofbeat(accentLevel*(1-launchBlend)*.29,
+     pitch*1.08,beatTime+.048,false);
+  }
+  hoofNextBeatTime+=spacing[phase]/cadence;
+  count++;
+ }
+}
+hoofSoundToggle.addEventListener('click',()=>{
+ hoofSoundEnabled=!hoofSoundEnabled;
+ if(hoofSoundEnabled)unlockHoofAudio();
+ syncHoofSoundControls();
+});
+hoofSoundVolume.addEventListener('input',()=>{
+ if(Number(hoofSoundVolume.value)>0&&hoofSoundEnabled)unlockHoofAudio();
+ syncHoofSoundControls();
+});
+syncHoofSoundControls();
+
+const watchAudio=new Audio();watchAudio.loop=true;watchAudio.preload='auto';watchAudio.playsInline=true;watchAudio.volume=Number($('watchBgmVolume').value)/100;
+let watchBgmUrl=null,watchBgmEnabled=true,watchBgmDB=null,watchBgmPending=false,watchBgmRetry=false,watchBgmGeneration=0;
+function installWatchBgm(blob,label='BGM音源登録済み'){
+ if(!(blob instanceof Blob)||!blob.size)return;
+ watchBgmGeneration++;watchBgmRetry=false;
+ watchAudio.pause();if(watchBgmUrl)URL.revokeObjectURL(watchBgmUrl);
+ watchBgmUrl=URL.createObjectURL(blob);watchAudio.src=watchBgmUrl;watchAudio.load();
+ $('watchBgmStatus').textContent=label;syncWatchBgm();
+}
+function syncWatchBgm(){const b=$('watchBgm');b.textContent=watchBgmUrl?(watchBgmEnabled?'♫ BGMオン':'♫ BGMオフ'):'♫ BGM未設定';b.setAttribute('aria-pressed',String(!!watchBgmUrl&&watchBgmEnabled))}
+async function prepareWatchChampion(){
+ if(watchBgmUrl)return;
+ const blob=await fetchChampionRun();
+ if(watchBgmUrl)return;
+ if(blob){installWatchBgm(blob,'Champion Run（6番）｜レース開始で再生');try{watchBgmDB?.transaction('tracks','readwrite').objectStore('tracks').put(blob,'champion-run-06-v1')}catch{}}
+ else $('watchBgmStatus').textContent='BGMボタンから初回のみ '+CHAMPION_NAME+' を選択してください';
+}
+try{
+ const req=indexedDB.open('RaceLabQA-Bib20261223-Audio',1);
+ req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('tracks'))req.result.createObjectStore('tracks')};
+ req.onsuccess=()=>{
+  watchBgmDB=req.result;const store=watchBgmDB.transaction('tracks','readonly').objectStore('tracks');
+  const local=store.get('nakayama-user-bgm-v1'),champion=store.get('champion-run-06-v1');
+  let localDone=false,championDone=false,localBlob=null,championBlob=null;
+  const finish=()=>{if(!localDone||!championDone||watchBgmUrl)return;if(localBlob)installWatchBgm(localBlob);else if(championBlob)installWatchBgm(championBlob,'Champion Run（6番）｜レース開始で再生');else prepareWatchChampion()};
+  local.onsuccess=()=>{localBlob=local.result;localDone=true;finish()};local.onerror=()=>{localDone=true;finish()};
+  champion.onsuccess=()=>{championBlob=champion.result;championDone=true;finish()};champion.onerror=()=>{championDone=true;finish()};
+ };
+ req.onerror=()=>prepareWatchChampion();
+}catch{prepareWatchChampion()}
+$('watchBgmFile').onchange=()=>{
+ const file=$('watchBgmFile').files[0];if(!file)return;
+ if(file.type&&!file.type.startsWith('audio/')&&!/\.(mp3|m4a|wav|ogg)$/i.test(file.name))return;
+ const champion=file.name===CHAMPION_NAME;
+ installWatchBgm(file,champion?'Champion Run（6番）｜レース開始で再生':'BGM音源登録済み');
+ watchBgmEnabled=true;syncWatchBgm();
+ try{const store=watchBgmDB?.transaction('tracks','readwrite').objectStore('tracks');if(champion){store?.put(file,'champion-run-06-v1');store?.delete('nakayama-user-bgm-v1')}else store?.put(file,'nakayama-user-bgm-v1')}catch{}
+ updateWatchAudio(true);
+};
+$('watchBgmVolume').oninput=()=>{watchAudio.volume=Number($('watchBgmVolume').value)/100;updateWatchAudio(true)};
+function updateWatchAudio(gesture=false){
+ if(!playing||!watchBgmEnabled||!watchBgmUrl||Number($('watchBgmVolume').value)===0||document.visibilityState==='hidden'){if(!watchAudio.paused)watchAudio.pause();return}
+ if(gesture)watchBgmRetry=false;
+ if(watchAudio.paused&&!watchBgmPending&&!watchBgmRetry){
+  watchBgmPending=true;const generation=watchBgmGeneration;
+  watchAudio.play().catch(()=>{if(generation!==watchBgmGeneration)return;watchBgmRetry=true;$('watchBgmStatus').textContent='再生するには「♫ BGM」をタップしてください'}).finally(()=>{watchBgmPending=false});
+ }
+}
+$('watchBgm').onclick=()=>{if(!watchBgmUrl){$('watchBgmFile').click();return}if(playing&&watchBgmEnabled&&watchAudio.paused){updateWatchAudio(true);return}watchBgmEnabled=!watchBgmEnabled;syncWatchBgm();updateWatchAudio(true)};
+window.addEventListener('pagehide',()=>watchAudio.pause());
+let watchSelected=null,watchRows=[],watchSlopeKey='',watchSlopeSamples=[];
+function watchContext(canvas){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return null;const dpr=Math.min(3,devicePixelRatio||1),pw=Math.round(w*dpr),ph=Math.round(h*dpr);if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph}const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);return {ctx,w,h}}
+function watchHorses(){if(multiRace)return visualRunners();const p=routeAt(route,travel),q=laneAt(route,travel,lane);return [{idx:0,number:1,name:'走行テスト',distance:travel,lane:p.width/2-1-q.offset,speed:run?focusState().speed:0,finished:!!run&&elapsed>=run.duration}]}
+function watchRank(horses){return [...horses].sort((a,b)=>a.finished&&b.finished?(a.finishTime??Infinity)-(b.finishTime??Infinity)||a.number-b.number:a.finished?-1:b.finished?1:b.distance-a.distance||a.number-b.number)}
+let lastWatchMapKey=null;
+function watchOverview(horses){
+ const canvas=$('watchOverviewCanvas');
+ if(!canvas.clientWidth||!canvas.clientHeight)return;
+ const frame=horses.map(horse=>({...horse,mapWidth:multiRace?runnerPositionFrameCache.get(horse).width:routeAt(route,horse.distance).width}));
+ const key=packMapFrameKey(frame,canvas.clientWidth,canvas.clientHeight,devicePixelRatio||1,watchSelected,'rtl');
+ if(key===lastWatchMapKey)return;
+ const out=watchContext(canvas);if(!out)return;lastWatchMapKey=key;const {ctx,w,h}=out;
+ ctx.fillStyle='#243c32';ctx.fillRect(0,0,w,h);ctx.fillStyle='#6c805d';ctx.fillRect(4,4,w-8,h-8);ctx.strokeStyle='#dce4d1';ctx.strokeRect(4.5,4.5,w-9,h-9);ctx.setLineDash([5,6]);ctx.strokeStyle='#a1b197';ctx.beginPath();ctx.moveTo(4,h/2);ctx.lineTo(w-4,h/2);ctx.stroke();ctx.setLineDash([]);
+ const {points,spread}=packMapCoordinates(frame,w,h,horse=>horse.mapWidth,'rtl');
+ const isSelected=p=>p.horse.number===watchSelected;
+ const drawOrder=[...points.filter(p=>!isSelected(p)),...points.filter(isSelected)];
+ for(const {horse,x,y} of drawOrder){
+  const f=FRAME_COLORS[frameIndex(horse.number,horses.length)];
+  ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fillStyle=f.hex;ctx.fill();ctx.strokeStyle='#14221a';ctx.lineWidth=1.4;ctx.stroke();
+  if(watchSelected===horse.number){ctx.beginPath();ctx.arc(x,y,10.8,0,Math.PI*2);ctx.strokeStyle='#ffe07c';ctx.lineWidth=2;ctx.stroke()}
+  ctx.fillStyle=f.ink;ctx.font='900 13px Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(horse.number),Math.round(x),Math.round(y)+.5,15);
+ }
+ const gapLabel=$('watchPackGap'),gapText='先頭～最後尾 '+spread.toFixed(1)+'m';if(gapLabel.textContent!==gapText)gapLabel.textContent=gapText;
+}
+function watchSlope(lead){
+ const out=watchContext($('watchSlopeCanvas'));if(!out)return;const {ctx,w,h}=out,p=routeAt(route,Math.min(route.distance,lead)),kind=['inner','outer'].includes(p.kind)?p.kind:route.finalKind,lap=railSpec(railChoice)[kind+'Lap'];
+ const key=kind+railChoice;if(key!==watchSlopeKey){watchSlopeSamples=Array.from({length:161},(_,i)=>at(kind,lap*i/160,railChoice).y);watchSlopeKey=key}
+ const lo=Math.min(...watchSlopeSamples),hi=Math.max(...watchSlopeSamples),x=d=>6+(w-12)*d/lap,y=v=>h-5-(h-10)*(v-lo)/Math.max(.1,hi-lo);
+ ctx.lineWidth=.7;ctx.strokeStyle='#7c997f';for(const v of [lo,(lo+hi)/2,hi]){ctx.beginPath();ctx.moveTo(6,y(v));ctx.lineTo(w-6,y(v));ctx.stroke()}
+ ctx.beginPath();watchSlopeSamples.forEach((v,i)=>i?ctx.lineTo(x(lap*i/160),y(v)):ctx.moveTo(x(0),y(v)));ctx.strokeStyle='#e4f5df';ctx.lineWidth=2.6;ctx.stroke();
+ const grade=gradeAt(route,Math.min(route.distance,lead));$('watchSlopeTitle').textContent=venueName+'芝'+railChoice+' '+(kind==='inner'?'内':'外')+'周｜'+(grade>0?'+':'')+grade.toFixed(1)+'% '+(grade>.05?'上り':grade<-.05?'下り':'平坦');
+ $('watchLap').textContent='1周 '+Math.round(lap)+'m';
+ if(['inner','outer'].includes(p.kind)&&Number.isFinite(p.station)){ctx.beginPath();ctx.arc(x(lead>=route.distance?lap:p.station),y(p.y),4.5,0,Math.PI*2);ctx.fillStyle='#ffe06c';ctx.fill();$('watchSlopeCaption').textContent='黄色点：先頭馬｜標高は推定'}else $('watchSlopeCaption').textContent='発走用区間｜本線合流後に黄色点';
+}
+function renderWatch(){
+ const horses=watchHorses(),ordered=watchRank(horses),count=horses.length;
+ if(watchSelected!==null&&!horses.some(h=>h.number===watchSelected))watchSelected=null;
+ if(watchRows.length!==count){const grid=$('watchRosterGrid');grid.replaceChildren();grid.style.gridTemplateRows='repeat('+Math.ceil(count/2)+',minmax(0,1fr))';watchRows=horses.map(h=>{const item=document.createElement('div'),rank=document.createElement('span'),frame=document.createElement('span'),name=document.createElement('span');item.className='watchHorseRow';rank.className='watchHorseRank';frame.className='watchHorseFrame';name.className='watchHorseName';item.tabIndex=0;item.setAttribute('role','button');item.append(rank,frame,name);grid.append(item);const select=()=>{watchSelected=watchSelected===h.number?null:h.number;renderWatch()};item.onclick=select;item.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select()}};return {item,rank,frame,name}})}
+ const places=new Map(ordered.map((h,i)=>[h.number,i+1]));
+ horses.forEach((horse,i)=>{const r=watchRows[i],rank=places.get(horse.number),f=FRAME_COLORS[frameIndex(horse.number,count)];if(r.rank.textContent!==rank+'位')r.rank.textContent=rank+'位';const num=String(horse.number);if(r.frame.textContent!==num)r.frame.textContent=num;const colorKey=f.hex+'|'+f.ink;if(r.colorKey!==colorKey){r.frame.style.background=f.hex;r.frame.style.color=f.ink;r.colorKey=colorKey;}if(r.name.textContent!==horse.name)r.name.textContent=horse.name;const title=horse.number+'番 '+horse.name;if(r.item.title!==title)r.item.title=title;if(r.item.style.order!==String(rank))r.item.style.order=String(rank);r.item.classList.toggle('leading',rank===1);r.item.classList.toggle('selected',horse.number===watchSelected)});
+ const lead=Math.max(...horses.map(h=>h.distance)),remain=Math.max(0,Math.ceil(route.distance-lead));
+ $('watchCourse').textContent=venueName+' 芝'+railChoice+' '+route.distance+'m';if(isOtherVenue)$('watchCourse').textContent+='（'+route.label+'）';$('watchRemain').textContent=horses.every(h=>h.finished)?'全頭ゴール':remain===0?'先頭ゴール':'残り '+remain+'m';$('watchRosterTitle').textContent=(horses.every(h=>h.finished)?'確定着順':'現在順位')+'｜出走馬'+count+'頭';$('watchRosterStatus').textContent=watchSelected===null?'馬番をタップして強調':watchSelected+'番を強調';
+ $('watchPlay').disabled=$('play').disabled;$('watchPlay').textContent=!modelReady?(modelLoadState==='loading'?'読込中':'モデル未読込'):playing?'Ⅱ 一時停止':horses.every(h=>h.finished)?'▶ 再スタート':elapsed>0?'▶ 再開':'▶ スタート';$('watchSpeed').textContent=$('speed').value+'倍';
+ $('raceConditionWatchLabel').textContent='芝／'+({good:'良',slightlyHeavy:'稍重',heavy:'重',bad:'不良'}[$('raceGoing').value]||'良');
+ watchOverview(horses);watchSlope(lead);
+}
+// A reading interval belongs to a horse number, never a changing array index.
+// Only count real, foreground playback time. A cut may hide a name but cannot
+// reassign its remaining reading time to a different horse.
+const WATCH_NAME_MS=7000,WATCH_RETURN_MS=350;
+let watchNameState=null;
+function watchNameTarget(visible,now){
+ if(!watchNameState||watchNameState.race!==multiRace||watchNameState.selection!==watchSelected){
+  watchNameState={race:multiRace,selection:watchSelected,number:watchSelected,step:0,age:0,last:null,missing:false,clearSince:null};
+ }
+ const state=watchNameState;
+ const delta=state.last===null?0:now-state.last;
+ state.last=playing?now:null;
+ if(playing&&state.number!==null&&watchSelected===null&&delta>0&&delta<1500)state.age+=delta;
+ if(state.age>=WATCH_NAME_MS&&visible.length){
+  const index=visible.findIndex(v=>v.horse.number===state.number);
+  state.step=index<0?state.step+1:index+1;
+  state.number=null;state.age=0;
+ }
+ if(state.number===null&&visible.length){
+  state.number=visible[state.step%visible.length].horse.number;
+  state.missing=false;state.clearSince=null;
+ }
+ const target=visible.find(v=>v.horse.number===state.number);
+ if(!target){
+  if(state.number!==null){state.missing=true;state.clearSince=null;}
+  return null;
+ }
+ if(state.missing){
+  state.clearSince??=now;
+  if(now-state.clearSince<WATCH_RETURN_MS)return null;
+  state.missing=false;state.clearSince=null;
+ }
+ return target;
+}
+function updateWatchBubble(now){
+ const node=$('watchHorseBubble');
+ if(!multiRace||elapsed<5){watchNameState=null;node.hidden=true;return}
+ if(document.body.classList.contains('n-watch-editing')){if(watchNameState)watchNameState.last=null;node.hidden=true;return}
+ camera.updateMatrixWorld();
+ const visible=watchRank(multiRace.horses).flatMap(h=>{const m=multiModels[h.idx];if(!m||!m.root.visible)return [];const p=m.root.position.clone().add(new THREE.Vector3(0,3.8,0)).project(camera);return p.z>=-1&&p.z<=1&&Math.abs(p.x)<.85&&Math.abs(p.y)<.82?[{horse:h,p}]:[]});
+ const chosen=watchNameTarget(visible,now);
+ node.hidden=!chosen;if(!chosen)return;const {horse,p}=chosen;
+ if(node.dataset.bib!==String(horse.number))node.dataset.bib=String(horse.number);
+ if(node.textContent!==horse.name)node.textContent=horse.name;
+ node.style.left=((p.x+1)*stage.clientWidth/2)+'px';node.style.top=((1-p.y)*stage.clientHeight/2)+'px';
+}
+function toggleWatchSettings(){const editing=document.body.classList.toggle('n-watch-editing');$('watchEditToggle').textContent=editing?'↩ 観戦画面へ':'⚙ 設定・編集';$('watchEditToggle').setAttribute('aria-expanded',String(editing));$('watchCameraPanel').hidden=true;$('raceWatchSlope').hidden=false;$('watchCameraToggle').setAttribute('aria-expanded','false');window.scrollTo(0,0);requestAnimationFrame(()=>{resize();cameraSnap=true;update()})}
+$('watchEditToggle').onclick=toggleWatchSettings;
+$('watchPlay').onclick=()=>{unlockHoofAudio();$('play').click();updateWatchAudio(true);renderWatch()};
+$('watchBack').onclick=()=>{$('back10').click();updateWatchAudio();renderWatch()};$('watchForward').onclick=()=>{$('forward10').click();updateWatchAudio();renderWatch()};
+$('watchSpeed').onclick=()=>{const v=['1','1.5','2','3'];$('speed').value=v[(v.indexOf($('speed').value)+1)%v.length];renderWatch()};
+$('watchCameraToggle').onclick=()=>{const p=$('watchCameraPanel');p.hidden=!p.hidden;$('watchCameraToggle').setAttribute('aria-expanded',String(!p.hidden));$('raceWatchSlope').hidden=!p.hidden};
+for(const [id,label] of [['broadcast','自動中継'],['follow','真横'],['front','斜め前'],['rear','後方'],['overhead','上空'],['angle','全景'],['stand','スタンド']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{$(id).click();$('watchCameraPanel').hidden=true;$('raceWatchSlope').hidden=false;$('watchCameraToggle').setAttribute('aria-expanded','false')};$('watchCameraChoices').append(b)}
+$('watchQuality').onchange=()=>{renderer.setPixelRatio(Math.min(devicePixelRatio||1,$('watchQuality').value==='auto'?defaultRaceDpr:Number($('watchQuality').value)));resize()};
+
+const savedSettings=readTokyoSettings(qaStorage);$('raceFlowMode').value='real';$('racePaceMode').value=savedSettings.pace;$('raceGoing').value=savedSettings.going;$('seed').value=String(savedSettings.seed);$('speed').value='1.5';
+const requestedCount='full';if(['full','1','8','10','12','13','14','15','16','18'].includes(requestedCount)){$('fieldCount').value=requestedCount}
+rebuildRun();setView('broadcast');requestAnimationFrame(animate);loadCached();
+mountRaceBatch($('raceBatchPanel'),()=>{
+ if(playing)throw Error('観戦レースを一時停止してから計算してください');
+ if(editorDirty)throw Error('編集中の馬を保存してください');
+ if(!raceOptions||!multiRace)throw Error('2頭以上のレースを選択してください');
+ if(lineupDraft.some((id,i)=>id!==raceOptions.identities[i]))throw Error('出走馬を確定してください');
+ return {...JSON.parse(JSON.stringify(raceOptions)),venue};
+});
+loadApprovedGate(new GLTFLoader()).then(source=>{
+ gateSource=source;positionGate();updateHorse();
+}).catch(e=>console.warn('JSS50発馬機を取得できません、簡易発馬機を維持',e));
+
+
+}
+</script></body></html>
