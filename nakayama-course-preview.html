@@ -977,7 +977,7 @@ $('applyLineup').onclick=()=>{
 };
 $('defaultLineup').onclick=()=>{
  if(elapsed>0&&!confirm('現在のレースを終了して東京の枠順に戻しますか？'))return;
- try{saveNakayamaLineup(localStorage,null);lineupSelection=null;reset();$('lineupStatus').textContent='東京の枠順に戻しました。';}
+ try{saveNakayamaLineup(localStorage,null,lineupKey);lineupSelection=null;reset();$('lineupStatus').textContent='東京の枠順に戻しました。';}
  catch(e){$('lineupStatus').textContent='保存できませんでした：'+e.message;}
 };
 function seek(t){
