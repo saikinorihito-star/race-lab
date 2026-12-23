@@ -6,7 +6,7 @@ class Color{constructor(hex){this.hex=hex}}
 class Attribute{constructor(data,size,normalized){this.array=data;this.itemSize=size;this.normalized=normalized}}
 const THREE={CanvasTexture:Texture,Color,Uint8BufferAttribute:Attribute,SRGBColorSpace:'srgb'};
 function canvasFactory(){
- const canvas={drawn:[],fills:[],getContext(){return {fillRect(){canvas.fills.push(this.fillStyle)},strokeRect(){},fillText(n){canvas.drawn.push(n)}}}};
+ const canvas={drawn:[],fills:[],strokes:[],text:[],getContext(){return {fillRect(){canvas.fills.push(this.fillStyle)},strokeRect(){},strokeText(n,x,y,w){canvas.strokes.push({n,x,y,w,ink:this.strokeStyle,lineWidth:this.lineWidth})},fillText(n,x,y,w){canvas.drawn.push(n);canvas.text.push({n,x,y,w,ink:this.fillStyle,font:this.font})}}}};
  return canvas;
 }
 function baseMaterial(){return {disposals:0,clone(){return baseMaterial()},dispose(){this.disposals++}}}
@@ -33,9 +33,17 @@ for(const count of [1,8,10,12,13,14,15,16,18])test('independent saddle numbers a
   const a=appearances[i],m=models[i],shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <color_fragment>'};
   assert.equal(a.number,i+1);assert.equal(frameIndex(i+1,count),expected[i]);assert.equal(a.frame,expected[i]+1);
   assert.deepEqual(a.texture.canvas.drawn,[String(i+1)]);assert.deepEqual(a.texture.canvas.fills,[FRAME_COLORS[expected[i]].hex]);
+  const ink=FRAME_COLORS[expected[i]].ink==='#ffffff'?'#fff':'#000';
+  assert.equal(a.texture.canvas.width,256);assert.equal(a.texture.canvas.height,168);
+  assert.equal(a.texture.anisotropy,4);
+  assert.deepEqual(a.texture.canvas.strokes,[{n:String(i+1),x:128,y:156,w:240,ink,lineWidth:4}]);
+  assert.deepEqual(a.texture.canvas.text,[{n:String(i+1),x:128,y:156,w:240,ink,font:'900 204px Arial,sans-serif'}]);
   m.node.material.onBeforeCompile(shader);
   assert.equal(shader.uniforms.nakayamaNumberMap.value,a.texture);
   assert.equal(shader.uniforms.nakayamaFrameTint.value.hex,FRAME_COLORS[expected[i]].hex);
+  assert.equal(shader.uniforms.nakayamaNumberInk.value.hex,ink);
+  assert.equal((shader.fragmentShader.match(/texture2D\(nakayamaNumberMap/g)||[]).length,1);
+  assert.match(shader.fragmentShader,/smoothstep\(\.18,\.72,coverage\)/);
   assert.match(shader.vertexShader,/vNakayamaBindPos=position/);
   assert.match(shader.vertexShader,/vNakayamaFrameZone=nakayamaFrameZone/);
   assert.match(shader.fragmentShader,/capMask/);
@@ -48,4 +56,15 @@ for(const count of [1,8,10,12,13,14,15,16,18])test('independent saddle numbers a
 test('reject invalid number and unmatched geometry',()=>{
  assert.throws(()=>applyHorseNumber(THREE,mockHorse(baseMaterial()),19,18,canvasFactory),/invalid horse number/);
  assert.throws(()=>applyHorseNumber(THREE,{traverse(){}},1,1,canvasFactory),/approved number surface/);
+});
+test('a tall fallback font is fitted into the number texture before the stroke',()=>{
+ const canvas=canvasFactory(),ctx=canvas.getContext();
+ canvas.getContext=()=>ctx;
+ ctx.measureText=function(){const px=Number(this.font.match(/(\d+)px/)[1]);return {actualBoundingBoxAscent:px*.9,actualBoundingBoxDescent:px*.02}};
+ const a=applyHorseNumber(THREE,mockHorse(baseMaterial()),18,18,()=>canvas);
+ const fontSize=Number(canvas.text[0].font.match(/(\d+)px/)[1]);
+ assert.ok(fontSize<204&&fontSize*.92<=156);
+ assert.ok(canvas.strokes[0].y-fontSize*.9-2>0);
+ assert.ok(canvas.strokes[0].y+fontSize*.02+2<168);
+ a.dispose();
 });
