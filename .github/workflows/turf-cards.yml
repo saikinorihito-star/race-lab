@@ -1,17 +1,36 @@
-name: Check JRA turf card sources
+name: Refresh JRA turf cards
 on:
+  schedule:
+    - cron: '17 0,2,5,10 * * *'
+  workflow_dispatch:
   push:
-    branches: [test/turf-cards-20261226]
+    branches: [main, test/turf-cards-20261226]
     paths: ['.github/workflows/turf-cards.yml', 'scripts/turf_cards.py']
 permissions:
-  contents: read
+  contents: write
+concurrency: jra-turf-refresh
 jobs:
-  check:
+  update:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Inspect public race links and card layout
-        run: python3 scripts/turf_cards.py
+      - uses: actions/checkout@v4
+        with:
+          ref: turf-data
+          path: feed
+      - name: Check the latest published draws
+        run: |
+          python3 scripts/turf_cards.py feed/race-turf-cards.json || { test $? -eq 2 && touch incomplete || exit 1; }
+      - name: Publish validated changes
+        if: github.ref == 'refs/heads/main'
+        run: |
+          node scripts/validate-turf.mjs feed/race-turf-cards.json
+          cd feed
+          git add race-turf-cards.json
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Refresh verified JRA turf draws"
+          git push origin HEAD:refs/heads/turf-data
+      - run: test ! -e incomplete
