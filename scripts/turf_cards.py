@@ -37,7 +37,10 @@ def plain(s):
 
 
 def one(pattern, s):
-    return re.search(pattern, s, re.S).group(1)
+    m = re.search(pattern, s, re.S)
+    if not m:
+        raise ValueError('missing ' + pattern + ' in ' + re.sub(r'\s+', ' ',s[:260]))
+    return m.group(1)
 
 
 def rail_for(venue, label, year, meeting, day):
@@ -72,7 +75,7 @@ def parse_card(path, s):
     rows = re.findall(r'<tr\b[^>]*>(.*?)</tr>', s, re.S)
     entries = []
     for row in rows:
-        if 'class="waku' not in row:
+        if '<td class="waku' not in row:
             continue
         frame = int(one(r'alt="枠([1-8])', row))
         bib = int(one(r'<td class="num[^"]*">\s*(\d+)', row))
@@ -108,17 +111,17 @@ def main(file):
                     links.add(m[1])
         except Exception as e:
             errors.append((page,str(e)))
-    links.update(k for k,c in cards.items() if c['date'] >= today.isoformat())
+    links.update(k.removeprefix(BASE) for k,c in cards.items() if c['date'] >= today.isoformat())
     if len(links) > 14:
         raise ValueError('unexpected number of links')
     for path in sorted(links):
         try:
             c = parse_card(path, get(path))
             if not c:
-                if path in cards:
+                if BASE+path in cards:
                     raise ValueError('previous card unavailable')
                 continue
-            prev = cards.get(path)
+            prev = cards.get(BASE+path)
             if prev and [x[:3] for x in c['entries']] != [x[:3] for x in prev['entries']]:
                 raise ValueError('draw differs from previous publication')
             code, year, meeting, day, *_ = re.fullmatch(CARD, path).groups()
@@ -130,7 +133,7 @@ def main(file):
                     rails[key] = None
             c['rail'] = rails[key] or (prev or {}).get('rail')
             print('Verified', c['date'], c['venue'], c['grade'], c['name'], c['course'], rails[key], len(c['entries']), 'matched' if prev else 'new')
-            cards[path] = c
+            cards[BASE+path] = c
         except Exception as e:
             errors.append((path,str(e)))
     for path, err in errors:
