@@ -1,5 +1,5 @@
 import re,urllib.request,time
-for path in ['/keiba/thisweek/', '/keiba/race/114.html', '/keiba/g1/arima.html','/JRADB/accessD.html?CNAME=pw01dde0106202605081120261227/D3','/keiba/baba/']:
+for path in ['/', '/keiba/thisweek/', '/keiba/graded/','/JRADB/accessD.html?CNAME=pw01dde0106202605081120261227/D3','/keiba/baba/', '/keiba/baba/overview/2026_5_hanshin.html']:
     time.sleep(2)
     try:
         req=urllib.request.Request('https://www.jra.go.jp'+path,headers={'User-Agent':'RaceLab/1.0 (+https://github.com/saikinorihito-star/race-lab)', 'Accept':'text/html','Accept-Language':'ja'})
@@ -14,10 +14,18 @@ for path in ['/keiba/thisweek/', '/keiba/race/114.html', '/keiba/g1/arima.html',
         if '競馬' in s:
             break
     print(enc)
-    shown=set()
-    for line in s.splitlines():
-        if re.search(r'arima.html|/keiba/race/114|pw01dde|accessD.html|枠1白|クロワデュノール|class="horse|使用コース|コース：|<title>',line) and len(shown)<14:
-            layout=re.sub(r'[0-9]+','X',line.strip())
-            if layout in shown:continue
-            shown.add(layout)
-            print('markup',line.strip()[:230])
+
+    print('HEAD',path,enc)
+    if 'accessD' in path:
+        for k in ['クロワデュノール','第71回','コース：']:
+            i=s.find(k)
+            if i>=0:print('markup',re.sub(r'\s+',' ',s[i-650:i+140]))
+    elif 'baba' in path:
+        for k in ['<h3>使用コース','第5回阪神','後2日','第5回中山']:
+            i=s.find(k)
+            if i>=0:print('markup',re.sub(r'\s+',' ',s[i-80:i+260]))
+    else:
+        print('markup',list(dict.fromkeys(re.findall(r'href="(/keiba/(?:g1|race)/[^/"]+html)"',s)))[:18])
+        for k in ['有馬記念','阪神カップ']:
+            i=s.rfind(k)
+            if i>=0:print('markup',re.sub(r'\s+',' ',s[i-138:i+90]))
