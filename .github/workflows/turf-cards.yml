@@ -1,0 +1,17 @@
+name: Check JRA turf card sources
+on:
+  push:
+    branches: [test/turf-cards-20261226]
+    paths: ['.github/workflows/turf-cards.yml', 'scripts/turf_cards.py']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Inspect public race links and card layout
+        run: python3 scripts/turf_cards.py
