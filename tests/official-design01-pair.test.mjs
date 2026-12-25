@@ -188,7 +188,7 @@ test('4-horse clone count and safe independent animation loop use test count',()
  assert.match(extract('initializeOfficialPair'),/for\(let i=0;i<OFFICIAL_TEST_COUNT;i\+\+\)/);
  assert.match(extract('updateOfficialPair'),/for\(let i=0;i<OFFICIAL_TEST_COUNT;i\+\+\)/);
  assert.match(extract('stepOfficialPair'),/raceFinished\.length>=OFFICIAL_TEST_COUNT/);
- assert.match(html,/const OFFICIAL_TEST_COUNT=isOfficialEighteenTest\?18:isOfficialEightTest\?8:isOfficialFourTest\?4:2;/);
+ assert.match(html,/const OFFICIAL_TEST_COUNT=isOfficialEighteenTest\?\(turfCard\?\.runners\.length\?\?18\):isOfficialEightTest\?8:isOfficialFourTest\?4:2;/);
  assert.match(html,/official-meshy-blue-ribbon-original-geometry-gallop-v2-20261119/);
 });
 
