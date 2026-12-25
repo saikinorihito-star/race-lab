@@ -1,7 +1,12 @@
 import re,urllib.request,time
-for path in ['/', '/keiba/g1/arima.html','/JRADB/accessD.html?CNAME=pw01dde0106202605081120261227/D3','/keiba/baba/']:
+for path in ['/keiba/thisweek/', '/keiba/race/114.html', '/keiba/g1/arima.html','/JRADB/accessD.html?CNAME=pw01dde0106202605081120261227/D3','/keiba/baba/']:
     time.sleep(2)
-    r=urllib.request.urlopen('https://www.jra.go.jp'+path, timeout=15)
+    try:
+        req=urllib.request.Request('https://www.jra.go.jp'+path,headers={'User-Agent':'RaceLab/1.0 (+https://github.com/saikinorihito-star/race-lab)', 'Accept':'text/html','Accept-Language':'ja'})
+        r=urllib.request.urlopen(req,timeout=15)
+    except urllib.error.HTTPError as e:
+        print('HTTP',path,e.code, re.sub('<[^>]*>',' ',e.read(400).decode('utf-8','ignore'))[:165])
+        continue
     page=r.read()
     print(path, r.status, len(page))
     for enc in ['utf-8','euc-jp','cp932']:
