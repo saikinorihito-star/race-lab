@@ -8,7 +8,7 @@ const data=require('./race-turf-cards.json'),assert=require('node:assert/strict'
  let errors=0;
  pg.on('pageerror',e=>{if(++errors<4)console.log('ERROR:',String(e.stack).slice(0,550))});
  pg.on('console',m=>{if(m.type()==='error'||m.text().includes('発馬機'))console.log('console:',m.text().slice(0,130))});
- await pg.route('https://cdn.jsdelivr.net/npm/three@0.173.0/**',r=>r.fulfill({path:'node_modules/three/'+r.request().url.split('0.173.0/')[1],contentType:'application/javascript',headers:{'access-control-allow-origin':'*'}}));
+ await pg.route('https://cdn.jsdelivr.net/npm/three@0.173.0/**',r=>r.fulfill({path:'node_modules/three/'+r.request().url().split('0.173.0/')[1],contentType:'application/javascript',headers:{'access-control-allow-origin':'*'}}));
  await pg.route('https://raw.githubusercontent.com/**',async r=>{
    try{const resp=await r.fetch({timeout:8000});console.log('live feed',resp.status(),resp.headers()['access-control-allow-origin']);if(resp.ok())return r.fulfill({response:resp});}catch(e){console.log(String(e).slice(0,100))}
    return r.fulfill({json:data,headers:{'access-control-allow-origin':'*'}})
