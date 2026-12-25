@@ -249,7 +249,7 @@ import {planRaceBroadcast,leaderCameraAnchor,finishCameraActive,finishCameraPose
 import {packMapCoordinates,packMapFrameKey} from './race-watch-pack-map.mjs?v=3';
 import {fetchChampionRun,CHAMPION_NAME} from './race-champion-audio.mjs?v=2';
 import {mountRaceBatch} from './race-batch-ui.mjs?v=8';
-import {readActive,turfLibrary} from './race-turf-cards.mjs';
+import {readActive} from './race-turf-cards.mjs';
 import {mountTurfCards} from './race-turf-ui.mjs';
 import {mountRaceSetup} from './race-setup-wizard.mjs?v=4';
 import {createVisualFrameCache,freezeStaticLocalTransforms,setMixerTimeIfChanged,frameDeltaAfterVisibility,raceDefaultDpr,raceOverlayInterval,runnerCullRadius,createRunnerRenderCull,captureRunnerVisualState,interpolateRunnerVisualState} from './race-render-efficiency.mjs?v=6';
@@ -1412,10 +1412,10 @@ $('watchQuality').onchange=()=>{renderer.setPixelRatio(Math.min(devicePixelRatio
 const savedSettings=readTokyoSettings(localStorage);$('raceFlowMode').value='real';$('racePaceMode').value=savedSettings.pace;$('raceGoing').value=savedSettings.going;$('seed').value=String(savedSettings.seed);$('speed').value=String(savedSettings.playback);
 const requestedCount=new URLSearchParams(location.search).get('group');if(['full','1','8','10','12','13','14','15','16','18'].includes(requestedCount)){$('fieldCount').value=requestedCount}
 if(turfCard){
- $('distance').value=turfCard.course;$('rail').value=railChoice;
+ $('raceOrder').hidden=false;$('distance').value=turfCard.course;$('rail').value=railChoice;
  $('venueTitle').textContent=venueName+'競馬場｜芝'+railChoice+'コース';
  $('fieldCount').replaceChildren(new Option(turfCard.runners.length+'頭',String(turfCard.runners.length)));
- for(const id of ['fieldCount','distance','rail'])$(id).disabled=true;
+ for(const id of ['fieldCount','distance','rail','lane','risk'])$(id).disabled=true;
 }
 rebuildRun();setView('broadcast');requestAnimationFrame(animate);loadCached();
 mountRaceBatch($('raceBatchPanel'),()=>{

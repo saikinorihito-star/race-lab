@@ -50,7 +50,7 @@ test('18-stall structural extension preserves width and repeats only ten interna
 test('real GLB node data produces 18 stalls, 72 independently hinged leaves and 36 correct plates',()=>{
  const source=original(0),calls=[];globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},strokeRect(){},fillText(s){calls.push(s)}})})};
  try{
-  for(const count of [8,18]){
+  for(const count of [8,9,11,14,16,17,18]){
    const pitch=count===18?1.4:.98,gate=createRaceGate(THREE,source,{count,pitch,venue:'tokyo',insideRight:true});
    assert.equal(gate.doors.length,count*4);assert.equal(gate.root.children.filter(o=>/^number_/.test(o.name)).length,count*2);
    assert.ok(Math.abs(gate.root.scale.x-pitch/.98)<1e-9);
@@ -73,10 +73,12 @@ test('real GLB node data produces 18 stalls, 72 independently hinged leaves and 
 });
 test('race pages use course-specific gate and synchronize release with existing race clock',()=>{
  const tokyo=readFileSync(new URL('../tokyo-turf-a-elevation-rebuild.html',import.meta.url),'utf8'),nakayama=readFileSync(new URL('../nakayama-course-preview.html',import.meta.url),'utf8');
- assert.match(tokyo,/count:18,pitch:approvedGatePitch,venue:'tokyo',insideRight:true/);
+ assert.match(tokyo,/count:FIELD_COUNT,pitch:approvedGatePitch,venue:'tokyo',insideRight:true/);
  assert.match(tokyo,/approvedRaceGate.setDoors\(gateOpening,0\)/);
  assert.match(tokyo,/approvedGatePitch=w/);
- assert.match(nakayama,/count:8,venue:'nakayama',insideRight:false/);
+ assert.match(nakayama,/count,pitch,venue,insideRight:false/);
+ assert.match(nakayama,/Math\.max\(8,turfCard\.entries\.length\)/);
+ assert.match(tokyo,/const FIELD_COUNT=turfCard\?Math\.max\(8,turfCard\.entries\.length\):18/);
  assert.match(nakayama,/approvedGateRoot.translateX\(-stallCenter\(8,index\)\)/);
  assert.match(nakayama,/approvedRaceGate\?\.setDoors\(Math.min\(1,elapsed\/\.18\),0\)/);
 });
@@ -113,7 +115,8 @@ test('race pages measure both ends on detached horse before attaching, then fit 
  for(const file of ['tokyo-turf-a-elevation-rebuild.html','nakayama-course-preview.html']){
   const html=readFileSync(new URL('../'+file,import.meta.url),'utf8');
   assert.match(html,/measureGateHorseBounds\(THREE,(?:horse|model),(?:runnerMixer|mixer),rest\)/);
-  assert.match(html,/approvedRaceGate(?:\?\.|\.)fitHorseBounds\(approvedHorseBounds\)/);
+  if(file.startsWith('tokyo'))assert.match(html,/approvedRaceGate\.fitHorseBounds\(approvedHorseBounds\?\{minZ:approvedHorseBounds\.minZ\*factor,maxZ:approvedHorseBounds\.maxZ\*factor\}:null\)/);
+  else assert.match(html,/approvedRaceGate\?\.fitHorseBounds\(approvedHorseBounds\)/);
   const load=html.slice(html.indexOf('async function loadApprovedHorse('));
   assert.ok(load.indexOf('measureGateHorseBounds(')<load.indexOf(file.startsWith('tokyo')?'runner.add(horse)':'horseRoot.add(model)'));
  }

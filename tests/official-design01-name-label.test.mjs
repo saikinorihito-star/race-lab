@@ -72,6 +72,7 @@ function guideHarness(){
   group:{style:{}},line:attrs()
  }));
  const ctx={
+  OFFICIAL_TEST_COUNT:18,
   isOfficialEighteenTest:true,installedDesign01:true,view:'broadcast',
   activePlan:{distance:1400},watchSelectedHorseIndex:null,raceElapsed:6,
   lastBroadcastShotId:'back-lead',lastBroadcastFocusNumbers:[],lastRunnerLabelPaint:-1,
@@ -290,6 +291,7 @@ function rosterHarness(){
  const elements=Object.fromEntries(['#watchCourse','#watchRemain','#watchRosterStatus']
   .map(key=>[key,{textContent:''}]));
  const ctx={
+  OFFICIAL_TEST_COUNT:18,
   isOfficialEighteenTest:true,activePlan:{distance:1400},
   document:{body:{classList:{contains:()=>true}},
    querySelector:key=>elements[key]},

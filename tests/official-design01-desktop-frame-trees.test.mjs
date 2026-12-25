@@ -9,7 +9,7 @@ function extract(name){
  assert.ok(start>=0&&end>start,'Function not found '+name);
  return html.slice(start,end+2);
 }
-const frameIndex=runInNewContext('('+extract('officialFrameIndex')+')',{});
+const frameIndex=runInNewContext('('+extract('officialFrameIndex')+')',{turfCard:null});
 const paletteCode=html.match(/const RACE_FRAME_COLORS=\[[\s\S]*?\];/)?.[0];
 const palette=runInNewContext('(()=>{'+paletteCode+'return RACE_FRAME_COLORS})()',{});
 
@@ -25,8 +25,8 @@ test('approved 36-bone GLB remains intact, unique numbers are rendered on the or
  const shader=extract('tintOriginalHelmetAndCloth');
  const number=extract('makeOfficialSaddleNumberTexture');
  assert.match(loader,/const model=cloneSkeleton\(source\)/);
- assert.match(loader,/makeOfficialSaddleNumberTexture\(i\+1\)/);
- assert.match(loader,/tintOriginalHelmetAndCloth\(model,i\+1,numberTexture\)/);
+ assert.match(loader,/makeOfficialSaddleNumberTexture\(drawBib\(i\)\)/);
+ assert.match(loader,/tintOriginalHelmetAndCloth\(model,drawBib\(i\),numberTexture\)/);
  assert.match(loader,/officialPair\.push\(\{group,mixer,jockeyMesh,/);
  assert.match(extract('runnerJockeyLabelAnchor'),/mesh\.getVertexPosition\(232885,new THREE\.Vector3\(\)\)/);
  assert.doesNotMatch(loader,/addOfficialFrameCloth/);

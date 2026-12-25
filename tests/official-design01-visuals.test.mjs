@@ -70,7 +70,7 @@ test('18-mode stabilized rendering cannot reallocate canvas after fluctuating FP
 
 test('previously approved modes and Design01 original rig remain used',()=>{
  assert.match(html,/official-meshy-blue-ribbon-original-geometry-gallop-v2-20261119/);
- assert.match(html,/const OFFICIAL_TEST_COUNT=isOfficialEighteenTest\?18:isOfficialEightTest\?8:isOfficialFourTest\?4:2/);
+ assert.match(html,/const OFFICIAL_TEST_COUNT=isOfficialEighteenTest\?\(turfCard\?\.runners\.length\?\?18\):isOfficialEightTest\?8:isOfficialFourTest\?4:2/);
  assert.match(html,/const EIGHTEEN_SPACING_FROM=300/);
  assert.match(html,/function officialEighteenCameraShot/);
 });

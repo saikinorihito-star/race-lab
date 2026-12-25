@@ -32,10 +32,12 @@ export function checkFeed(data){
 }
 export async function canRun(c){
  checkCard(c);
- const catalog=await venueCatalog(c.venue);
- if(!catalog.courses.some(o=>o.key===c.course))throw Error('未対応の距離です');
- if(c.venue!=='tokyo'){
+ if(c.venue==='tokyo'){
+  const catalog=await venueCatalog('tokyo');
+  if(!catalog.courses.some(o=>o.key===c.course))throw Error('未対応の距離です');
+ }else{
   const [g,e]=await Promise.all([import('./'+c.venue+'-course.mjs'),import('./'+c.venue+'-race-engine.mjs')]);
+  if(!g.DISTANCES.map(String).includes(c.course))throw Error('未対応の距離です');
   const route=g.makeRoute(c.venue==='nakayama'?Number(c.course):c.course,simRail(c));
   if(c.entries.length>e.startCapacity(route))throw Error('このコースの発馬機の上限を超えています');
  }
@@ -72,6 +74,11 @@ export function readActive(venue){
   const data=JSON.parse(sessionStorage.getItem(activeKey)||'null');
   if(!data)return null;
   if(data.card.venue!==venue||Date.now()-data.at>12*3600000){selectCard(null);return null}
-  return resolveCard(data.card,localStorage);
+  const current=checkCard(data.card);
+  let newer;
+  try{newer=checkFeed(JSON.parse(localStorage.getItem('race-lab-turf-cache-v1'))).find(c=>c.source===current.source)}catch{}
+  const active=newer&&newer.checkedAt>current.checkedAt&&newer.course===current.course&&newer.rail===current.rail?newer:current;
+  if(active.entries.filter(e=>!e[3]).length<2){selectCard(null);return null}
+  return resolveCard(active,localStorage);
  }catch(e){console.warn('芝重賞を読み込めません',e);return null}
 }

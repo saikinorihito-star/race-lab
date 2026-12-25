@@ -149,5 +149,5 @@ test('old 2/4/8 viewing math remains untouched and 18 mode uses a separate camer
  assert.match(old,/return officialEighteenCameraShot/);
  assert.match(old,/groupCameraOffset\.zoom/);
  assert.match(old,/const extra=isOfficialEighteenTest\?/);
- assert.match(html,/const OFFICIAL_TEST_COUNT=isOfficialEighteenTest\?18:isOfficialEightTest\?8:isOfficialFourTest\?4:2/);
+ assert.match(html,/const OFFICIAL_TEST_COUNT=isOfficialEighteenTest\?\(turfCard\?\.runners\.length\?\?18\):isOfficialEightTest\?8:isOfficialFourTest\?4:2/);
 });

@@ -74,7 +74,7 @@ function sim(distance,variant='actual',overrides={}){
 
 test('18 horses keep the approved original Design01 GLB, rig and animation',()=>{
  assert.match(html,/const isOfficialEighteenTest=isDesign01Review&&qs\.get\('group'\)==='18'/);
- assert.match(html,/const OFFICIAL_TEST_COUNT=isOfficialEighteenTest\?18:isOfficialEightTest\?8:isOfficialFourTest\?4:2/);
+ assert.match(html,/const OFFICIAL_TEST_COUNT=isOfficialEighteenTest\?\(turfCard\?\.runners\.length\?\?18\):isOfficialEightTest\?8:isOfficialFourTest\?4:2/);
  assert.match(fn('initializeOfficialPair'),/cloneSkeleton\(source\)/);
  assert.match(fn('initializeOfficialPair'),/requestAnimationFrame\(resolve\)/);
  assert.match(html,/await initializeOfficialPair\(horse,/);

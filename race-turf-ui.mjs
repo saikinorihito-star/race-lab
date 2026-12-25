@@ -64,6 +64,9 @@ dialog.turfDialog{color-scheme:dark;background:#0d2426;color:#eef7f6;border:1px 
  const launch=button(foot,'この出馬表で開始',()=>openRace(selected),'tcPrimary');
  let races=[],selected=null,request=null,last=0,fresh=false,revision=0;
  function openRace(c){
+  if(c&&races.some(x=>x.source===c.source&&JSON.stringify(x.entries)!==JSON.stringify(c.entries))){
+   render(races.find(x=>x.source===c.source));note.textContent='出馬表に変更があります。内容を確認してください。';return
+  }
   if(busy()){note.textContent='一時停止してから切り替えてください。';return}
   if(dirty()){note.textContent='編集中の馬を保存してから切り替えてください。';return}
   try{
@@ -157,15 +160,18 @@ dialog.turfDialog{color-scheme:dark;background:#0d2426;color:#eef7f6;border:1px 
  }
  function show(){
   if(!dialog.open)dialog.showModal();
+  if(fresh&&!busy())status.textContent='枠順確定後の芝G1・G2・G3 ｜ 東京・中山・阪神・京都';
   dialog.scrollTop=0;
-  render(races.find(c=>c.source===(selected?.source||card?.source))||races.find(c=>c.date>=today())||races.at(-1)||card);
-  if(!request&&(!fresh||Date.now()-last>300000))sync(true);
+  showCurrent();
+  if(busy())status.textContent='再生中です。切り替えるには閉じて一時停止してください。';
+  else if(!request&&(!fresh||Date.now()-last>300000))sync(true);
  }
  async function sync(manual=false){
   if(busy()){if(manual)status.textContent='更新するには一時停止してください。';return}
   if(request||(!manual&&Date.now()-last<300000))return;
   last=Date.now();refresh.disabled=true;status.textContent='出馬表を確認中…';
   const ctrl=request=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10000);
+  const checkPlay=setInterval(()=>{if(busy())ctrl.abort()},150);
   try{
    const res=await fetch(feed+'?v='+Math.floor(last/60000),{cache:'no-store',signal:ctrl.signal,credentials:'omit'});
    if(!res.ok)throw Error('feed');
@@ -176,22 +182,22 @@ dialog.turfDialog{color-scheme:dark;background:#0d2426;color:#eef7f6;border:1px 
    try{localStorage.setItem(cacheKey,JSON.stringify(data))}catch{}
    status.textContent='枠順確定後の芝G1・G2・G3 ｜ 東京・中山・阪神・京都';
   }catch{
-   if(!races.length&&!busy())try{
+   if(!races.length&&!busy()&&!ctrl.signal.aborted)try{
     const bundled=await fetch('./race-turf-cards.json',{signal:ctrl.signal});
     updateList(checkFeed(await bundled.json()));
    }catch{}
    fresh=false;status.textContent=races.length?'更新できませんでした。保存済みの出馬表です。':'取得できません。通信環境を確認して更新してください。';
   }finally{
-   clearTimeout(timer);request=null;refresh.disabled=false;
+   clearInterval(checkPlay);clearTimeout(timer);request=null;refresh.disabled=false;
    if(dialog.open&&!dialog.querySelector('.tcRunner[open]'))showCurrent();
    else if(dialog.open)status.textContent+='　編集後に出馬表を再選択してください。';
   }
  }
  function showCurrent(){
-  render(races.find(c=>c.source===selected?.source)||races.find(c=>c.date>=today())||races.at(-1)||card);
+  render(races.find(c=>c.source===(selected?.source||card?.source))||races.find(c=>c.date>=today())||races.at(-1)||card);
  }
  try{updateList(checkFeed(JSON.parse(localStorage.getItem(cacheKey))))}catch{}
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
- document.addEventListener('click',()=>{if(busy())request?.abort()});
+ 
  setTimeout(()=>sync(),500);
 }
