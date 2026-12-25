@@ -69,14 +69,21 @@ export function racePosition(route,distance,lane,geometry=NAKAYAMA_GEOMETRY){
  const outward=width/2-1-lane;
  return {x:p.x+p.tz*outward,y:p.y,z:p.z-p.tx*outward,tx:p.tx,tz:p.tz,width,outward,kind:p.kind};
 }
-export function createNakayamaRace({distance=2500,rail='A',count=null,seed=1,mode='real',pace='auto',going='good',ratings=[],identities=[],weights={},passDiagnostics=null,courseKey=null,seekCache=false}={},adapter=null){
+export function createNakayamaRace({distance=2500,rail='A',count=null,seed=1,mode='real',pace='auto',going='good',ratings=[],identities=[],weights={},passDiagnostics=null,courseKey=null,seekCache=false,cardNumbers=null,cardSlots=null}={},adapter=null){
  const geometry=adapter?.geometry??NAKAYAMA_GEOMETRY;
  const route=geometry.makeRoute(courseKey??distance,rail),capacity=(adapter?.startCapacity??startCapacity)(route);
  const {routeAt,at,widthAt}=geometry;
  distance=route.distance;
  const OFFICIAL_TEST_COUNT=count??capacity;
  if(!Number.isInteger(OFFICIAL_TEST_COUNT)||OFFICIAL_TEST_COUNT<2||OFFICIAL_TEST_COUNT>capacity)throw Error('field exceeds modeled start width');
- if(capacity<18&&OFFICIAL_TEST_COUNT>8&&!(adapter?.trialFieldCounts??trialFieldCounts)(route).includes(OFFICIAL_TEST_COUNT))throw Error('field size not yet audited');
+ // The published draw may leave vacant stalls after a withdrawal.
+ if(cardNumbers!==null||cardSlots!==null){
+  if(!Array.isArray(cardNumbers)||cardNumbers.length!==OFFICIAL_TEST_COUNT||
+     !Number.isInteger(cardSlots)||cardSlots<OFFICIAL_TEST_COUNT||cardSlots>Math.min(18,capacity)||
+     !Array.from(cardNumbers).every((n,i)=>Number.isInteger(n)&&n>(i?cardNumbers[i-1]:0)&&n<=cardSlots))
+    throw Error('invalid official draw');
+ }
+ if(!cardNumbers&&capacity<18&&OFFICIAL_TEST_COUNT>8&&!(adapter?.trialFieldCounts??trialFieldCounts)(route).includes(OFFICIAL_TEST_COUNT))throw Error('field size not yet audited');
  if(!['real','chaos','standard','varied'].includes(mode)||!['auto','slow','middle','high'].includes(pace)||!Object.hasOwn(GOING_SEVERITY,going))throw Error('invalid race condition');
  const balanceWeights=Object.fromEntries(ABILITIES.map(k=>[k,clamp(Number.isFinite(weights[k])?weights[k]:1,0,3)]));
  const horseIdentityBySlot=Array.from({length:OFFICIAL_TEST_COUNT},(_,i)=>Number.isInteger(identities[i])?identities[i]:i);
@@ -103,14 +110,14 @@ export function createNakayamaRace({distance=2500,rail='A',count=null,seed=1,mod
  // wherever ordinary ability-based acceleration already passed the safety audit.
  // These three 16-runner stress conditions still need the temporary safeguard.
  const launchAssist=!adapter&&OFFICIAL_TEST_COUNT===16&&((route.rail==='B'&&[2600,3200].includes(route.distance))||(route.rail==='C'&&route.distance===4000));
- const firstWidth=fieldCenterAt(activePlan,0).width,spacing=Math.min(adapter?1.62:OFFICIAL_TEST_COUNT===16&&((route.rail==='A'&&route.distance===1800)||(route.rail==='B'&&route.distance===4000))?1.25:OFFICIAL_TEST_COUNT===18?(route.rail!=='A'||route.distance===3200?1.23:route.legs[0].kind==='pocket'?1.40:1.92):(capacity<18||(OFFICIAL_TEST_COUNT===16&&extraOfficialField(route)===16)||((route.rail==='B'||route.rail==='C')&&[2000,2200].includes(route.distance)))&&OFFICIAL_TEST_COUNT>8?(narrowOpening?1.16:OFFICIAL_TEST_COUNT>=16?1.35:1.65):1.92,(firstWidth-2.8-1.65)/(OFFICIAL_TEST_COUNT-1));
+ const firstWidth=fieldCenterAt(activePlan,0).width,spacing=Math.min(adapter?1.62:OFFICIAL_TEST_COUNT===16&&((route.rail==='A'&&route.distance===1800)||(route.rail==='B'&&route.distance===4000))?1.25:OFFICIAL_TEST_COUNT===18?(route.rail!=='A'||route.distance===3200?1.23:route.legs[0].kind==='pocket'?1.40:1.92):(capacity<18||(OFFICIAL_TEST_COUNT===16&&extraOfficialField(route)===16)||((route.rail==='B'||route.rail==='C')&&[2000,2200].includes(route.distance)))&&OFFICIAL_TEST_COUNT>8?(narrowOpening?1.16:OFFICIAL_TEST_COUNT>=16?1.35:1.65):1.92,(firstWidth-2.8-1.65)/((cardSlots??OFFICIAL_TEST_COUNT)-1));
  const raceHorses=Array.from({length:OFFICIAL_TEST_COUNT},(_,i)=>{
   const id=horseIdentityBySlot[i],base=defaultHorseAbility(id),supplied=ratings[i]||{},v={...base,...supplied};
   for(const k of [...ABILITIES,'startRisk'])v[k]=clamp(Math.round(Number.isFinite(v[k])?v[k]:base[k]),1,10);
   if(!['逃げ','先行','中団','差し','追込'].includes(v.role))v.role=base.role;
   v.preferredDistance=clamp(Number.isFinite(v.preferredDistance)?v.preferredDistance:base.preferredDistance,1000,4000);
-  const profile=effectiveEighteenProfile(i,v),lane=fourHorseInnerLane(firstWidth)-i*spacing;
-  return {idx:i,number:i+1,name:String(supplied.name??('馬'+(i+1))),slot:i,distance:0,postDistance:0,speed:0,finished:false,finishTime:null,lane,startLane:lane,energy:1,fatigueDebt:0,
+  const profile=effectiveEighteenProfile(i,v),lane=fourHorseInnerLane(firstWidth)-((cardNumbers?.[i]??i+1)-1)*spacing;
+  return {idx:i,number:cardNumbers?.[i]??i+1,name:String(supplied.name??('馬'+(i+1))),slot:i,distance:0,postDistance:0,speed:0,finished:false,finishTime:null,lane,startLane:lane,energy:1,fatigueDebt:0,
    startDelay:sampleStartDelay(profile.startRisk,raceFlowAtStart.mode==='varied'?raceFlowAtStart.seed:1,id,profile.startAbility,raceFlowAtStart.kind),
    raceFlow:raceFlowAtStart.mode==='varied'?runnerFlow(raceFlowAtStart.seed,id,raceFlowAtStart.kind):null,
    passGoal:null,passUntil:0,passCooldown:0,passAttempts:0,insidePassAttempts:0,outsidePassAttempts:0,passOpponentIdx:null,outsideHoldUntil:0,outsideHoldMax:0,blockedFor:0,last600StartTime:null,raceProfile:profile};

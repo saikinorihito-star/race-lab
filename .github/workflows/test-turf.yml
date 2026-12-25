@@ -1,0 +1,19 @@
+name: Mobile turf smoke
+on:
+  push:
+    branches: [test/turf-cards-20261226]
+    paths: ['.github/workflows/test-turf.yml','smoke.cjs','race-turf-*.mjs','*.html']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          npm install --ignore-scripts --no-save playwright@1.58.2 three@0.173.0
+          python3 -m http.server 8173 --bind 127.0.0.1 > /tmp/server 2>&1 &
+          node smoke.cjs
