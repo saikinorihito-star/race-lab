@@ -1003,9 +1003,11 @@ function loadSavedRunnerLineup(){
  return null;
 }
 const savedRunnerLineup=isOfficialEighteenTest?loadSavedRunnerLineup():null;
+let decodedRegistryRaw;
 function loadHorseLibrary(){
  try{
-  const data=JSON.parse(localStorage.getItem(RUNNER_LIBRARY_KEY)||'null');
+  decodedRegistryRaw=localStorage.getItem(RUNNER_LIBRARY_KEY);
+  const data=JSON.parse(decodedRegistryRaw);
   if(data?.version!==1||!Array.isArray(data.horses)||
    data.horses.length<18||data.horses.length>100||
    !Array.isArray(data.lineup)||data.lineup.length!==18)return null;
@@ -1025,7 +1027,7 @@ function loadHorseLibrary(){
 }
 const savedHorseLibrary=turfCard?turfLibrary(turfCard):isOfficialEighteenTest?loadHorseLibrary():null;
 let registryReadToken=null,registryTokenReady=false;
-try{registryReadToken=localStorage.getItem(RUNNER_LIBRARY_KEY);registryTokenReady=true}catch(e){console.warn('登録馬の保存状態を確認できません',e)}
+try{registryReadToken=localStorage.getItem(RUNNER_LIBRARY_KEY);registryTokenReady=registryReadToken===decodedRegistryRaw&&(registryReadToken===null||!!savedHorseLibrary)}catch(e){console.warn('登録馬の保存状態を確認できません',e)}
 function registryIsCurrent(){try{return registryTokenReady&&localStorage.getItem(RUNNER_LIBRARY_KEY)===registryReadToken}catch{return false}}
 window.addEventListener('storage',e=>{if(e.key===RUNNER_LIBRARY_KEY&&isOfficialEighteenTest&&!registryIsCurrent()){const status=document.querySelector('#libraryStatus');if(status)status.textContent='別画面で登録馬が更新されました。保存前に再読み込みしてください。';}});
 const horseIdentityBySlot=isOfficialEighteenTest?
@@ -1051,14 +1053,17 @@ function persistHorseLibrary(){
    const h=libraryHorse(horseIdentityBySlot[i]);
    if(h)h.name=officialRunnerNames[i];
   }
-  localStorage.setItem(RUNNER_LIBRARY_KEY,JSON.stringify({
+  const encodedLibrary=JSON.stringify({
    version:1,nextId:nextHorseLibraryId,lineup:horseIdentityBySlot,
    horses:horseLibrary.map(h=>({
     id:h.id,name:h.name,
     ability:horseAbilities[h.id]||h.ability||null,...(h.appearance?{appearance:normalizeHorseAppearance(h.appearance)}:{})
    }))
-  }));
-  registryReadToken=localStorage.getItem(RUNNER_LIBRARY_KEY);
+  });
+  if(!registryIsCurrent())throw Error('登録馬が変更されました');
+  localStorage.setItem(RUNNER_LIBRARY_KEY,encodedLibrary);
+  if(localStorage.getItem(RUNNER_LIBRARY_KEY)!==encodedLibrary)throw Error('登録馬の保存を確認できません');
+  registryReadToken=encodedLibrary;
   return true;
  }catch(e){
   horseLibrary.forEach((h,i)=>{h.name=names[i]});
@@ -6715,7 +6720,17 @@ animate(0);
 if(isOfficialEighteenTest&&!turfCard){
  const SHARED_SETTINGS='race-lab-shared-settings-v1';
  const RACE_PRESET_BACKUP='race-lab-before-preset-load-v1';
- let raceArchive=null,restoringSnapshot=false;
+ let raceArchive=null,restoringSnapshot=false,settingsRaw;
+ function verifySettings(){
+  if(settingsRaw===undefined||localStorage.getItem(SHARED_SETTINGS)!==settingsRaw)throw Error('保存済みの設定が異なります。再読み込みしてください。');
+ }
+ function writeSettings(value){
+  verifySettings();
+  if(value===settingsRaw)return;
+  localStorage.setItem(SHARED_SETTINGS,value);
+  if(localStorage.getItem(SHARED_SETTINGS)!==value)throw Error('設定の保存を確認できません');
+  settingsRaw=value;
+ }
  function captureSharedSettings(){
   return {distance:Number(raceSelector.value),weather:raceWeatherSelect.value,
    going:raceGoingSelect.value,flowMode:raceFlowModeInput.value,paceMode:racePaceModeInput.value,
@@ -6726,6 +6741,7 @@ if(isOfficialEighteenTest&&!turfCard){
    ...(raceArchive?{raceArchive}: {})};
  }
  function captureSharedPayload(){
+  verifySettings();
   if(!registryIsCurrent())throw Error('別画面で登録馬が更新されました。再読み込みしてください。');
   return {version:1,library:{version:1,nextId:nextHorseLibraryId,lineup:horseIdentityBySlot.slice(),
    horses:horseLibrary.map(h=>({id:h.id,name:horseIdentityBySlot.includes(h.id)?officialRunnerNames[horseIdentityBySlot.indexOf(h.id)]:h.name,
@@ -6755,15 +6771,17 @@ if(isOfficialEighteenTest&&!turfCard){
   refreshFlowStatus();syncRaceBgmControls();syncHoofSoundControls();selectRace();
  }
  try{
-  const stored=JSON.parse(localStorage.getItem(SHARED_SETTINGS)||'null');
+  const raw=localStorage.getItem(SHARED_SETTINGS);
+  const stored=JSON.parse(raw);
+  if(raw!==null&&(!stored||typeof stored!=='object'||Array.isArray(stored)))throw Error('設定形式が異なります');
   raceArchive=stored?.raceArchive??null;
-  loadSharedSettings(stored);
+  loadSharedSettings(stored);settingsRaw=raw;
  }catch(e){console.warn('共有設定の読込に失敗',e)}
  const saveSharedSettings=()=>{
   if(restoringSnapshot)return;
   try{
    const current=JSON.stringify(captureSharedSettings());
-   if(localStorage.getItem(SHARED_SETTINGS)!==current)localStorage.setItem(SHARED_SETTINGS,current);
+   writeSettings(current);
   }catch(e){console.warn('共有設定の保存に失敗',e)}
  };
  document.addEventListener('change',()=>setTimeout(saveSharedSettings,0));
@@ -6798,6 +6816,7 @@ if(isOfficialEighteenTest&&!turfCard){
  }
  function restoreCloudPayload(payload,bind){
   if(!safeCloudReceive())throw Error('編集中です。保存してから同期してください。');
+  verifySettings();
   const oldLibrary=localStorage.getItem(RUNNER_LIBRARY_KEY),oldSettings=localStorage.getItem(SHARED_SETTINGS);
   const set=(key,value)=>value===null?localStorage.removeItem(key):localStorage.setItem(key,value);
   try{
@@ -6850,7 +6869,7 @@ if(isOfficialEighteenTest&&!turfCard){
     const payload=captureSharedPayload();
     if(!api.validPayload(payload)||new TextEncoder().encode(JSON.stringify(payload)).length>230000)
      throw Error('同期データの容量上限です。古いレースを整理してください。');
-    localStorage.setItem(SHARED_SETTINGS,JSON.stringify(payload.settings));
+    writeSettings(JSON.stringify(payload.settings));
    }catch(e){raceArchive=before;throw e}
   }
   function currentPreset(id,title){return api.makeRacePreset(id,title,captureSharedPayload())}
