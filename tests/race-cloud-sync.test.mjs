@@ -1,7 +1,17 @@
 import test from 'node:test';
+import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {stable,validPayload,canAutoReceiveInitial,syncDecision,validRacePreset,validRaceArchive,makeRacePreset,saveRacePreset,restoreRacePreset,RACE_ARCHIVE_LIMIT} from '../race-cloud-sync.mjs';
+// The module's outer block starts before the sync section. Exclude only its closing brace.
+function cloudIntegration(html){
+ const start=html.indexOf('// Optional cloud sync');
+ const end=html.lastIndexOf('</script>');
+ assert.ok(start>=0&&end>start);
+ const tail=html.slice(start,end).trimEnd();
+ assert.ok(tail.endsWith('\n}'));
+ return tail.slice(0,-1);
+}
 const sample=()=>({version:1,library:{version:1,nextId:18,lineup:Array.from({length:18},(_,i)=>i),horses:Array.from({length:18},(_,id)=>({id,name:'馬'+id,ability:{speed:5}}))},settings:{distance:2400,weather:'sunny'}});
 test('payload validates, and duplicate identities, bad lineup, bad names and oversize library are rejected',()=>{
  assert.ok(validPayload(sample()));let p=sample();p.library.horses[1].id=0;assert.ok(!validPayload(p));
@@ -27,7 +37,7 @@ test('server JSONB key reordering does not create a change',()=>assert.equal(sta
 test('existing UI integration parses, has gate protection and backs up before receiving',()=>{
  const html=readFileSync(new URL('../tokyo-turf-a-elevation-rebuild.html',import.meta.url),'utf8');
  const source=readFileSync(new URL('../race-cloud-sync.mjs',import.meta.url),'utf8');
- const integration=html.slice(html.indexOf('// Optional cloud sync'),html.lastIndexOf('</script>'));
+ const integration=cloudIntegration(html);
  assert.doesNotThrow(()=>new Function(integration));
  assert.match(integration,/!playing&&raceElapsed===0&&!balanceAuditBusy/);
  assert.match(integration,/localStorage.setItem\(RUNNER_LIBRARY_KEY/);
@@ -92,7 +102,7 @@ test('30 races fit the existing cloud payload limit even with 100 registered hor
 });
 test('race archive is transmitted, persisted, and guarded on recall',()=>{
  const html=readFileSync(new URL('../tokyo-turf-a-elevation-rebuild.html',import.meta.url),'utf8');
- const code=html.slice(html.indexOf('// Optional cloud sync'),html.lastIndexOf('</script>'));
+ const code=cloudIntegration(html);
  assert.doesNotThrow(()=>new Function(code));
  assert.match(code,/raceArchive\?\{raceArchive\}/);
  assert.match(code,/localStorage.setItem\(RACE_PRESET_BACKUP/);
@@ -129,4 +139,27 @@ test('initial automatic receive only replaces pristine sample horses, never prio
  const saved=structuredClone(p);saved.settings={...saved.settings,going:'good',weather:'sunny',distance:2400,flowMode:'standard',flowSeed:1};saved.settings.raceArchive=saveRacePreset(emptyArchive(),makeRacePreset('saved','保存レース',saved));
  assert.ok(!canAutoReceiveInitial(null,saved,remote,defaultHorseAbility));
  assert.ok(!canAutoReceiveInitial(null,p,remote,()=>null));
+});
+
+test('the entire host module parses with its enclosing block',()=>{
+ const html=readFileSync(new URL('../tokyo-turf-a-elevation-rebuild.html',import.meta.url),'utf8');
+ const marker='<script type="module">';
+ const start=html.indexOf(marker);
+ const end=html.indexOf('</script>',start);
+ assert.ok(start>=0&&end>start);
+ const result=spawnSync(process.execPath,['--input-type=module','--check'],{input:html.slice(start+marker.length,end),encoding:'utf8'});
+ assert.equal(result.status,0,result.stderr);
+});
+test('shared settings reject later edits, incomplete reads and silent write failures',()=>{
+ const source=cloudIntegration(readFileSync(new URL('../tokyo-turf-a-elevation-rebuild.html',import.meta.url),'utf8'));
+ const start=source.indexOf('function verifySettings()'),end=source.indexOf('function captureSharedSettings()');
+ assert.ok(start>=0&&end>start);
+ const make=new Function('localStorage','settingsRaw','const SHARED_SETTINGS="mock";'+source.slice(start,end)+';return writeSettings');
+ let raw=null;
+ const disk={getItem:()=>raw,setItem:(_,value)=>{raw=value}};
+ assert.throws(()=>make(disk,undefined)('bad'));
+ const save=make(disk,null);
+ save('a');save('b');assert.equal(raw,'b');
+ raw='newer';assert.throws(()=>save('old'));assert.equal(raw,'newer');
+ disk.setItem=()=>{};assert.throws(()=>make(disk,raw)('dropped'));
 });
